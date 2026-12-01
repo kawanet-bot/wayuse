@@ -3,6 +3,17 @@ import {randomUUID} from "node:crypto"
 /** How long a ticket may wait to be used, in seconds. A connection made in time is not cut when it passes. */
 export const VNC_TICKET_TTL = 30
 
+/** The subprotocol the relay answers with. Its version is that of the form the ticket is offered in. */
+export const VNC_PROTOCOL = "v1.wayvnc"
+
+const TICKET_PREFIX = "ticket."
+
+/** What a WebSocket offers to use a ticket, as the server hands it out. */
+export const vncProtocolsOf = (id: string): string[] => [VNC_PROTOCOL, TICKET_PREFIX + id]
+
+/** The ticket among what a WebSocket offers, in the form vncProtocolsOf() gives it. */
+export const vncTicketOf = (offered: string[]): string | undefined => offered.find(name => name.startsWith(TICKET_PREFIX))?.slice(TICKET_PREFIX.length)
+
 export interface VncTickets {
     /** A ticket to connect once to the wayvnc of HEADLESS-n. */
     issue(n: number): string

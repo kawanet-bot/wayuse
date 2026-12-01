@@ -6,7 +6,7 @@ import {after, before, describe, it} from "node:test"
 import {ApiError, createClient} from "../../api/api-client.ts"
 import {createFakeServer} from "../../test-utils/fake-server.ts"
 import {type FakeWayvnc, createFakeWayvnc} from "../../test-utils/fake-wayvnc.ts"
-import {VNC_TICKET_TTL, createVncTickets} from "./vnc-ticket.ts"
+import {VNC_TICKET_TTL, createVncTickets, vncProtocolsOf, vncTicketOf} from "./vnc-ticket.ts"
 import {createWayvncProxy} from "./wayvnc-proxy.ts"
 
 const TITLE = "server/wayvnc/wayvnc-proxy.test.ts"
@@ -53,6 +53,13 @@ describe(TITLE, () => {
         const late = tickets.issue(1)
         now += VNC_TICKET_TTL * 1000
         assert.equal(tickets.take(late), undefined)
+    })
+
+    it("puts a ticket among the subprotocols, and finds it there in any order", () => {
+        assert.deepEqual(vncProtocolsOf("abc"), ["v1.wayvnc", "ticket.abc"])
+        assert.equal(vncTicketOf(["v1.wayvnc", "ticket.abc"]), "abc")
+        assert.equal(vncTicketOf(["ticket.abc", "v1.wayvnc"]), "abc")
+        assert.equal(vncTicketOf(["v1.wayvnc"]), undefined)
     })
 
     // The relay as the server mounts it, between a real WebSocket and a wayvnc that only shakes hands.
@@ -128,17 +135,19 @@ describe(TITLE, () => {
         })
     })
 
-    it("createVncTicket() issues a ticket the relay takes, with the WebSocket's URL and subprotocols beside the server's", async () => {
+    it("createVncTicket() issues a ticket the relay takes, with the WebSocket's URL beside the server's", async () => {
         const tickets = createVncTickets()
         const server = createFakeServer({tickets})
 
         const plain = await createClient({url: "http://wayuse.test/", token: server.jwt, fetch: server.fetch}).createVncTicket("HEADLESS-2")
-        assert.match(plain.ticket.id, /^[0-9a-f-]{36}$/)
-        assert.equal(plain.ticket.path, "wayvnc/HEADLESS-2")
-        assert.equal(plain.ticket.expires_in, 30)
+        assert.equal(plain.path, "wayvnc/HEADLESS-2")
+        assert.equal(plain.expires_in, 30)
         assert.equal(plain.url, "ws://wayuse.test/wayvnc/HEADLESS-2")
-        assert.deepEqual(plain.protocols, ["v1.wayvnc", `ticket.${plain.ticket.id}`])
-        assert.equal(tickets.take(plain.ticket.id), 2)
+        assert.equal(plain.protocols.length, 2)
+        const [name, ticket = ""] = plain.protocols
+        assert.equal(name, "v1.wayvnc")
+        assert.match(ticket, /^ticket\.[0-9a-f-]{36}$/)
+        assert.equal(tickets.take(ticket.slice("ticket.".length)), 2)
 
         // Behind a reverse proxy the prefix and the scheme follow the server's URL.
         const prefixed = createClient({

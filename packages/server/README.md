@@ -20,7 +20,7 @@ The image [@wayuse/build](../build/README.md) builds installs and starts it. It 
 | `DELETE /slot/HEADLESS-1` | Closes every window on the screen. |
 | `POST /slot/HEADLESS-1/click` | Clicks a pixel of the capture, whatever is there: `{"x": 100, "y": 200, "button": "ctrl+button1"}`. |
 | `POST /slot/HEADLESS-1/key` | Sends keys to the screen: `{"keys": "ctrl+l .. ctrl+v .. Return"}`. |
-| `POST /slot/HEADLESS-1/vnc-ticket` | Issues a ticket to connect by VNC once: `{"id": "<UUID>", "path": "wayvnc/HEADLESS-1", "expires_in": 30}`. |
+| `POST /slot/HEADLESS-1/vnc-ticket` | Issues a ticket to connect by VNC once: `{"path": "wayvnc/HEADLESS-1", "protocols": ["v1.wayvnc", "ticket.<UUID>"], "expires_in": 30}`. |
 | `GET /clipboard` | The text on the clipboard, as `{"text": "..."}`. |
 | `PUT /clipboard` | Puts `{"text": "..."}` on the clipboard. |
 
@@ -109,14 +109,13 @@ Without the directory, the server has its API alone.
 ## VNC
 
 A screen is reached by VNC over a WebSocket, as noVNC speaks it, at the path a ticket gives: `ws://<host>/wayvnc/HEADLESS-1`.
-A browser cannot send a token with a WebSocket, so a ticket stands in for it. The WebSocket offers the ticket's `id` as a subprotocol, beside the version:
+A browser cannot send a token with a WebSocket, so a ticket stands in for it. The WebSocket offers the ticket's `protocols` as they are:
 
 ```js
-new WebSocket("ws://<host>/wayvnc/HEADLESS-1", ["v1.wayvnc", "ticket.<id>"])
+new WebSocket("ws://<host>/wayvnc/HEADLESS-1", ["v1.wayvnc", "ticket.<UUID>"])
 ```
 
-The server answers with `v1.wayvnc`. A version that breaks this one will come with another name.
-A ticket connects once, to its own screen, and expires in 30 seconds unused.
+The server answers with `v1.wayvnc`. A ticket connects once, to its own screen, and expires in 30 seconds unused.
 The server relays the WebSocket to the wayvnc of the screen, which listens inside the container alone.
 
 ## LICENSES

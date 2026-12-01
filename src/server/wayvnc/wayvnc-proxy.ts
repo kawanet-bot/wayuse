@@ -3,7 +3,7 @@ import net from "node:net"
 import type {Duplex} from "node:stream"
 import {pipeline} from "node:stream/promises"
 import {WebSocketServer, createWebSocketStream} from "ws"
-import type {VncTickets} from "./vnc-ticket.ts"
+import {VNC_PROTOCOL, type VncTickets, vncTicketOf} from "./vnc-ticket.ts"
 
 export interface WayvncProxyOptions {
     tickets: VncTickets
@@ -14,11 +14,6 @@ export interface WayvncProxyOptions {
 
 const SLOT_PATH = /^\/wayvnc\/HEADLESS-(\d+)$/
 
-// The name carries the version, so a client of another version is refused rather than misread.
-const PROTOCOL = "v1.wayvnc"
-
-const TICKET_PREFIX = "ticket."
-
 const refuse = (socket: Duplex, status: string): void => {
     socket.end(`HTTP/1.1 ${status}\r\nConnection: close\r\n\r\n`)
 }
@@ -28,16 +23,17 @@ const refuse = (socket: Duplex, status: string): void => {
  */
 export const createWayvncProxy = ({tickets, vncPort, log}: WayvncProxyOptions) => {
     // ws would answer with the first name offered, and that could be the ticket.
-    const wss = new WebSocketServer({noServer: true, perMessageDeflate: false, handleProtocols: () => PROTOCOL})
+    const wss = new WebSocketServer({noServer: true, perMessageDeflate: false, handleProtocols: () => VNC_PROTOCOL})
 
     // A browser's WebSocket cannot carry an Authorization header, so a one-time ticket offered as a subprotocol stands in for the token.
     return (req: IncomingMessage, socket: Duplex, head: Buffer): void => {
         const slot = SLOT_PATH.exec(req.url ?? "")?.[1]
         if (slot == null) return refuse(socket, "404 Not Found")
         const offered = req.headers["sec-websocket-protocol"]?.split(",").map(name => name.trim()) ?? []
-        if (!offered.includes(PROTOCOL)) return refuse(socket, "400 Bad Request")
+        // A WebSocket made by hand in a form of its own is refused rather than misread.
+        if (!offered.includes(VNC_PROTOCOL)) return refuse(socket, "400 Bad Request")
         const n = Number(slot)
-        const ticket = offered.find(name => name.startsWith(TICKET_PREFIX))?.slice(TICKET_PREFIX.length)
+        const ticket = vncTicketOf(offered)
         if (ticket == null || tickets.take(ticket) !== n) return refuse(socket, "403 Forbidden")
 
         const name = `wayvnc HEADLESS-${n}`
