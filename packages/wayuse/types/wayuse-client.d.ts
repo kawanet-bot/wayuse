@@ -89,10 +89,21 @@ export declare namespace WayuseClient {
 
     /** A ticket to connect to a screen once, by VNC over a WebSocket. */
     interface VncTicket {
-        /** Where the WebSocket connects, relative to the server's URL: "wayvnc/<UUID>". */
+        /** The WebSocket offers it as the subprotocol "ticket.<id>". */
+        id: string
+        /** Where the WebSocket connects, relative to the server's URL: "wayvnc/HEADLESS-1". */
         path: string
         /** Seconds until an unused ticket expires. */
         expires_in: number
+    }
+
+    /** A ticket, with what a WebSocket opens with: `new WebSocket(url, protocols)`. */
+    interface VncEndpoint {
+        ticket: VncTicket
+        /** As "ws://<host>/wayvnc/HEADLESS-1". */
+        url: string
+        /** As ["v1.wayvnc", "ticket.<id>"]. */
+        protocols: string[]
     }
 
     /** The text on the clipboard: "" when it is empty or holds no text. */
@@ -230,8 +241,8 @@ export declare namespace WayuseClient {
         /** Sends keys in the notation of sway's bindsym, separated by spaces: "ctrl+l .. ctrl+v .. Return". Two to ten dots pause for 100ms each. */
         keySlot(id: string, keys: string): Promise<Slot>
 
-        /** A ticket with the WebSocket's URL made from it. A browser cannot send a token with a WebSocket, and the ticket stands in. */
-        createVncTicket(id: string): Promise<VncTicket & {url: string}>
+        /** A ticket with the WebSocket's URL and subprotocols made from it. A browser cannot send a token with a WebSocket, and the ticket stands in. */
+        createVncTicket(id: string): Promise<VncEndpoint>
 
         getClipboard(): Promise<string>
         /** Resolves to the text as read back. Pasting it is keySlot() with "ctrl+v". */

@@ -50,9 +50,9 @@ export const createSlotApp = (deps: ServerDeps): Hono => {
 
     // The path is relative, so a prefix a reverse proxy puts ahead of the routes applies to it as to any other.
     app.post("/slot/:id/vnc-ticket", async c => {
-        const {id} = await getSlot(deps, c.req.param("id"))
-        const ticket = deps.tickets.issue(slotNumberOf(id))
-        return c.json({path: `wayvnc/${ticket}`, expires_in: VNC_TICKET_TTL} satisfies WayuseClient.VncTicket)
+        const slot = await getSlot(deps, c.req.param("id"))
+        const id = deps.tickets.issue(slotNumberOf(slot.id))
+        return c.json({id, path: `wayvnc/${slot.id}`, expires_in: VNC_TICKET_TTL} satisfies WayuseClient.VncTicket)
     })
 
     return app

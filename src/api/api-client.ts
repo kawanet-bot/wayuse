@@ -24,6 +24,9 @@ const messageOf = async (res: Response): Promise<string> => {
     return text || res.statusText
 }
 
+// The client names the version it speaks, so a server of another version refuses it rather than misreads it.
+const VNC_PROTOCOL = "v1.wayvnc"
+
 export const createClient: typeof declared.createClient = ({url, token, fetch: fetchFn = fetch}) => {
     // Paths below are relative, so a prefix a reverse proxy adds ahead of the routes stays in the URL.
     const base = url.endsWith("/") ? url : `${url}/`
@@ -64,7 +67,7 @@ export const createClient: typeof declared.createClient = ({url, token, fetch: f
             const ticket = await json<WayuseClient.VncTicket>(`${slotPath(id)}/vnc-ticket`, "POST")
             const url = new URL(ticket.path, base)
             url.protocol = url.protocol === "https:" ? "wss:" : "ws:"
-            return {...ticket, url: url.href}
+            return {ticket, url: url.href, protocols: [VNC_PROTOCOL, `ticket.${ticket.id}`]}
         },
 
         getClipboard: async () => (await json<WayuseClient.Clipboard>("clipboard")).text,

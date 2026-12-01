@@ -112,4 +112,4 @@ The console is files and calls to the API, so another web server can serve it. T
 
 - A page takes everything ahead of `console/` in its own URL as the root of the API. `/some/prefix/console/monitor/` calls `/some/prefix/slot/`.
 - The API is on the origin of the pages. The server sends no CORS headers.
-- The vnc page opens a WebSocket at `wayvnc/<UUID>` under the same root.
+- The vnc page opens a WebSocket at `wayvnc/HEADLESS-1` under the same root.
