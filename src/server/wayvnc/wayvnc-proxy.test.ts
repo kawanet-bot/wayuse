@@ -1,21 +1,38 @@
 import assert from "node:assert/strict"
+import {randomBytes} from "node:crypto"
 import http from "node:http"
 import type net from "node:net"
 import {after, before, describe, it} from "node:test"
 import {ApiError, createClient} from "../../api/api-client.ts"
 import {createFakeServer} from "../../test-utils/fake-server.ts"
 import {type FakeWayvnc, createFakeWayvnc} from "../../test-utils/fake-wayvnc.ts"
-import {VNC_TICKET_TTL, createVncTickets} from "./vnc-ticket.ts"
+import {VNC_TICKET_TTL, createVncTickets, vncProtocolsOf, vncTicketOf} from "./vnc-ticket.ts"
 import {createWayvncProxy} from "./wayvnc-proxy.ts"
 
 const TITLE = "server/wayvnc/wayvnc-proxy.test.ts"
 
 // Opens a WebSocket and resolves to it, or rejects when the server answers the upgrade with anything else.
-const connect = (url: string) => new Promise<WebSocket>((resolve, reject) => {
-    const ws = new WebSocket(url)
+const connect = (url: string, protocols: string[]) => new Promise<WebSocket>((resolve, reject) => {
+    const ws = new WebSocket(url, protocols)
     ws.binaryType = "arraybuffer"
     ws.addEventListener("open", () => resolve(ws), {once: true})
     ws.addEventListener("error", () => reject(new Error("refused")), {once: true})
+})
+
+// A WebSocket that is refused does not tell the status, so the upgrade is sent by hand.
+const statusOf = (url: string, protocols?: string) => new Promise<number>((resolve, reject) => {
+    const headers: Record<string, string> = {connection: "Upgrade", upgrade: "websocket", "sec-websocket-version": "13", "sec-websocket-key": randomBytes(16).toString("base64")}
+    if (protocols != null) headers["sec-websocket-protocol"] = protocols
+    http.get(url, {headers})
+        .on("response", res => {
+            res.resume()
+            resolve(res.statusCode ?? 0)
+        })
+        .on("upgrade", (_res, socket) => {
+            socket.destroy()
+            resolve(101)
+        })
+        .on("error", reject)
 })
 
 const nextMessage = (ws: WebSocket) => new Promise<Buffer>(resolve => {
@@ -38,6 +55,13 @@ describe(TITLE, () => {
         assert.equal(tickets.take(late), undefined)
     })
 
+    it("puts a ticket among the subprotocols, and finds it there in any order", () => {
+        assert.deepEqual(vncProtocolsOf("abc"), ["v1.wayuse", "ticket.abc"])
+        assert.equal(vncTicketOf(["v1.wayuse", "ticket.abc"]), "abc")
+        assert.equal(vncTicketOf(["ticket.abc", "v1.wayuse"]), "abc")
+        assert.equal(vncTicketOf(["v1.wayuse"]), undefined)
+    })
+
     // The relay as the server mounts it, between a real WebSocket and a wayvnc that only shakes hands.
     describe("over a WebSocket", () => {
         const tickets = createVncTickets()
@@ -45,6 +69,7 @@ describe(TITLE, () => {
         let wayvnc: FakeWayvnc
         let server: http.Server
         let origin: string
+        let httpOrigin: string
         let vncPort: number
 
         before(async () => {
@@ -52,7 +77,9 @@ describe(TITLE, () => {
             vncPort = wayvnc.port
             server = http.createServer().on("upgrade", createWayvncProxy({tickets, vncPort: () => vncPort, log: line => lines.push(line)}))
             await new Promise<void>(resolve => server.listen(0, "127.0.0.1", resolve))
-            origin = `ws://127.0.0.1:${(server.address() as net.AddressInfo).port}`
+            const {port} = server.address() as net.AddressInfo
+            origin = `ws://127.0.0.1:${port}`
+            httpOrigin = `http://127.0.0.1:${port}`
         })
 
         after(async () => {
@@ -61,8 +88,9 @@ describe(TITLE, () => {
             await wayvnc.close()
         })
 
-        it("relays both ways between the WebSocket and the wayvnc of the ticket", async () => {
-            const ws = await connect(`${origin}/wayvnc/${tickets.issue(1)}`)
+        it("relays both ways between the WebSocket and the wayvnc of the screen", async () => {
+            const ws = await connect(`${origin}/wayvnc/HEADLESS-1`, ["v1.wayuse", `ticket.${tickets.issue(1)}`])
+            assert.equal(ws.protocol, "v1.wayuse")
 
             // wayvnc speaks first, and its greeting comes through as a binary message.
             assert.equal((await nextMessage(ws)).toString(), "RFB 003.008\n")
@@ -74,21 +102,34 @@ describe(TITLE, () => {
             await wayvnc.received()
         })
 
-        it("refuses a ticket that was used, one it never issued, and any other path", async () => {
-            const ticket = tickets.issue(1)
-            const ws = await connect(`${origin}/wayvnc/${ticket}`)
+        it("answers with the version and not the ticket, whichever is offered first", async () => {
+            const ws = await connect(`${origin}/wayvnc/HEADLESS-1`, [`ticket.${tickets.issue(1)}`, "v1.wayuse"])
+            ws.close()
+            assert.equal(ws.protocol, "v1.wayuse")
+        })
+
+        it("refuses a ticket that was used, one it never issued, one of another screen, and none", async () => {
+            const used = tickets.issue(1)
+            const ws = await connect(`${origin}/wayvnc/HEADLESS-1`, ["v1.wayuse", `ticket.${used}`])
             ws.close()
 
-            await assert.rejects(connect(`${origin}/wayvnc/${ticket}`), /refused/)
-            await assert.rejects(connect(`${origin}/wayvnc/00000000-0000-0000-0000-000000000000`), /refused/)
-            await assert.rejects(connect(`${origin}/slot/HEADLESS-1`), /refused/)
+            assert.equal(await statusOf(`${httpOrigin}/wayvnc/HEADLESS-1`, `v1.wayuse, ticket.${used}`), 403)
+            assert.equal(await statusOf(`${httpOrigin}/wayvnc/HEADLESS-1`, "v1.wayuse, ticket.00000000-0000-0000-0000-000000000000"), 403)
+            assert.equal(await statusOf(`${httpOrigin}/wayvnc/HEADLESS-1`, `v1.wayuse, ticket.${tickets.issue(2)}`), 403)
+            assert.equal(await statusOf(`${httpOrigin}/wayvnc/HEADLESS-1`, "v1.wayuse"), 403)
+        })
+
+        it("refuses a client of another version, and any other path", async () => {
+            assert.equal(await statusOf(`${httpOrigin}/wayvnc/HEADLESS-1`, `v2.wayuse, ticket.${tickets.issue(1)}`), 400)
+            assert.equal(await statusOf(`${httpOrigin}/wayvnc/HEADLESS-1`), 400)
+            assert.equal(await statusOf(`${httpOrigin}/slot/HEADLESS-1`, `v1.wayuse, ticket.${tickets.issue(1)}`), 404)
         })
 
         it("refuses while the wayvnc cannot be reached, and logs why", async () => {
             const closed = await createFakeWayvnc()
             await closed.close()
             vncPort = closed.port
-            await assert.rejects(connect(`${origin}/wayvnc/${tickets.issue(1)}`), /refused/)
+            await assert.rejects(connect(`${origin}/wayvnc/HEADLESS-1`, ["v1.wayuse", `ticket.${tickets.issue(1)}`]), /refused/)
             vncPort = wayvnc.port
             assert.match(lines.join("\n"), /^wayvnc HEADLESS-1 .*ECONNREFUSED/m)
         })
@@ -99,10 +140,14 @@ describe(TITLE, () => {
         const server = createFakeServer({tickets})
 
         const plain = await createClient({url: "http://wayuse.test/", token: server.jwt, fetch: server.fetch}).createVncTicket("HEADLESS-2")
-        assert.match(plain.path, /^wayvnc\/[0-9a-f-]{36}$/)
+        assert.equal(plain.path, "wayvnc/HEADLESS-2")
         assert.equal(plain.expires_in, 30)
-        assert.equal(plain.url, `ws://wayuse.test/${plain.path}`)
-        assert.equal(tickets.take(plain.path.slice("wayvnc/".length)), 2)
+        assert.equal(plain.url, "ws://wayuse.test/wayvnc/HEADLESS-2")
+        assert.equal(plain.protocols.length, 2)
+        const [name, ticket = ""] = plain.protocols
+        assert.equal(name, "v1.wayuse")
+        assert.match(ticket, /^ticket\.[0-9a-f-]{36}$/)
+        assert.equal(tickets.take(ticket.slice("ticket.".length)), 2)
 
         // Behind a reverse proxy the prefix and the scheme follow the server's URL.
         const prefixed = createClient({
@@ -110,7 +155,7 @@ describe(TITLE, () => {
             fetch: (input, init) => server.fetch(new URL(input.pathname.replace("/some/prefix", ""), input), init),
         })
         const secure = await prefixed.createVncTicket("HEADLESS-1")
-        assert.equal(secure.url, `wss://wayuse.test/some/prefix/${secure.path}`)
+        assert.equal(secure.url, "wss://wayuse.test/some/prefix/wayvnc/HEADLESS-1")
 
         const refused = createClient({url: "http://wayuse.test/", token: server.jwt, fetch: server.fetch}).createVncTicket("HEADLESS-9")
         await assert.rejects(refused, (error: unknown) => error instanceof ApiError && error.status === 404)

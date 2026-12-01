@@ -48,7 +48,8 @@ const connect = async (): Promise<void> => {
     setState("connecting")
 
     // A WebSocket carries no token, so each connection takes a ticket of its own.
-    const rfb = new RFB($("screen"), (await client.createVncTicket(SLOT)).url)
+    const {url, protocols} = await client.createVncTicket(SLOT)
+    const rfb = new RFB($("screen"), url, {wsProtocols: protocols})
 
     // The picture is scaled to the window, and the screen itself keeps its size.
     rfb.scaleViewport = true

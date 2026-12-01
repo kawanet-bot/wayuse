@@ -89,8 +89,10 @@ export declare namespace WayuseClient {
 
     /** A ticket to connect to a screen once, by VNC over a WebSocket. */
     interface VncTicket {
-        /** Where the WebSocket connects, relative to the server's URL: "wayvnc/<UUID>". */
+        /** Where the WebSocket connects, relative to the server's URL: "wayvnc/HEADLESS-1". */
         path: string
+        /** What the WebSocket offers as its subprotocols, as they are: ["v1.wayuse", "ticket.<UUID>"]. */
+        protocols: string[]
         /** Seconds until an unused ticket expires. */
         expires_in: number
     }
