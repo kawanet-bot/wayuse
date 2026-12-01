@@ -4,7 +4,7 @@ import {randomUUID} from "node:crypto"
 export const VNC_TICKET_TTL = 30
 
 /** The subprotocol the relay answers with. Its version is that of the form the ticket is offered in. */
-export const VNC_PROTOCOL = "v1.wayvnc"
+export const VNC_PROTOCOL = "v1.wayuse"
 
 const TICKET_PREFIX = "ticket."
 
