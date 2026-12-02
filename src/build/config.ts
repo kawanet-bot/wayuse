@@ -2,6 +2,7 @@ import type * as declared from "@wayuse/build"
 import type {WayuseBuild} from "@wayuse/build"
 import type {WayuseClient} from "wayuse"
 import {MAX_OUTPUTS} from "../screen/outputs.ts"
+import {terminalProblemOf} from "../terminal/terminal-problem.ts"
 import {RUNTIME_ENV} from "./dockerfile.ts"
 import {CHROME_START_ENV} from "./start-scripts.ts"
 import {VERSION} from "./version.ts"
@@ -218,7 +219,7 @@ export const resolveConfig = (input: Input, file: string): Resolved => {
         if (name != null) packages.push(stringOf(name, `config.packages[${i}]`, APT_PACKAGE, ""))
     })
 
-    return {
+    const resolved: Resolved = {
         wayuse: {build: {version: VERSION, config: file}},
         // The default is checked like a given value: a nightly build of Node.js has no release to download.
         node: {version: stringOf(node.version ?? DEFAULT_NODE_VERSION, "config.node.version", NODE_VERSION, "")},
@@ -232,4 +233,8 @@ export const resolveConfig = (input: Input, file: string): Resolved => {
         // Present only when given, so an image runs no command unless its owner says so.
         ...(config.terminal != null && {terminal: terminalOf(config.terminal)}),
     }
+
+    const problem = terminalProblemOf(resolved)
+    if (problem) throw new ConfigError(problem)
+    return resolved
 }

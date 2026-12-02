@@ -70,7 +70,7 @@ Every API needs `Authorization: Bearer <JWT>`, and answers 401 without a valid o
 
 An image built with `auth: false` asks for no token. Every API is open to whoever reaches the port, and `GET /auth/me` answers `{"me": {}}`. The server says so when it starts.
 
-A key and an image have to agree. The server of an image that checks tokens is out of service without the key. So is that of an image built with `auth: false` that is given one. It then answers every request with `503` and the reason, `GET /ok` and the console among them.
+A key and an image have to agree. The server of an image that checks tokens is out of service without the key. So is that of an image built with `auth: false` that is given one. So is a server whose configuration has `terminal` with `auth: false`, which the build refuses. It then answers every request with `503` and the reason, `GET /ok` and the console among them.
 
 The server verifies a token with a public key, which it reads from the environment of the container.
 The key is given when the container starts, not when the image is built, so one image serves any number of key pairs:

@@ -181,6 +181,7 @@ describe(TITLE, () => {
         ["a shell by its name alone", {terminal: {shell: "bash"}}],
         ["a shell with an argument", {terminal: {shell: "/usr/bin/bash -l"}}],
         ["a shell that is not a string", {terminal: {shell: true}}],
+        ["a terminal in an image that checks no token", {auth: false, terminal: {shell: "/usr/bin/bash"}}],
         ["a Chrome variable that the container sets itself", {apps: {chrome: {env: {PATH: "/usr/bin"}}}}],
         ["a Chrome variable of the image's sway", {apps: {chrome: {env: {WAYLAND_DISPLAY: "wayland-0"}}}}],
         ["a Chrome variable that its start script sets", {apps: {chrome: {env: {DBUS_SESSION_BUS_ADDRESS: "unix:path=/tmp/bus"}}}}],

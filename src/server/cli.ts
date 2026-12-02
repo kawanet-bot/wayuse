@@ -6,6 +6,7 @@ import type {WayuseClient} from "wayuse"
 import {EnvFileError, loadEnvFiles} from "../env/env-file.ts"
 import {DEFAULT_AUDIENCE} from "../jwt/jwt-format.ts"
 import {parsePublicKey} from "../jwt/jwt-verify.ts"
+import {terminalProblemOf} from "../terminal/terminal-problem.ts"
 import {createApp, defaultVncPort} from "./app.ts"
 import {createAuthTickets} from "./auth/auth-ticket.ts"
 import {DEFAULT_CONFIG, DEFAULT_HTDOCS, DEFAULT_PORT} from "./defaults.ts"
@@ -89,8 +90,8 @@ export const CLI: typeof declared.CLI = async ({args}) => {
         process.stderr.write(`@wayuse/server ${VERSION} http://localhost:${port}/ok\n`)
     })
 
-    // Whoever gives a key takes the tokens to be checked. Nothing of the application is built: whoever asks gets the reason.
-    const problem = keyProblemOf(config.auth, WAYUSE_JWT_PUBLIC_KEY)
+    // Whoever gives a key takes the tokens to be checked, and a terminal needs them. Nothing of the application is built: whoever asks gets the reason.
+    const problem = terminalProblemOf(config) ?? keyProblemOf(config.auth, WAYUSE_JWT_PUBLIC_KEY)
     if (problem) {
         process.stderr.write(`${problem}\n`)
         return closed(listen(createUnavailableApp(problem, process.stderr).fetch))
