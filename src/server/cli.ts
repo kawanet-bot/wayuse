@@ -3,7 +3,7 @@ import type * as declared from "@wayuse/server"
 import {readFileSync} from "node:fs"
 import {parseArgs} from "node:util"
 import type {WayuseClient} from "wayuse"
-import {loadEnvFiles} from "../env/env-file.ts"
+import {EnvFileError, loadEnvFiles} from "../env/env-file.ts"
 import {DEFAULT_AUDIENCE} from "../jwt/jwt-format.ts"
 import {parsePublicKey} from "../jwt/jwt-verify.ts"
 import {createApp, defaultVncPort} from "./app.ts"
@@ -77,7 +77,8 @@ export const CLI: typeof declared.CLI = async ({args}) => {
     try {
         loadEnvFiles(options["env-file"], process.env)
     } catch (error) {
-        process.stderr.write(`${(error as Error).message}\n`)
+        if (!(error instanceof EnvFileError)) throw error
+        process.stderr.write(`${error.message}\n`)
         return EXIT_FAILURE
     }
 

@@ -2,7 +2,7 @@ import type * as declared from "@wayuse/build"
 import {basename, dirname, join, resolve} from "node:path"
 import {pathToFileURL} from "node:url"
 import {parseArgs} from "node:util"
-import {loadEnvFiles} from "../env/env-file.ts"
+import {EnvFileError, loadEnvFiles} from "../env/env-file.ts"
 import {findConfigFile, isFile} from "./config-file.ts"
 import {ConfigError, consoleTerserOf, consoleVarsOf, outputDirOf, resolveConfig} from "./config.ts"
 import {writeBuildDir} from "./files.ts"
@@ -56,7 +56,8 @@ export const CLI: typeof declared.CLI = async ({args}) => {
     try {
         loadEnvFiles(options["env-file"], process.env)
     } catch (error) {
-        process.stderr.write(`${(error as Error).message}\n`)
+        if (!(error instanceof EnvFileError)) throw error
+        process.stderr.write(`${error.message}\n`)
         return EXIT_FAILURE
     }
 
@@ -80,6 +81,6 @@ export const CLI: typeof declared.CLI = async ({args}) => {
     } catch (error) {
         if (!(error instanceof ConfigError)) throw error
         process.stderr.write(`${configFile}: ${error.message}\n`)
-        return 1
+        return EXIT_FAILURE
     }
 }
