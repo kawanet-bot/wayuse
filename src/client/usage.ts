@@ -1,4 +1,4 @@
-// The text wayuse prints for --help, and for arguments it cannot read. The README shows the same text.
+// The text wayuse prints for --help, and for arguments it cannot read. The build writes it into the README.
 
 import {DEFAULT_URL} from "./cli-api.ts"
 
