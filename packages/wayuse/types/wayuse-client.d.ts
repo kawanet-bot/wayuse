@@ -19,6 +19,8 @@ export declare namespace WayuseClient {
         auth: boolean
         /** Present only in an image that has the console. */
         console?: ConsoleConfig
+        /** Present only in an image whose server runs commands. */
+        terminal?: TerminalConfig
     }
 
     interface ChromeConfig {
@@ -35,6 +37,10 @@ export declare namespace WayuseClient {
     interface ConsoleConfig {
         /** Where the entry sends a visitor without a token. Without it, the entry asks for one. */
         signIn?: string
+    }
+
+    interface TerminalConfig {
+        shell: string
     }
 
     /** A screen: one sway output, HEADLESS-1 and up. */

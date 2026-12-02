@@ -16,6 +16,7 @@ describe(TITLE, () => {
         assert.deepEqual(config.packages, [])
         assert.equal(config.auth, true)
         assert.deepEqual(config.console, {})
+        assert.equal(config.terminal, undefined)
     })
 
     it("keeps the file name of the configuration", () => {
@@ -99,6 +100,12 @@ describe(TITLE, () => {
         assert.deepEqual(resolveConfig({console}, "wayuse.config.ts").console, {})
     })
 
+    it("lets the server run commands only when a shell is given", () => {
+        assert.deepEqual(resolveConfig({terminal: {shell: "/usr/bin/bash"}}, "wayuse.config.ts").terminal, {shell: "/usr/bin/bash"})
+        const terminal = null as unknown as undefined
+        assert.equal(resolveConfig({terminal}, "wayuse.config.ts").terminal, undefined)
+    })
+
     it("leaves out a package without a value", () => {
         const packages = ["curl", null, undefined, "git"] as string[]
         assert.deepEqual(resolveConfig({packages}, "wayuse.config.ts").packages, ["curl", "git"])
@@ -169,6 +176,11 @@ describe(TITLE, () => {
         ["a sign-in address with a space", {console: {signIn: "/sign in/?next="}}],
         ["a sign-in address that is not a string", {console: {signIn: true}}],
         ["a screen with a fraction", {screen: {width: 1280.5}}],
+        ["a terminal that is only said to be there", {terminal: true}],
+        ["a terminal without a shell", {terminal: {}}],
+        ["a shell by its name alone", {terminal: {shell: "bash"}}],
+        ["a shell with an argument", {terminal: {shell: "/usr/bin/bash -l"}}],
+        ["a shell that is not a string", {terminal: {shell: true}}],
         ["a Chrome variable that the container sets itself", {apps: {chrome: {env: {PATH: "/usr/bin"}}}}],
         ["a Chrome variable of the image's sway", {apps: {chrome: {env: {WAYLAND_DISPLAY: "wayland-0"}}}}],
         ["a Chrome variable that its start script sets", {apps: {chrome: {env: {DBUS_SESSION_BUS_ADDRESS: "unix:path=/tmp/bus"}}}}],

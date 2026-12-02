@@ -83,6 +83,8 @@ Every item may be left out.
 | `console.vars` | `icon` and `title` | What the [console](https://github.com/kawanet/wayuse/blob/main/docs/console.md)'s pages show as their icon and title. A value is text, written into the HTML of the image. |
 | `console.terser` | `true` | Makes the console's scripts, and the packages they load, small with terser. `false` writes them as they are. |
 | `console.signIn` | none | Where the [console](https://github.com/kawanet/wayuse/blob/main/docs/console.md)'s entry sends a visitor without a token, on the console's own origin. Without it, the entry asks for a token. |
+| `terminal` | none | Lets the server run commands in the container, as `wayuse exec` asks. Anyone with a token can then run any command there. Without it, the server runs none. |
+| `terminal.shell` | required | The shell a terminal runs, as a path in the image, such as `"/usr/bin/bash"`. |
 
 ## COMMAND
 
