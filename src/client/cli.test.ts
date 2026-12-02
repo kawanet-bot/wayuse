@@ -30,6 +30,17 @@ describe(TITLE, () => {
         assert.deepEqual(err, [])
     })
 
+    // The option is the other package's too, and the file is for it to read, not for this one.
+    it("hands --env-file after the command to the package, and reads no file of its own", async () => {
+        const seen: unknown[] = []
+        const env: Env = {}
+        const missing = join(tmpdir(), "wayuse-nosuch", ".env")
+        const load = async (name: string) => ({CLI: async ({args}: {args: string[]}) => seen.push(name, args)})
+        await runCLI(["build", "--env-file", missing, "-d", "out"], {env, stdout: {write: () => 0}, stderr: {write: () => 0}, load})
+        assert.deepEqual(seen, ["@wayuse/build", ["--env-file", missing, "-d", "out"]])
+        assert.deepEqual(env, {})
+    })
+
     it("takes a command it does not have as the package of that name", async () => {
         const seen: unknown[] = []
         const io = {env: {}, stdout: {write: () => 0}, stderr: {write: () => 0}}
