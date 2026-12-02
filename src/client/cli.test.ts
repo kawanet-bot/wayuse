@@ -115,6 +115,17 @@ describe(TITLE, () => {
         assert.deepEqual(Buffer.from((await run(["slot", "capture"])).out[0] as Uint8Array), PNG_SIGNATURE)
     })
 
+    // The ticket says nothing of the screen, so the command is what names it, and only in the URL.
+    it("prints a ticket beside the WebSocket's URL of the screen", async () => {
+        const {code, stdout} = await run(["slot", "vnc"])
+        assert.equal(code, 0)
+
+        const {url, protocols, expires_in: expiresIn} = JSON.parse(stdout) as {url: string, protocols: string[], expires_in: number}
+        assert.equal(url, "ws://127.0.0.1:9580/wayvnc/HEADLESS-1")
+        assert.equal(expiresIn, 30)
+        assert.match(protocols.join(" "), /^v1\.wayuse ticket\.[0-9a-f-]{36}$/)
+    })
+
     it("checks the arguments of a command before it calls the server", async () => {
         for (const args of [["chrome", "open"], ["chrome", "open", "about:blank", "--size", "1280"], ["chrome", "click", "10"], ["chrome", "click", "a", "b", "--tab", "x"], ["chrome", "eval", "--tab", "x"], ["slot", "click", "1"], ["slot", "key"], ["clipboard", "set"]]) {
             const {code, stderr} = await run(args)

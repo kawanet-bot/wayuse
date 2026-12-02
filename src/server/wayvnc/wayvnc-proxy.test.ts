@@ -3,7 +3,7 @@ import {randomBytes} from "node:crypto"
 import http from "node:http"
 import type net from "node:net"
 import {after, before, describe, it} from "node:test"
-import {ApiError, createClient} from "../../api/api-client.ts"
+import {createClient} from "../../api/api-client.ts"
 import {createFakeServer} from "../../test-utils/fake-server.ts"
 import {type FakeWayvnc, createFakeWayvnc} from "../../test-utils/fake-wayvnc.ts"
 import {createAuthTickets} from "../auth/auth-ticket.ts"
@@ -121,29 +121,25 @@ describe(TITLE, () => {
         })
     })
 
-    it("createVncTicket() issues a ticket the relay takes, with the WebSocket's URL beside the server's", async () => {
+    it("takes the ticket a client asks for, at the WebSocket's URL beside the server's", async () => {
         const tickets = createAuthTickets()
         const server = createFakeServer({tickets})
 
-        const plain = await createClient({url: "http://wayuse.test/", token: server.jwt, fetch: server.fetch}).createVncTicket("HEADLESS-2")
-        assert.equal(plain.path, "wayvnc/HEADLESS-2")
-        assert.equal(plain.expires_in, 30)
-        assert.equal(plain.url, "ws://wayuse.test/wayvnc/HEADLESS-2")
-        assert.equal(plain.protocols.length, 2)
-        const [name, ticket = ""] = plain.protocols
+        const client = createClient({url: "http://wayuse.test/", token: server.jwt, fetch: server.fetch})
+        const {protocols, expires_in: expiresIn} = await client.createAuthTicket()
+        assert.equal(expiresIn, 30)
+        assert.equal(protocols.length, 2)
+        const [name, offered = ""] = protocols
         assert.equal(name, "v1.wayuse")
-        assert.match(ticket, /^ticket\.[0-9a-f-]{36}$/)
-        assert.equal(tickets.take(ticket.slice("ticket.".length)), true)
+        assert.match(offered, /^ticket\.[0-9a-f-]{36}$/)
+        assert.equal(tickets.take(offered.slice("ticket.".length)), true)
+        assert.equal(client.wsUrlOf("wayvnc/HEADLESS-2"), "ws://wayuse.test/wayvnc/HEADLESS-2")
 
         // Behind a reverse proxy the prefix and the scheme follow the server's URL.
         const prefixed = createClient({
             url: "https://wayuse.test/some/prefix/", token: server.jwt,
             fetch: (input, init) => server.fetch(new URL(input.pathname.replace("/some/prefix", ""), input), init),
         })
-        const secure = await prefixed.createVncTicket("HEADLESS-1")
-        assert.equal(secure.url, "wss://wayuse.test/some/prefix/wayvnc/HEADLESS-1")
-
-        const refused = createClient({url: "http://wayuse.test/", token: server.jwt, fetch: server.fetch}).createVncTicket("HEADLESS-9")
-        await assert.rejects(refused, (error: unknown) => error instanceof ApiError && error.status === 404)
+        assert.equal(prefixed.wsUrlOf("wayvnc/HEADLESS-1"), "wss://wayuse.test/some/prefix/wayvnc/HEADLESS-1")
     })
 })

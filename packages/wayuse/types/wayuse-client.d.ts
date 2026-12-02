@@ -95,16 +95,6 @@ export declare namespace WayuseClient {
         expires_in: number
     }
 
-    /** A ticket to connect to a screen once, by VNC over a WebSocket. */
-    interface VncTicket {
-        /** Where the WebSocket connects, relative to the server's URL: "wayvnc/HEADLESS-1". */
-        path: string
-        /** What the WebSocket offers as its subprotocols, as they are: ["v1.wayuse", "ticket.<UUID>"]. */
-        protocols: string[]
-        /** Seconds until an unused ticket expires. */
-        expires_in: number
-    }
-
     /** The text on the clipboard: "" when it is empty or holds no text. */
     interface Clipboard {
         text: string
@@ -240,8 +230,10 @@ export declare namespace WayuseClient {
         /** Sends keys in the notation of sway's bindsym, separated by spaces: "ctrl+l .. ctrl+v .. Return". Two to ten dots pause for 100ms each. */
         keySlot(id: string, keys: string): Promise<Slot>
 
-        /** A ticket with the WebSocket's URL made from it. A browser cannot send a token with a WebSocket, and the ticket stands in. */
-        createVncTicket(id: string): Promise<VncTicket & {url: string}>
+        /** A ticket that stands in for the token on one WebSocket. It names no screen: the URL below does. */
+        createAuthTicket(): Promise<AuthTicket>
+        /** Where a WebSocket connects, from a path relative to the server's URL: "wayvnc/HEADLESS-1". */
+        wsUrlOf(path: string): string
 
         getClipboard(): Promise<string>
         /** Resolves to the text as read back. Pasting it is keySlot() with "ctrl+v". */

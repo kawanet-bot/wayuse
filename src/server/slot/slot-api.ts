@@ -1,6 +1,5 @@
 import {Hono} from "hono"
 import type {WayuseClient} from "wayuse"
-import {TICKET_TTL, ticketProtocolsOf} from "../auth/auth-ticket.ts"
 import type {ServerDeps} from "../deps.ts"
 import {HttpError} from "../http-error.ts"
 import {clickSlot, keySlot} from "./slot-input.ts"
@@ -46,13 +45,6 @@ export const createSlotApp = (deps: ServerDeps): Hono => {
 
         await deps.locks.withSlot(id, () => keySlot(deps, id, keys))
         return c.json(await getSlot(deps, id))
-    })
-
-    // The path is relative, so a prefix a reverse proxy puts ahead of the routes applies to it as to any other.
-    app.post("/slot/:id/vnc-ticket", async c => {
-        const slot = await getSlot(deps, c.req.param("id"))
-        const protocols = ticketProtocolsOf(deps.tickets.issue())
-        return c.json({path: `wayvnc/${slot.id}`, protocols, expires_in: TICKET_TTL} satisfies WayuseClient.VncTicket)
     })
 
     return app

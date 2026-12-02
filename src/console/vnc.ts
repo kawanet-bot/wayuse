@@ -47,9 +47,9 @@ const connect = async (): Promise<void> => {
     if (!SLOT) return setState("disconnected", "Name the slot as vnc/#!?slot=HEADLESS-1")
     setState("connecting")
 
-    // A WebSocket carries no token, so each connection takes a ticket of its own.
-    const {url, protocols} = await client.createVncTicket(SLOT)
-    const rfb = new RFB($("screen"), url, {wsProtocols: protocols})
+    // A WebSocket carries no token, so each connection takes a ticket of its own, and names the screen itself.
+    const {protocols} = await client.createAuthTicket()
+    const rfb = new RFB($("screen"), client.wsUrlOf(`wayvnc/${encodeURIComponent(SLOT)}`), {wsProtocols: protocols})
 
     // The picture is scaled to the window, and the screen itself keeps its size.
     rfb.scaleViewport = true
