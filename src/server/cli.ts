@@ -6,13 +6,14 @@ import type {WayuseClient} from "wayuse"
 import {EnvFileError, loadEnvFiles} from "../env/env-file.ts"
 import {DEFAULT_AUDIENCE} from "../jwt/jwt-format.ts"
 import {parsePublicKey} from "../jwt/jwt-verify.ts"
+import {terminalProblemOf} from "../terminal/terminal-problem.ts"
 import {createApp, defaultVncPort} from "./app.ts"
 import {createAuthTickets} from "./auth/auth-ticket.ts"
 import {DEFAULT_CONFIG, DEFAULT_HTDOCS, DEFAULT_PORT} from "./defaults.ts"
 import {createUnavailableApp} from "./unavailable.ts"
+import {createUpgradeHandler} from "./upgrade.ts"
 import {SERVER_USAGE} from "./usage.ts"
 import {VERSION} from "./version.ts"
-import {createWayvncProxy} from "./wayvnc/wayvnc-proxy.ts"
 
 const EXIT_USAGE = 2
 const EXIT_FAILURE = 1
@@ -89,8 +90,8 @@ export const CLI: typeof declared.CLI = async ({args}) => {
         process.stderr.write(`@wayuse/server ${VERSION} http://localhost:${port}/ok\n`)
     })
 
-    // Whoever gives a key takes the tokens to be checked. Nothing of the application is built: whoever asks gets the reason.
-    const problem = keyProblemOf(config.auth, WAYUSE_JWT_PUBLIC_KEY)
+    // Whoever gives a key takes the tokens to be checked, and a terminal needs them. Nothing of the application is built: whoever asks gets the reason.
+    const problem = terminalProblemOf(config) ?? keyProblemOf(config.auth, WAYUSE_JWT_PUBLIC_KEY)
     if (problem) {
         process.stderr.write(`${problem}\n`)
         return closed(listen(createUnavailableApp(problem, process.stderr).fetch))
@@ -105,8 +106,7 @@ export const CLI: typeof declared.CLI = async ({args}) => {
 
     const server = listen(app.fetch)
 
-    // A WebSocket never reaches the application: the relay answers the upgrade itself, by the ticket in its path.
-    server.on("upgrade", createWayvncProxy({tickets, vncPort: defaultVncPort, log: message => process.stderr.write(`${message}\n`)}))
+    server.on("upgrade", createUpgradeHandler({config, tickets, vncPort: defaultVncPort, log: message => process.stderr.write(`${message}\n`)}))
 
     return closed(server)
 }

@@ -17,7 +17,10 @@ npx wayuse slot capture -o screen.png       # a PNG of the screen
 npx wayuse chrome eval 'document.title'     # run JavaScript in the page
 npx wayuse chrome capture -o page.jpg       # a JPEG of the page alone
 npx wayuse slot list                        # every screen, as JSON
+npx wayuse exec ps aux                      # run a command in the container
 ```
+
+`exec` runs a command only in an image built with `terminal.shell`: see [@wayuse/build](../build/README.md#configuration).
 
 A server on the host, such as `wrangler dev`, is opened as `http://host.docker.internal:<port>/`.
 The container and the server each need a setting for that: see [@wayuse/build](../build/README.md#a-server-on-the-host).
@@ -67,6 +70,7 @@ Usage: wayuse <command> [options]
                                   click a pixel of the tab's capture
   chrome eval <expression> [--tab <id>] [--format text]
                                   evaluate JavaScript in the tab's page, and print the result, or its value alone
+  exec <command> [<arg>...]       run the command in the container, and exit with its exit code
   jwt keygen                      print a new key pair, as lines for an .env file
   jwt public-key                  print the public key of WAYUSE_JWT_PRIVATE_KEY
   jwt sign --sub <subject> [--claim <name>[=<value>]]... [--format env|url]

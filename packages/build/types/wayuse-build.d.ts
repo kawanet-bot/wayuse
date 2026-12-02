@@ -22,6 +22,8 @@ export declare namespace WayuseBuild {
         auth?: false
         /** The console's pages. `false` leaves the console out of the image, which then has the API alone. */
         console?: ConsoleConfig | false
+        /** Lets the server run commands in the container, for whoever has a token. Default: it runs none. */
+        terminal?: TerminalConfig
     }
 
     interface OutputConfig {
@@ -77,6 +79,11 @@ export declare namespace WayuseBuild {
         vars?: Record<string, string>
         /** Whether the scripts of the pages, and the packages they load, are made small with terser. Default: true. */
         terser?: boolean
+    }
+
+    interface TerminalConfig {
+        /** The shell a terminal runs, as a path in the image: "/usr/bin/bash". */
+        shell: string
     }
 
     interface CLIOptions {

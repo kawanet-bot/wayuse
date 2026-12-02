@@ -13,7 +13,7 @@ describe(TITLE, () => {
     const run = async (args: string[], env: Env = {}, fetch?: CLIIO["fetch"]) => {
         const out: (string | Uint8Array)[] = []
         const err: string[] = []
-        const code = await runCLI(args, {env, stdout: {write: data => out.push(data)}, stderr: {write: data => err.push(data)}, fetch})
+        const code = await runCLI(args, {env, stdout: {write: data => out.push(data)}, stderr: {write: data => err.push(String(data))}, fetch})
         return {code, stdout: out.join(""), stderr: err.join("")}
     }
 

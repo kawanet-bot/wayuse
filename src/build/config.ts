@@ -2,6 +2,7 @@ import type * as declared from "@wayuse/build"
 import type {WayuseBuild} from "@wayuse/build"
 import type {WayuseClient} from "wayuse"
 import {MAX_OUTPUTS} from "../screen/outputs.ts"
+import {terminalProblemOf} from "../terminal/terminal-problem.ts"
 import {RUNTIME_ENV} from "./dockerfile.ts"
 import {CHROME_START_ENV} from "./start-scripts.ts"
 import {VERSION} from "./version.ts"
@@ -33,6 +34,9 @@ const REDIR_TARGET = /^[A-Za-z0-9][A-Za-z0-9.-]*:\d+$/
 const OUTPUT_DIR = /^[^\0]+$/
 
 const SIGN_IN = /^(?![A-Za-z][A-Za-z0-9+.-]*:|[\/\\]{2})\S+$/
+
+// The server runs it as it is. A path of the image, so it does not depend on the PATH of the server.
+const SHELL = /^\/[^\s\0]+$/
 
 // From 1024x768 to 1920x1080, turned either way. A larger screen takes more of /dev/shm.
 const DEFAULT_SCREEN = {outputs: 1, width: 1280, height: 960, minWidth: 768, minHeight: 768, maxWidth: 1920, maxHeight: 1920}
@@ -136,6 +140,12 @@ const redirOf = (value: unknown): WayuseClient.RedirConfig => {
     return {ports}
 }
 
+const terminalOf = (value: unknown): WayuseClient.TerminalConfig => {
+    const terminal = recordOf(value, "config.terminal", ["shell"])
+    if (terminal.shell == null) throw new ConfigError("config.terminal.shell is required")
+    return {shell: stringOf(terminal.shell, "config.terminal.shell", SHELL, "")}
+}
+
 /**
  * The values the pages are written with. They go into the HTML alone, and the resolved configuration does not have them.
  */
@@ -187,7 +197,7 @@ export const outputDirOf = (input: Input, given?: string): string => {
  * file is the file name of the configuration, given without its directory.
  */
 export const resolveConfig = (input: Input, file: string): Resolved => {
-    const config = recordOf(input ?? {}, "config", ["output", "node", "apps", "timezone", "screen", "packages", "auth", "console"])
+    const config = recordOf(input ?? {}, "config", ["output", "node", "apps", "timezone", "screen", "packages", "auth", "console", "terminal"])
     const node = recordOf(config.node, "config.node", ["version"])
     const apps = recordOf(config.apps, "config.apps", ["chrome", "redir"])
     // false alone leaves the console out. Its other items say how it is written, and take an object.
@@ -209,7 +219,7 @@ export const resolveConfig = (input: Input, file: string): Resolved => {
         if (name != null) packages.push(stringOf(name, `config.packages[${i}]`, APT_PACKAGE, ""))
     })
 
-    return {
+    const resolved: Resolved = {
         wayuse: {build: {version: VERSION, config: file}},
         // The default is checked like a given value: a nightly build of Node.js has no release to download.
         node: {version: stringOf(node.version ?? DEFAULT_NODE_VERSION, "config.node.version", NODE_VERSION, "")},
@@ -220,5 +230,11 @@ export const resolveConfig = (input: Input, file: string): Resolved => {
         // Written out either way, so the server opens its APIs for false alone and never for a missing item.
         auth: config.auth !== false,
         ...(pages && {console: signIn ? {signIn} : {}}),
+        // Present only when given, so an image runs no command unless its owner says so.
+        ...(config.terminal != null && {terminal: terminalOf(config.terminal)}),
     }
+
+    const problem = terminalProblemOf(resolved)
+    if (problem) throw new ConfigError(problem)
+    return resolved
 }

@@ -19,6 +19,8 @@ export declare namespace WayuseClient {
         auth: boolean
         /** Present only in an image that has the console. */
         console?: ConsoleConfig
+        /** Present only in an image whose server runs commands. */
+        terminal?: TerminalConfig
     }
 
     interface ChromeConfig {
@@ -35,6 +37,10 @@ export declare namespace WayuseClient {
     interface ConsoleConfig {
         /** Where the entry sends a visitor without a token. Without it, the entry asks for one. */
         signIn?: string
+    }
+
+    interface TerminalConfig {
+        shell: string
     }
 
     /** A screen: one sway output, HEADLESS-1 and up. */
@@ -93,6 +99,22 @@ export declare namespace WayuseClient {
         protocols: string[]
         /** Seconds until an unused ticket expires. */
         expires_in: number
+    }
+
+    /** The first message of the WebSocket at /exec, as text: what to run. */
+    interface ExecRequest {
+        /** The program and its arguments, run as they are, without a shell. */
+        command: string[]
+    }
+
+    /** The last message of the WebSocket at /exec, as text: how the command ended. */
+    interface ExecExit {
+        /** The exit code. For a signal, 128 and its number, as a shell says it. */
+        code: number
+        /** The signal that ended the command, such as "SIGHUP". */
+        signal?: string
+        /** Why the command did not run. */
+        message?: string
     }
 
     /** The text on the clipboard: "" when it is empty or holds no text. */

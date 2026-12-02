@@ -70,7 +70,7 @@ Every API needs `Authorization: Bearer <JWT>`, and answers 401 without a valid o
 
 An image built with `auth: false` asks for no token. Every API is open to whoever reaches the port, and `GET /auth/me` answers `{"me": {}}`. The server says so when it starts.
 
-A key and an image have to agree. The server of an image that checks tokens is out of service without the key. So is that of an image built with `auth: false` that is given one. It then answers every request with `503` and the reason, `GET /ok` and the console among them.
+A key and an image have to agree. The server of an image that checks tokens is out of service without the key. So is that of an image built with `auth: false` that is given one. So is a server whose configuration has `terminal` with `auth: false`, which the build refuses. It then answers every request with `503` and the reason, `GET /ok` and the console among them.
 
 The server verifies a token with a public key, which it reads from the environment of the container.
 The key is given when the container starts, not when the image is built, so one image serves any number of key pairs:
@@ -117,6 +117,29 @@ new WebSocket("ws://<host>/wayvnc/HEADLESS-1", ["v1.wayuse", "ticket.<UUID>"])
 
 The server answers with `v1.wayuse`. A ticket is for one connection, to whichever screen the path names, and expires in 30 seconds unused.
 The server relays the WebSocket to the wayvnc of the screen, which listens inside the container alone.
+
+## EXEC
+
+An image built with `terminal.shell` runs commands at `ws://<host>/exec`. In any other image, the path answers 404.
+The WebSocket takes a ticket of `POST /auth/ticket`, as the one of a screen does.
+The command runs as the server's user, in the server's directory and environment.
+
+The first message names the command, as text. Its arguments are given as they are, and no shell reads them:
+
+```json
+{"command": ["ls", "-l", "/tmp"]}
+```
+
+The server then sends what the command writes, in binary messages. The first byte of each is the channel: `1` for stdout and `2` for stderr.
+The last message tells how it ended, as text. The server closes the WebSocket after it.
+
+```json
+{"code": 0}
+{"code": 143, "signal": "SIGTERM"}
+{"code": 127, "message": "nosuch: command not found"}
+```
+
+A signal ends a command with 128 and its number, as a shell says it. When the client leaves, the command is sent `SIGHUP`, and its output is closed.
 
 ## LICENSES
 
