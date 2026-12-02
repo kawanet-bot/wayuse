@@ -104,18 +104,16 @@ The private key stays with whoever issues the tokens, outside the container.
 A server of an image built with `auth: false` asks for no token, and needs none of this.
 
 ```sh
-npx wayuse jwt keygen > .env         # WAYUSE_JWT_PRIVATE_KEY= and WAYUSE_JWT_PUBLIC_KEY=
-chmod 600 .env                       # the private key is for its owner alone
-set -a; . ./.env; set +a             # or give each command --env-file ./.env
-npx wayuse jwt sign --sub alice      # a JWT for "alice"
-npx wayuse jwt sign --sub alice --format env    # the same as a line for an .env file: WAYUSE_JWT=
-npx wayuse jwt sign --sub alice --format url    # the same in a link that signs in to the console
-npx wayuse jwt public-key            # WAYUSE_JWT_PUBLIC_KEY= again, from the private key
+npx wayuse jwt keygen > .env                                  # WAYUSE_JWT_PRIVATE_KEY= and WAYUSE_JWT_PUBLIC_KEY=
+chmod 600 .env                                                # the private key is for its owner alone
+npx wayuse jwt sign --sub alice --env-file .env               # a JWT for "alice"
+npx wayuse jwt sign --sub alice --env-file .env --format env  # the same as a line for an .env file: WAYUSE_JWT=
+npx wayuse jwt sign --sub alice --env-file .env --format url  # the same in a link that signs in to the console
+npx wayuse jwt public-key --env-file .env                     # WAYUSE_JWT_PUBLIC_KEY= again, from the private key
 ```
 
-Every command takes `--env-file <file>` as well, which reads the variables from the file, as the option of the same name in Node.js does.
-What the environment already carries wins over the file, and of two files the one named later wins.
-A file that is not there ends the command: Node.js itself looks for every `--env-file` on the command line, wherever it stands, and stops with its own message.
+`--env-file <file>` reads the variables of a file, as the option of the same name in Node.js does:
+what the environment already carries wins over it, and of two files the one named later wins.
 
 Give the container `WAYUSE_JWT_PUBLIC_KEY`, and never the private key.
 `jwt keygen` makes a new pair each time, and tokens signed with an earlier one stop working. Keep `.env` out of version control.
