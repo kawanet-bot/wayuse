@@ -8,7 +8,7 @@ export type Env = Record<string, string | undefined>
 export interface CLIIO {
     env: Env
     stdout: {write(data: string | Uint8Array): unknown}
-    stderr: {write(data: string): unknown}
+    stderr: {write(data: string | Uint8Array): unknown}
     fetch?: WayuseClient.ClientOptions["fetch"]
     /** Loads the package of a subcommand. Default: as Node.js finds it from this package. */
     load?: (name: string) => Promise<CommandPackage>

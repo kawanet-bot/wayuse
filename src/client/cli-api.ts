@@ -57,12 +57,15 @@ const runClipboard = async (client: Client, command: string | undefined, args: s
     throw new UsageError(`unknown command: clipboard ${command ?? ""}`)
 }
 
+/** The client of the server the environment names. */
+export const clientOf = (io: CLIIO): Client => createClient({url: io.env.WAYUSE_URL || DEFAULT_URL, token: io.env.WAYUSE_JWT, fetch: io.fetch})
+
 /**
  * The commands that call the server, each printing what its API returns.
  */
 export const runApi = async (positionals: string[], values: ApiValues, io: CLIIO): Promise<void> => {
     const [group, command, ...args] = positionals
-    const client = createClient({url: io.env.WAYUSE_URL || DEFAULT_URL, token: io.env.WAYUSE_JWT, fetch: io.fetch})
+    const client = clientOf(io)
 
     if (group === "auth" && command === "me") return printJson(io, await client.getMe())
     if (group === "auth" && command === "ticket") return printJson(io, await client.createAuthTicket())

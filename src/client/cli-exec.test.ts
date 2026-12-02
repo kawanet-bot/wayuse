@@ -1,0 +1,104 @@
+import assert from "node:assert/strict"
+import http from "node:http"
+import type net from "node:net"
+import {after, before, describe, it} from "node:test"
+import type {WayuseClient} from "wayuse"
+import {resolveConfig} from "../build/config.ts"
+import {createAuthTickets} from "../server/auth/auth-ticket.ts"
+import {createUpgradeHandler} from "../server/upgrade.ts"
+import {createFakeServer} from "../test-utils/fake-server.ts"
+import {commandAt} from "./cli-exec.ts"
+import {runCLI} from "./cli.ts"
+
+const TITLE = "client/cli-exec.test.ts"
+
+// A command every host of the tests has: the Node.js that runs them.
+const node = (script: string): string[] => [process.execPath, "-e", script]
+
+// The application answers the ticket, and a server of its own beside it the WebSocket, with the same tickets.
+const listen = async (config: WayuseClient.Config) => {
+    const tickets = createAuthTickets()
+    const fake = createFakeServer({config, tickets})
+    const server = http.createServer().on("upgrade", createUpgradeHandler({config, tickets, vncPort: () => 9, log: () => 0}))
+    await new Promise<void>(resolve => server.listen(0, "127.0.0.1", resolve))
+    const {port} = server.address() as net.AddressInfo
+
+    const run = async (args: string[]) => {
+        const decoder = new TextDecoder()
+        let stdout = ""
+        let stderr = ""
+        const io = {
+            env: {WAYUSE_URL: `http://127.0.0.1:${port}/`, WAYUSE_JWT: fake.jwt},
+            stdout: {write: (data: string | Uint8Array) => (stdout += typeof data === "string" ? data : decoder.decode(data))},
+            stderr: {write: (data: string | Uint8Array) => (stderr += typeof data === "string" ? data : decoder.decode(data))},
+            fetch: fake.fetch,
+        }
+        const code = await runCLI(args, io)
+        return {code, stdout, stderr}
+    }
+
+    const close = () => new Promise(resolve => server.close(resolve))
+    return {run, close}
+}
+
+describe(TITLE, () => {
+    describe("in an image that names a shell", () => {
+        let server: Awaited<ReturnType<typeof listen>>
+
+        before(async () => {
+            server = await listen(resolveConfig({terminal: {shell: "/bin/sh"}}, "wayuse.config.ts"))
+        })
+
+        after(() => server.close())
+
+        it("writes the output of the command to its own, and exits with its exit code", async () => {
+            const {code, stdout, stderr} = await server.run(["exec", ...node(`process.stdout.write("out\\n"); process.stderr.write("err\\n"); process.exitCode = 3`)])
+            assert.equal(code, 3)
+            assert.equal(stdout, "out\n")
+            assert.equal(stderr, "err\n")
+        })
+
+        it("leaves the options after the command to that command", async () => {
+            // The first -- ends the options of Node.js itself.
+            const {code, stdout} = await server.run(["exec", ...node(`console.log(JSON.stringify(process.argv.slice(1)))`), "--", "--help", "-o", "x", "--", "y"])
+            assert.equal(code, 0)
+            assert.deepEqual(JSON.parse(stdout), ["--help", "-o", "x", "--", "y"])
+        })
+
+        it("says a command it cannot find, and exits as a shell does", async () => {
+            const {code, stdout, stderr} = await server.run(["exec", "wayuse-no-such-command"])
+            assert.equal(code, 127)
+            assert.equal(stdout, "")
+            assert.equal(stderr, "wayuse-no-such-command: command not found\n")
+        })
+
+        it("ends without a command in the reason, the usage and exit code 2", async () => {
+            const {code, stderr} = await server.run(["exec"])
+            assert.equal(code, 2)
+            assert.match(stderr, /^exec takes a command\nUsage: wayuse <command> /)
+        })
+    })
+
+    it("says so when the image runs no command", async () => {
+        const server = await listen(resolveConfig({}, "wayuse.config.ts"))
+        try {
+            const {code, stderr} = await server.run(["exec", "hostname"])
+            assert.equal(code, 1)
+            assert.equal(stderr, "the image runs no command: its configuration has no terminal.shell\n")
+        } finally {
+            await server.close()
+        }
+    })
+
+    it("finds where the command of exec starts, after the options of wayuse", () => {
+        const options = {"env-file": {type: "string"}, help: {type: "boolean", short: "h"}} as const
+        assert.equal(commandAt(["exec", "ls", "-l"], options), 1)
+        assert.equal(commandAt(["--env-file", ".env", "exec", "ls"], options), 3)
+        assert.equal(commandAt(["exec", "--env-file", ".env", "ls", "--env-file", "x"], options), 3)
+        assert.equal(commandAt(["exec", "--", "--help"], options), 2)
+
+        // Without a command, every argument is for wayuse, as for any other command.
+        assert.equal(commandAt(["exec", "--help"], options), 2)
+        assert.equal(commandAt(["chrome", "eval", "1", "--tab", "x"], options), 5)
+    })
+})

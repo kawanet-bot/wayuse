@@ -16,7 +16,7 @@ describe(TITLE, () => {
     const run = async (args: string[], env: Env = {WAYUSE_JWT: server.jwt}, load?: CLIIO["load"]) => {
         const out: (string | Uint8Array)[] = []
         const err: string[] = []
-        const code = await runCLI(args, {env, stdout: {write: data => out.push(data)}, stderr: {write: data => err.push(data)}, fetch: server.fetch, load})
+        const code = await runCLI(args, {env, stdout: {write: data => out.push(data)}, stderr: {write: data => err.push(String(data))}, fetch: server.fetch, load})
         return {code, out, stdout: out.join(""), stderr: err.join("")}
     }
 
@@ -146,7 +146,7 @@ describe(TITLE, () => {
         const fetch = async (): Promise<Response> => {
             throw new TypeError("fetch failed", {cause: new Error("connect ECONNREFUSED 127.0.0.1:9580")})
         }
-        const code = await runCLI(["slot", "list"], {env: {}, stdout: {write: () => undefined}, stderr: {write: data => out.push(data)}, fetch})
+        const code = await runCLI(["slot", "list"], {env: {}, stdout: {write: () => undefined}, stderr: {write: data => out.push(String(data))}, fetch})
         assert.deepEqual({code, out}, {code: 1, out: ["connect ECONNREFUSED 127.0.0.1:9580\n"]})
     })
 

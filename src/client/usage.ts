@@ -34,6 +34,7 @@ Usage: wayuse <command> [options]
                                   click a pixel of the tab's capture
   chrome eval <expression> [--tab <id>] [--format text]
                                   evaluate JavaScript in the tab's page, and print the result, or its value alone
+  exec <command> [<arg>...]       run the command in the container, and exit with its exit code
   jwt keygen                      print a new key pair, as lines for an .env file
   jwt public-key                  print the public key of WAYUSE_JWT_PRIVATE_KEY
   jwt sign --sub <subject> [--claim <name>[=<value>]]... [--format env|url]

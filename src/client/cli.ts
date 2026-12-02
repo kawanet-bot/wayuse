@@ -3,6 +3,7 @@ import type * as declared from "wayuse"
 import {ApiError} from "../api/api-client.ts"
 import {EnvFileError, loadEnvFiles} from "../env/env-file.ts"
 import {runApi} from "./cli-api.ts"
+import {commandAt, runExec} from "./cli-exec.ts"
 import {formatOf} from "./cli-format.ts"
 import {type CLIIO, UsageError} from "./cli-io.ts"
 import {runJwt} from "./cli-jwt.ts"
@@ -11,10 +12,27 @@ import {CLIENT_USAGE} from "./usage.ts"
 import {VERSION} from "./version.ts"
 
 // The commands this package has. Any other belongs to a package of its own, which a project installs by itself.
-const COMMANDS = ["auth", "config", "status", "slot", "clipboard", "chrome", "jwt"]
+const COMMANDS = ["auth", "config", "status", "slot", "clipboard", "chrome", "jwt", "exec"]
 
 const EXIT_FAILURE = 1
 const EXIT_USAGE = 2
+
+// The options of every command. Those of exec end where its command starts.
+const OPTIONS = {
+    sub: {type: "string"},
+    claim: {type: "string", multiple: true},
+    format: {type: "string"},
+    output: {type: "string", short: "o"},
+    slot: {type: "string"},
+    size: {type: "string"},
+    context: {type: "string"},
+    add: {type: "boolean"},
+    tab: {type: "string"},
+    button: {type: "string"},
+    "env-file": {type: "string", multiple: true},
+    version: {type: "boolean", short: "v"},
+    help: {type: "boolean", short: "h"},
+} as const
 
 /**
  * The command line with everything it touches passed in. CLI() below fills in the process's own.
@@ -25,25 +43,8 @@ export const runCLI = async (args: string[], io: CLIIO): Promise<number> => {
         const other = COMMANDS.includes(args[0]!) ? undefined : packageOf(args[0])
         if (other) return await runPackage(other, args.slice(1), io)
 
-        const {positionals, values} = parseArgs({
-            args,
-            allowPositionals: true,
-            options: {
-                sub: {type: "string"},
-                claim: {type: "string", multiple: true},
-                format: {type: "string"},
-                output: {type: "string", short: "o"},
-                slot: {type: "string"},
-                size: {type: "string"},
-                context: {type: "string"},
-                add: {type: "boolean"},
-                tab: {type: "string"},
-                button: {type: "string"},
-                "env-file": {type: "string", multiple: true},
-                version: {type: "boolean", short: "v"},
-                help: {type: "boolean", short: "h"},
-            },
-        })
+        const at = commandAt(args, OPTIONS)
+        const {positionals, values} = parseArgs({args: args.slice(0, at), allowPositionals: true, options: OPTIONS})
 
         if (values.help) {
             io.stdout.write(CLIENT_USAGE)
@@ -54,6 +55,7 @@ export const runCLI = async (args: string[], io: CLIIO): Promise<number> => {
             // A copy of it: whoever calls CLI() with an environment of their own is given no secret back in it.
             const env = {...io.env}
             loadEnvFiles(values["env-file"], env)
+            if (positionals[0] === "exec") return await runExec(args.slice(at), {...io, env})
 
             const format = formatOf(positionals.slice(0, 2).join(" "), values.format)
             if (positionals[0] === "jwt") io.stdout.write(runJwt(positionals[1], {...values, format}, env))
