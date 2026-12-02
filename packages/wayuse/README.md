@@ -71,6 +71,7 @@ Usage: wayuse <command> [options]
   jwt sign --sub <subject> [--claim <name>[=<value>]]... [--format env|url]
                                   print a JWT signed with WAYUSE_JWT_PRIVATE_KEY, for WAYUSE_JWT_AUDIENCE:
                                   as it is, as a line for an .env file, or as a link that signs in to the console
+  --env-file <file>               read variables from the file, as node --env-file does
   -v, --version                   print this package's version
   -h, --help                      print this usage
 ```
@@ -105,12 +106,16 @@ A server of an image built with `auth: false` asks for no token, and needs none 
 ```sh
 npx wayuse jwt keygen > .env         # WAYUSE_JWT_PRIVATE_KEY= and WAYUSE_JWT_PUBLIC_KEY=
 chmod 600 .env                       # the private key is for its owner alone
-set -a; . ./.env; set +a
+set -a; . ./.env; set +a             # or give each command --env-file ./.env
 npx wayuse jwt sign --sub alice      # a JWT for "alice"
 npx wayuse jwt sign --sub alice --format env    # the same as a line for an .env file: WAYUSE_JWT=
 npx wayuse jwt sign --sub alice --format url    # the same in a link that signs in to the console
 npx wayuse jwt public-key            # WAYUSE_JWT_PUBLIC_KEY= again, from the private key
 ```
+
+Every command takes `--env-file <file>` as well, which reads the variables from the file, as the option of the same name in Node.js does.
+What the environment already carries wins over the file, and of two files the one named later wins.
+A file that is not there ends the command: Node.js itself looks for every `--env-file` on the command line, wherever it stands, and stops with its own message.
 
 Give the container `WAYUSE_JWT_PUBLIC_KEY`, and never the private key.
 `jwt keygen` makes a new pair each time, and tokens signed with an earlier one stop working. Keep `.env` out of version control.

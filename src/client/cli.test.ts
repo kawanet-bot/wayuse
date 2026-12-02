@@ -1,5 +1,5 @@
 import assert from "node:assert/strict"
-import {mkdtemp, readFile, rm} from "node:fs/promises"
+import {mkdtemp, readFile, rm, writeFile} from "node:fs/promises"
 import {tmpdir} from "node:os"
 import {join} from "node:path"
 import {describe, it} from "node:test"
@@ -145,6 +145,32 @@ describe(TITLE, () => {
         const {iat, ...claims} = JSON.parse(Buffer.from(jwt.split(".")[1]!, "base64url").toString())
         assert.equal(typeof iat, "number")
         assert.deepEqual(claims, {admin: true, team: "dev", aud: "wayuse", sub: "alice"})
+    })
+
+    it("takes what the environment lacks from the file --env-file names", async () => {
+        const dir = await mkdtemp(join(tmpdir(), "wayuse-"))
+        try {
+            const file = join(dir, ".env")
+            await writeFile(file, `WAYUSE_JWT=${server.jwt}\n`)
+
+            // Nothing is exported here, so the token comes from the file alone.
+            const {code, stdout} = await run(["--env-file", file, "auth", "me"], {})
+            assert.equal(code, 0)
+            assert.equal(JSON.parse(stdout).sub, "user@example.com")
+
+            // What the environment carries wins, and this token the server refuses.
+            const {code: refused} = await run(["--env-file", file, "auth", "me"], {WAYUSE_JWT: "nonsense"})
+            assert.equal(refused, 1)
+        } finally {
+            await rm(dir, {recursive: true, force: true})
+        }
+    })
+
+    // The arguments are well formed, so the usage would only bury the one line that matters.
+    it("ends a file it cannot read in that line alone, with exit code 1", async () => {
+        const missing = join(tmpdir(), "wayuse-nosuch", ".env")
+        const {code, stdout, stderr} = await run(["--env-file", missing, "auth", "me"], {})
+        assert.deepEqual({code, stdout, stderr}, {code: 1, stdout: "", stderr: `${missing}: not found\n`})
     })
 
     it("prints the usage and the version", async () => {

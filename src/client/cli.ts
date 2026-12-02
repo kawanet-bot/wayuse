@@ -1,6 +1,7 @@
 import {parseArgs} from "node:util"
 import type * as declared from "wayuse"
 import {ApiError} from "../api/api-client.ts"
+import {EnvFileError, loadEnvFiles} from "../env/env-file.ts"
 import {DEFAULT_URL, runApi} from "./cli-api.ts"
 import {formatOf} from "./cli-format.ts"
 import {type CLIIO, UsageError} from "./cli-io.ts"
@@ -47,6 +48,7 @@ Usage: wayuse <command> [options]
   jwt sign --sub <subject> [--claim <name>[=<value>]]... [--format env|url]
                                   print a JWT signed with WAYUSE_JWT_PRIVATE_KEY, for WAYUSE_JWT_AUDIENCE:
                                   as it is, as a line for an .env file, or as a link that signs in to the console
+  --env-file <file>               read variables from the file, as node --env-file does
   -v, --version                   print this package's version
   -h, --help                      print this usage
 --slot is the first screen when left out. --tab may be left out while Chrome has one tab.
@@ -81,6 +83,7 @@ export const runCLI = async (args: string[], io: CLIIO): Promise<number> => {
                 add: {type: "boolean"},
                 tab: {type: "string"},
                 button: {type: "string"},
+                "env-file": {type: "string", multiple: true},
                 version: {type: "boolean", short: "v"},
                 help: {type: "boolean", short: "h"},
             },
@@ -91,6 +94,9 @@ export const runCLI = async (args: string[], io: CLIIO): Promise<number> => {
         } else if (values.version) {
             io.stdout.write(`wayuse ${VERSION}\n`)
         } else {
+            // Ahead of every command that reads the environment, and never for --help, which names no file.
+            loadEnvFiles(values["env-file"], io.env)
+
             const format = formatOf(positionals.slice(0, 2).join(" "), values.format)
             if (positionals[0] === "jwt") io.stdout.write(runJwt(positionals[1], {...values, format}, io.env))
             else await runApi(positionals, {...values, format}, io)
@@ -98,6 +104,12 @@ export const runCLI = async (args: string[], io: CLIIO): Promise<number> => {
 
         return 0
     } catch (error) {
+        // The file is named on the command line, so its own message is the whole story.
+        if (error instanceof EnvFileError) {
+            io.stderr.write(`${error.message}\n`)
+            return EXIT_FAILURE
+        }
+
         // The server's refusal is the whole story: a stack trace would bury it.
         if (error instanceof ApiError) {
             io.stderr.write(`${error.status} ${error.message}\n`)
