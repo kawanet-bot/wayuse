@@ -45,7 +45,7 @@ noVNC is under the MPL 2.0. It comes from its own package and is in none of wayu
 | `docker run` | Meaning |
 |---|---|
 | `--shm-size 256m` | Required. sway dies of a bus error on the 64MB Docker gives by default. |
-| `-e WAYUSE_SCREEN_OUTPUTS=<n>` | The number of screens, `HEADLESS-1` and up. Default: `screen.outputs`. |
+| `-e WAYUSE_SCREEN_OUTPUTS=<n>` | The number of screens, `HEADLESS-1` and up, from 1 to 8. Default: `screen.outputs`. Given another number, @wayuse/server answers every request with `503`. |
 | `-e WAYUSE_USER_AGENT=<string>` | Chrome's User-Agent. Default: the one in `apps.chrome.env`, or else Chrome's own. |
 | `-e WAYUSE_JWT_PUBLIC_KEY=<key>` | The key @wayuse/server verifies tokens with. Without it, every API that needs a token is refused. |
 | `-e WAYUSE_JWT_AUDIENCE=<string>` | The `aud` a token must carry. Default: `wayuse`. |

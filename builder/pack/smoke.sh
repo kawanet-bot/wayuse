@@ -45,6 +45,16 @@ wait $! 2> /dev/null || true
 
 WAYUSE_JWT_PUBLIC_KEY=$(node "$wayuse" jwt keygen | sed -n 's/^WAYUSE_JWT_PUBLIC_KEY=//p')
 export WAYUSE_JWT_PUBLIC_KEY
+
+# With the key, a number of screens no image lays out puts the server out of service all the same.
+WAYUSE_SCREEN_OUTPUTS=0 "${server[@]}" 2> /dev/null &
+ready
+check /ok 503
+check /wayuse/config 503
+
+kill $!
+wait $! 2> /dev/null || true
+
 "${server[@]}" &
 ready
 check /ok 200

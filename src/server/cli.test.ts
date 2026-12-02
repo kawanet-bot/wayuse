@@ -1,6 +1,7 @@
 import assert from "node:assert/strict"
 import {describe, it} from "node:test"
-import {keyProblemOf} from "./cli.ts"
+import {MAX_OUTPUTS} from "../screen/outputs.ts"
+import {keyProblemOf, screenOutputsProblemOf} from "./cli.ts"
 
 const TITLE = "server/cli.test.ts"
 
@@ -20,5 +21,29 @@ describe(TITLE, () => {
         assert.match(keyProblemOf(true, undefined)!, /^WAYUSE_JWT_PUBLIC_KEY is not set/)
         assert.match(keyProblemOf(true, "")!, /^WAYUSE_JWT_PUBLIC_KEY is not set/)
         assert.match(keyProblemOf(undefined, undefined)!, /^WAYUSE_JWT_PUBLIC_KEY is not set/)
+    })
+
+    it("is in service for a number of screens the image lays out", () => {
+        assert.equal(screenOutputsProblemOf("1"), undefined)
+        assert.equal(screenOutputsProblemOf(String(MAX_OUTPUTS)), undefined)
+        assert.equal(screenOutputsProblemOf(`0${MAX_OUTPUTS}`), undefined)
+    })
+
+    // The start scripts take the image's own number then.
+    it("is in service without a number of screens", () => {
+        assert.equal(screenOutputsProblemOf(undefined), undefined)
+        assert.equal(screenOutputsProblemOf(""), undefined)
+    })
+
+    it("is out of service for a number of screens the image does not lay out", () => {
+        assert.equal(screenOutputsProblemOf("0"), `WAYUSE_SCREEN_OUTPUTS must be an integer from 1 to ${MAX_OUTPUTS}: 0`)
+        assert.equal(screenOutputsProblemOf(String(MAX_OUTPUTS + 1)), `WAYUSE_SCREEN_OUTPUTS must be an integer from 1 to ${MAX_OUTPUTS}: ${MAX_OUTPUTS + 1}`)
+    })
+
+    it("is out of service for a number of screens not in digits alone", () => {
+        assert.equal(screenOutputsProblemOf("abc"), `WAYUSE_SCREEN_OUTPUTS must be an integer from 1 to ${MAX_OUTPUTS}: "abc"`)
+        assert.equal(screenOutputsProblemOf("1.5"), `WAYUSE_SCREEN_OUTPUTS must be an integer from 1 to ${MAX_OUTPUTS}: "1.5"`)
+        assert.equal(screenOutputsProblemOf(" 2"), `WAYUSE_SCREEN_OUTPUTS must be an integer from 1 to ${MAX_OUTPUTS}: " 2"`)
+        assert.equal(screenOutputsProblemOf("-1"), `WAYUSE_SCREEN_OUTPUTS must be an integer from 1 to ${MAX_OUTPUTS}: "-1"`)
     })
 })

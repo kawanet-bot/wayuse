@@ -6,6 +6,7 @@ import type {WayuseClient} from "wayuse"
 import {EnvFileError, loadEnvFiles} from "../env/env-file.ts"
 import {DEFAULT_AUDIENCE} from "../jwt/jwt-format.ts"
 import {parsePublicKey} from "../jwt/jwt-verify.ts"
+import {outputsProblemOf} from "../screen/outputs.ts"
 import {terminalProblemOf} from "../terminal/terminal-problem.ts"
 import {createApp, defaultVncPort} from "./app.ts"
 import {createAuthTickets} from "./auth/auth-ticket.ts"
@@ -24,6 +25,16 @@ const EXIT_FAILURE = 1
 export const keyProblemOf = (auth: boolean | undefined, key: string | undefined): string | undefined => {
     if (auth === false && key) return "config.auth is false, and WAYUSE_JWT_PUBLIC_KEY is set: the image checks no token. Build it again, or leave the key out."
     if (auth !== false && !key) return "WAYUSE_JWT_PUBLIC_KEY is not set: the image checks tokens. Give it the key, or build it with auth: false."
+}
+
+/**
+ * Why a server is out of service: the container was given a number of screens its image does not lay out.
+ */
+export const screenOutputsProblemOf = (text: string | undefined): string | undefined => {
+    // Empty, the start scripts take the image's own number, which its build has checked.
+    if (!text) return
+    // sway and seq read anything but decimal digits each in its own way.
+    return outputsProblemOf("WAYUSE_SCREEN_OUTPUTS", /^\d+$/.test(text) ? Number(text) : text)
 }
 
 // The exit code comes only once the server is closed: until then the process is the server.
@@ -84,14 +95,14 @@ export const CLI: typeof declared.CLI = async ({args}) => {
     }
 
     const config = JSON.parse(readFileSync(options.config, "utf8")) as WayuseClient.Config
-    const {WAYUSE_JWT_PUBLIC_KEY, WAYUSE_JWT_AUDIENCE} = process.env
+    const {WAYUSE_JWT_PUBLIC_KEY, WAYUSE_JWT_AUDIENCE, WAYUSE_SCREEN_OUTPUTS} = process.env
 
     const listen = (fetch: Parameters<typeof serve>[0]["fetch"]) => serve({fetch, port: options.port}, ({port}) => {
         process.stderr.write(`@wayuse/server ${VERSION} http://localhost:${port}/ok\n`)
     })
 
-    // Whoever gives a key takes the tokens to be checked, and a terminal needs them. Nothing of the application is built: whoever asks gets the reason.
-    const problem = terminalProblemOf(config) ?? keyProblemOf(config.auth, WAYUSE_JWT_PUBLIC_KEY)
+    // An image has to agree with itself and with the container it runs in. Nothing of the application is built: whoever asks gets the reason.
+    const problem = terminalProblemOf(config) ?? keyProblemOf(config.auth, WAYUSE_JWT_PUBLIC_KEY) ?? screenOutputsProblemOf(WAYUSE_SCREEN_OUTPUTS)
     if (problem) {
         process.stderr.write(`${problem}\n`)
         return closed(listen(createUnavailableApp(problem, process.stderr).fetch))
