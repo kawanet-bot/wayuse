@@ -1,5 +1,6 @@
 import {writeFile} from "node:fs/promises"
 import type {WayuseClient} from "wayuse"
+import type {Format} from "./cli-format.ts"
 
 export type Env = Record<string, string | undefined>
 
@@ -20,6 +21,7 @@ export interface CommandPackage {
 
 /** The options of the commands that call the server, as parseArgs gives them. */
 export interface ApiValues {
+    format?: Format
     output?: string
     slot?: string
     size?: string
@@ -33,8 +35,10 @@ export interface ApiValues {
 export class UsageError extends Error {
 }
 
+export const jsonOf = (value: unknown): string => `${JSON.stringify(value, null, 2)}\n`
+
 export const printJson = (io: CLIIO, value: unknown): void => {
-    io.stdout.write(`${JSON.stringify(value, null, 2)}\n`)
+    io.stdout.write(jsonOf(value))
 }
 
 // A capture is written as it is, to the file or else to the standard output for a pipe.

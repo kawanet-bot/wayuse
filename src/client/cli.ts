@@ -2,6 +2,7 @@ import {parseArgs} from "node:util"
 import type * as declared from "wayuse"
 import {ApiError} from "../api/api-client.ts"
 import {DEFAULT_URL, runApi} from "./cli-api.ts"
+import {formatOf} from "./cli-format.ts"
 import {type CLIIO, UsageError} from "./cli-io.ts"
 import {runJwt} from "./cli-jwt.ts"
 import {packageOf, runPackage} from "./cli-package.ts"
@@ -39,12 +40,13 @@ Usage: wayuse <command> [options]
                                   write the tab's DOM as lightened HTML
   chrome click <x> <y> [--tab <id>] [--button <button>]
                                   click a pixel of the tab's capture
-  chrome eval <expression> [--tab <id>]
-                                  evaluate JavaScript in the tab's page, and print the result
+  chrome eval <expression> [--tab <id>] [--format text]
+                                  evaluate JavaScript in the tab's page, and print the result, or its value alone
   jwt keygen                      print a new key pair, as lines for an .env file
   jwt public-key                  print the public key of WAYUSE_JWT_PRIVATE_KEY
-  jwt sign --sub <subject> [--claim <name>[=<value>]]...
-                                  print a JWT signed with WAYUSE_JWT_PRIVATE_KEY, for WAYUSE_JWT_AUDIENCE
+  jwt sign --sub <subject> [--claim <name>[=<value>]]... [--format env|url]
+                                  print a JWT signed with WAYUSE_JWT_PRIVATE_KEY, for WAYUSE_JWT_AUDIENCE:
+                                  as it is, as a line for an .env file, or as a link that signs in to the console
   -v, --version                   print this package's version
   -h, --help                      print this usage
 --slot is the first screen when left out. --tab may be left out while Chrome has one tab.
@@ -71,6 +73,7 @@ export const runCLI = async (args: string[], io: CLIIO): Promise<number> => {
             options: {
                 sub: {type: "string"},
                 claim: {type: "string", multiple: true},
+                format: {type: "string"},
                 output: {type: "string", short: "o"},
                 slot: {type: "string"},
                 size: {type: "string"},
@@ -87,10 +90,10 @@ export const runCLI = async (args: string[], io: CLIIO): Promise<number> => {
             io.stdout.write(USAGE)
         } else if (values.version) {
             io.stdout.write(`wayuse ${VERSION}\n`)
-        } else if (positionals[0] === "jwt") {
-            io.stdout.write(runJwt(positionals[1], values, io.env))
         } else {
-            await runApi(positionals, values, io)
+            const format = formatOf(positionals.slice(0, 2).join(" "), values.format)
+            if (positionals[0] === "jwt") io.stdout.write(runJwt(positionals[1], {...values, format}, io.env))
+            else await runApi(positionals, {...values, format}, io)
         }
 
         return 0

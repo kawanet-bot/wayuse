@@ -11,6 +11,10 @@ const tabIdOf = async (client: Client, id: string | undefined): Promise<string> 
     return tabs[0]!.id
 }
 
+// A string as it is, for a shell to take without quotes. A value without JSON, such as a bigint, is its description.
+const textOf = ({value, description}: WayuseClient.ChromeEvaluateResult): string =>
+    (typeof value === "string" ? value : JSON.stringify(value) ?? description ?? "")
+
 const sizeOf = (size: string | undefined): {width?: number, height?: number} => {
     if (size == null) return {}
     const [, width, height] = /^(\d+)x(\d+)$/.exec(size) ?? []
@@ -52,7 +56,8 @@ export const runChrome = async (client: Client, command: string | undefined, arg
     if (command === "eval") {
         const [expression] = args
         if (!expression) throw new UsageError("chrome eval takes an expression")
-        return printJson(io, await client.evaluateChromeTab(await tabIdOf(client, values.tab), expression))
+        const result = await client.evaluateChromeTab(await tabIdOf(client, values.tab), expression)
+        return values.format === "text" ? void io.stdout.write(`${textOf(result)}\n`) : printJson(io, result)
     }
 
     throw new UsageError(`unknown command: chrome ${command ?? ""}`)

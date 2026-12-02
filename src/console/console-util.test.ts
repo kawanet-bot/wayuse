@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import {describe, it} from "node:test"
 import {ApiError} from "../api/api-client.ts"
-import {basePathOf, buttonOf, failureOf, hashParams, imagePixelOf, isRefusal, loadLineOf, signInUrlOf, tokenOfHash} from "./console-util.ts"
+import {basePathOf, buttonOf, failureOf, hashParams, imagePixelOf, isRefusal, loadLineOf, loginUrlOf, signInUrlOf, tokenOfHash} from "./console-util.ts"
 
 const TITLE = "console/console-util.test.ts"
 
@@ -48,6 +48,13 @@ describe(TITLE, () => {
         assert.equal(tokenOfHash("#jwt=a.b.c"), undefined)
         assert.equal(tokenOfHash("#!?slot=HEADLESS-1"), undefined)
         assert.equal(tokenOfHash(""), undefined)
+    })
+
+    it("makes a login link that reads back as its token, under a reverse proxy's prefix too", () => {
+        assert.equal(loginUrlOf("http://127.0.0.1:9580/", "a.b-c_d"), "http://127.0.0.1:9580/console/#!?jwt=a.b-c_d")
+        const url = new URL(loginUrlOf("https://example.com/some/prefix", "a.b-c_d"))
+        assert.equal(url.pathname, "/some/prefix/console/")
+        assert.equal(tokenOfHash(url.hash), "a.b-c_d")
     })
 
     it("writes a click with its modifier keys as sway's bindsym does", () => {

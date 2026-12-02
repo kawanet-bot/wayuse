@@ -36,9 +36,12 @@ const runSlot = async (client: Client, command: string | undefined, args: string
     throw new UsageError(`unknown command: slot ${command ?? ""}`)
 }
 
-const runClipboard = async (client: Client, command: string | undefined, args: string[], io: CLIIO): Promise<void> => {
-    // The text itself rather than JSON: it is what a shell pipes on.
-    if (command === "get") return void io.stdout.write(await client.getClipboard())
+const runClipboard = async (client: Client, command: string | undefined, args: string[], values: ApiValues, io: CLIIO): Promise<void> => {
+    // By default the text itself rather than JSON: it is what a shell pipes on.
+    if (command === "get") {
+        const text = await client.getClipboard()
+        return values.format === "json" ? printJson(io, text) : void io.stdout.write(text)
+    }
 
     if (command === "set") {
         const [text] = args
@@ -60,7 +63,7 @@ export const runApi = async (positionals: string[], values: ApiValues, io: CLIIO
     if (group === "config" && command == null) return printJson(io, await client.getConfig())
     if (group === "status" && command == null) return printJson(io, await client.getStatus())
     if (group === "slot") return runSlot(client, command, args, values, io)
-    if (group === "clipboard") return runClipboard(client, command, args, io)
+    if (group === "clipboard") return runClipboard(client, command, args, values, io)
     if (group === "chrome") return runChrome(client, command, args, values, io)
 
     throw new UsageError(group ? `unknown command: ${positionals.join(" ")}` : "")
