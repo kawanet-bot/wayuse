@@ -34,7 +34,8 @@ export const createWayvncProxy = ({tickets, vncPort, log}: WayvncProxyOptions) =
         if (!offered.includes(WAYUSE_PROTOCOL)) return refuse(socket, "400 Bad Request")
         const n = Number(slot)
         const ticket = ticketOf(offered)
-        if (ticket == null || tickets.take(ticket) !== n) return refuse(socket, "403 Forbidden")
+        // The ticket is the token's stand-in and says nothing of the screen: the path alone names that.
+        if (ticket == null || !tickets.take(ticket)) return refuse(socket, "403 Forbidden")
 
         const name = `wayvnc HEADLESS-${n}`
 

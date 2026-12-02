@@ -4,7 +4,7 @@ import {TICKET_TTL, ticketProtocolsOf} from "../auth/auth-ticket.ts"
 import type {ServerDeps} from "../deps.ts"
 import {HttpError} from "../http-error.ts"
 import {clickSlot, keySlot} from "./slot-input.ts"
-import {captureSlot, clearSlot, getSlot, getSlots, slotNumberOf} from "./slot.ts"
+import {captureSlot, clearSlot, getSlot, getSlots} from "./slot.ts"
 
 /**
  * The routes of /slot/: what sway, wayvnc and grim do for a screen, whatever application is on it.
@@ -51,7 +51,7 @@ export const createSlotApp = (deps: ServerDeps): Hono => {
     // The path is relative, so a prefix a reverse proxy puts ahead of the routes applies to it as to any other.
     app.post("/slot/:id/vnc-ticket", async c => {
         const slot = await getSlot(deps, c.req.param("id"))
-        const protocols = ticketProtocolsOf(deps.tickets.issue(slotNumberOf(slot.id)))
+        const protocols = ticketProtocolsOf(deps.tickets.issue())
         return c.json({path: `wayvnc/${slot.id}`, protocols, expires_in: TICKET_TTL} satisfies WayuseClient.VncTicket)
     })
 

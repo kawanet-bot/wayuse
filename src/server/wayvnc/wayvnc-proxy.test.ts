@@ -67,7 +67,7 @@ describe(TITLE, () => {
         })
 
         it("relays both ways between the WebSocket and the wayvnc of the screen", async () => {
-            const ws = await connect(`${origin}/wayvnc/HEADLESS-1`, ["v1.wayuse", `ticket.${tickets.issue(1)}`])
+            const ws = await connect(`${origin}/wayvnc/HEADLESS-1`, ["v1.wayuse", `ticket.${tickets.issue()}`])
             assert.equal(ws.protocol, "v1.wayuse")
 
             // wayvnc speaks first, and its greeting comes through as a binary message.
@@ -81,33 +81,41 @@ describe(TITLE, () => {
         })
 
         it("answers with the version and not the ticket, whichever is offered first", async () => {
-            const ws = await connect(`${origin}/wayvnc/HEADLESS-1`, [`ticket.${tickets.issue(1)}`, "v1.wayuse"])
+            const ws = await connect(`${origin}/wayvnc/HEADLESS-1`, [`ticket.${tickets.issue()}`, "v1.wayuse"])
             ws.close()
             assert.equal(ws.protocol, "v1.wayuse")
         })
 
-        it("refuses a ticket that was used, one it never issued, one of another screen, and none", async () => {
-            const used = tickets.issue(1)
+        it("refuses a ticket that was used, one it never issued, and none", async () => {
+            const used = tickets.issue()
             const ws = await connect(`${origin}/wayvnc/HEADLESS-1`, ["v1.wayuse", `ticket.${used}`])
             ws.close()
 
             assert.equal(await statusOf(`${httpOrigin}/wayvnc/HEADLESS-1`, `v1.wayuse, ticket.${used}`), 403)
             assert.equal(await statusOf(`${httpOrigin}/wayvnc/HEADLESS-1`, "v1.wayuse, ticket.00000000-0000-0000-0000-000000000000"), 403)
-            assert.equal(await statusOf(`${httpOrigin}/wayvnc/HEADLESS-1`, `v1.wayuse, ticket.${tickets.issue(2)}`), 403)
             assert.equal(await statusOf(`${httpOrigin}/wayvnc/HEADLESS-1`, "v1.wayuse"), 403)
         })
 
+        // The ticket stands in for the token, which opens any screen: the path decides which one, once.
+        it("takes a ticket for whichever screen the path names, and only once", async () => {
+            const ticket = tickets.issue()
+            const ws = await connect(`${origin}/wayvnc/HEADLESS-2`, ["v1.wayuse", `ticket.${ticket}`])
+            ws.close()
+
+            assert.equal(await statusOf(`${httpOrigin}/wayvnc/HEADLESS-3`, `v1.wayuse, ticket.${ticket}`), 403)
+        })
+
         it("refuses a client of another version, and any other path", async () => {
-            assert.equal(await statusOf(`${httpOrigin}/wayvnc/HEADLESS-1`, `v2.wayuse, ticket.${tickets.issue(1)}`), 400)
+            assert.equal(await statusOf(`${httpOrigin}/wayvnc/HEADLESS-1`, `v2.wayuse, ticket.${tickets.issue()}`), 400)
             assert.equal(await statusOf(`${httpOrigin}/wayvnc/HEADLESS-1`), 400)
-            assert.equal(await statusOf(`${httpOrigin}/slot/HEADLESS-1`, `v1.wayuse, ticket.${tickets.issue(1)}`), 404)
+            assert.equal(await statusOf(`${httpOrigin}/slot/HEADLESS-1`, `v1.wayuse, ticket.${tickets.issue()}`), 404)
         })
 
         it("refuses while the wayvnc cannot be reached, and logs why", async () => {
             const closed = await createFakeWayvnc()
             await closed.close()
             vncPort = closed.port
-            await assert.rejects(connect(`${origin}/wayvnc/HEADLESS-1`, ["v1.wayuse", `ticket.${tickets.issue(1)}`]), /refused/)
+            await assert.rejects(connect(`${origin}/wayvnc/HEADLESS-1`, ["v1.wayuse", `ticket.${tickets.issue()}`]), /refused/)
             vncPort = wayvnc.port
             assert.match(lines.join("\n"), /^wayvnc HEADLESS-1 .*ECONNREFUSED/m)
         })
@@ -125,7 +133,7 @@ describe(TITLE, () => {
         const [name, ticket = ""] = plain.protocols
         assert.equal(name, "v1.wayuse")
         assert.match(ticket, /^ticket\.[0-9a-f-]{36}$/)
-        assert.equal(tickets.take(ticket.slice("ticket.".length)), 2)
+        assert.equal(tickets.take(ticket.slice("ticket.".length)), true)
 
         // Behind a reverse proxy the prefix and the scheme follow the server's URL.
         const prefixed = createClient({

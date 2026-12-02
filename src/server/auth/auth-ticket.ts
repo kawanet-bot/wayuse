@@ -17,34 +17,35 @@ export const ticketProtocolsOf = (id: string): string[] => [WAYUSE_PROTOCOL, TIC
 export const ticketOf = (offered: string[]): string | undefined => offered.find(name => name.startsWith(TICKET_PREFIX))?.slice(TICKET_PREFIX.length)
 
 export interface AuthTickets {
-    /** A ticket to connect once to the wayvnc of HEADLESS-n. */
-    issue(n: number): string
-    /** Uses a ticket up and returns its n, or undefined for one that is unknown, used or expired. */
-    take(id: string): number | undefined
+    /** A ticket that stands in for the token once, wherever the token itself would have been taken. */
+    issue(): string
+    /** Uses a ticket up: true for one this server issued, that was not used and has not expired. */
+    take(id: string): boolean
 }
 
 /**
  * The tickets of one server, in memory alone, so the server that issues one must be the one that takes it.
+ * A ticket says no more than the token does: what it opens is read where it is taken, not where it is issued.
  */
 export const createAuthTickets = (now: () => number = Date.now): AuthTickets => {
-    const tickets = new Map<string, {n: number, expires: number}>()
+    const expiries = new Map<string, number>()
 
     return {
-        issue: n => {
+        issue: () => {
             // One that was never used is dropped here, when the next is issued.
-            for (const [id, ticket] of tickets) {
-                if (ticket.expires <= now()) tickets.delete(id)
+            for (const [id, expires] of expiries) {
+                if (expires <= now()) expiries.delete(id)
             }
 
             const id = randomUUID()
-            tickets.set(id, {n, expires: now() + TICKET_TTL * 1000})
+            expiries.set(id, now() + TICKET_TTL * 1000)
             return id
         },
 
         take: id => {
-            const ticket = tickets.get(id)
-            tickets.delete(id)
-            return ticket && now() < ticket.expires ? ticket.n : undefined
+            const expires = expiries.get(id)
+            expiries.delete(id)
+            return expires != null && now() < expires
         },
     }
 }

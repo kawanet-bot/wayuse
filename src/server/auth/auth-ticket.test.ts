@@ -9,15 +9,15 @@ describe(TITLE, () => {
         let now = 1000
         const tickets = createAuthTickets(() => now)
 
-        const first = tickets.issue(2)
+        const first = tickets.issue()
         assert.match(first, /^[0-9a-f-]{36}$/)
-        assert.equal(tickets.take(first), 2)
-        assert.equal(tickets.take(first), undefined)
-        assert.equal(tickets.take("nosuch"), undefined)
+        assert.equal(tickets.take(first), true)
+        assert.equal(tickets.take(first), false)
+        assert.equal(tickets.take("nosuch"), false)
 
-        const late = tickets.issue(1)
+        const late = tickets.issue()
         now += TICKET_TTL * 1000
-        assert.equal(tickets.take(late), undefined)
+        assert.equal(tickets.take(late), false)
     })
 
     it("puts a ticket among the subprotocols, and finds it there in any order", () => {
