@@ -131,9 +131,12 @@ Usage: wayuse-server [options]
   -p, --port <port>    the port to listen on (default: 9580)
   -c, --config <file>  the resolved configuration (default: /opt/wayuse/wayuse.config.json)
   --htdocs <dir>       the files a browser loads without a token (default: /opt/wayuse/htdocs)
+  --env-file <file>    read variables from the file, as node --env-file does
   -v, --version        print this package's version
   -h, --help           print this usage
 ```
+
+`--env-file <file>` reads the keys above from a file, as the option of the same name in Node.js does, for a server run outside a container. The environment of the container wins over it.
 
 The access log goes to the standard error, one line per response and without a time.
 
