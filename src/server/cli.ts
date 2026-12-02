@@ -6,31 +6,12 @@ import type {WayuseClient} from "wayuse"
 import {DEFAULT_AUDIENCE} from "../jwt/jwt-format.ts"
 import {parsePublicKey} from "../jwt/jwt-verify.ts"
 import {createApp, defaultVncPort} from "./app.ts"
+import {DEFAULT_CONFIG, DEFAULT_HTDOCS, DEFAULT_PORT} from "./defaults.ts"
 import {createUnavailableApp} from "./unavailable.ts"
+import {SERVER_USAGE} from "./usage.ts"
 import {VERSION} from "./version.ts"
 import {createVncTickets} from "./wayvnc/vnc-ticket.ts"
 import {createWayvncProxy} from "./wayvnc/wayvnc-proxy.ts"
-
-// Assigned to nothing at IANA and no development server's own, so it seldom meets another server on a host.
-export const DEFAULT_PORT = 9580
-
-// Where @wayuse/build puts the console in the image.
-export const DEFAULT_HTDOCS = "/opt/wayuse/htdocs"
-
-// Where @wayuse/build puts the resolved configuration in the image, outside what the server serves without a token.
-export const DEFAULT_CONFIG = "/opt/wayuse/wayuse.config.json"
-
-const USAGE = `
-Usage: wayuse-server [options]
-  -p, --port <port>    the port to listen on (default: ${DEFAULT_PORT})
-  -c, --config <file>  the resolved configuration (default: ${DEFAULT_CONFIG})
-  --htdocs <dir>       the files a browser loads without a token (default: ${DEFAULT_HTDOCS})
-  -v, --version        print this package's version
-  -h, --help           print this usage
-Environment:
-  WAYUSE_JWT_PUBLIC_KEY  the key tokens are verified with: without it every request gets 503, unless the image checks no token
-  WAYUSE_JWT_AUDIENCE    the aud a token must carry (default: wayuse)
-`.trimStart()
 
 const EXIT_USAGE = 2
 
@@ -75,12 +56,12 @@ export const CLI: typeof declared.CLI = async ({args}) => {
     try {
         options = readArgs(args)
     } catch (error) {
-        process.stderr.write(`${(error as Error).message}\n${USAGE}`)
+        process.stderr.write(`${(error as Error).message}\n${SERVER_USAGE}`)
         return EXIT_USAGE
     }
 
     if (options.help) {
-        process.stdout.write(USAGE)
+        process.stdout.write(SERVER_USAGE)
         return 0
     }
 

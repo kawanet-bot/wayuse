@@ -1,0 +1,10 @@
+// The values wayuse-server takes when an option is left out. @wayuse/build puts the files of an image at the same paths.
+
+// Assigned to nothing at IANA and no development server's own, so it seldom meets another server on a host.
+export const DEFAULT_PORT = 9580
+
+// Where @wayuse/build puts the console in the image.
+export const DEFAULT_HTDOCS = "/opt/wayuse/htdocs"
+
+// Where @wayuse/build puts the resolved configuration in the image, outside what the server serves without a token.
+export const DEFAULT_CONFIG = "/opt/wayuse/wayuse.config.json"
