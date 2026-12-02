@@ -10,9 +10,9 @@ import {createApp, defaultVncPort} from "./app.ts"
 import {createAuthTickets} from "./auth/auth-ticket.ts"
 import {DEFAULT_CONFIG, DEFAULT_HTDOCS, DEFAULT_PORT} from "./defaults.ts"
 import {createUnavailableApp} from "./unavailable.ts"
+import {createUpgradeHandler} from "./upgrade.ts"
 import {SERVER_USAGE} from "./usage.ts"
 import {VERSION} from "./version.ts"
-import {createWayvncProxy} from "./wayvnc/wayvnc-proxy.ts"
 
 const EXIT_USAGE = 2
 const EXIT_FAILURE = 1
@@ -105,8 +105,7 @@ export const CLI: typeof declared.CLI = async ({args}) => {
 
     const server = listen(app.fetch)
 
-    // A WebSocket never reaches the application: the relay answers the upgrade itself, by the ticket in its path.
-    server.on("upgrade", createWayvncProxy({tickets, vncPort: defaultVncPort, log: message => process.stderr.write(`${message}\n`)}))
+    server.on("upgrade", createUpgradeHandler({config, tickets, vncPort: defaultVncPort, log: message => process.stderr.write(`${message}\n`)}))
 
     return closed(server)
 }

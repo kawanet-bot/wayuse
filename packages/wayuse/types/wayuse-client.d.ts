@@ -101,6 +101,22 @@ export declare namespace WayuseClient {
         expires_in: number
     }
 
+    /** The first message of the WebSocket at /exec, as text: what to run. */
+    interface ExecRequest {
+        /** The program and its arguments, run as they are, without a shell. */
+        command: string[]
+    }
+
+    /** The last message of the WebSocket at /exec, as text: how the command ended. */
+    interface ExecExit {
+        /** The exit code. For a signal, 128 and its number, as a shell says it. */
+        code: number
+        /** The signal that ended the command, such as "SIGHUP". */
+        signal?: string
+        /** Why the command did not run. */
+        message?: string
+    }
+
     /** The text on the clipboard: "" when it is empty or holds no text. */
     interface Clipboard {
         text: string

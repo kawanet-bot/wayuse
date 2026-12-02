@@ -118,6 +118,29 @@ new WebSocket("ws://<host>/wayvnc/HEADLESS-1", ["v1.wayuse", "ticket.<UUID>"])
 The server answers with `v1.wayuse`. A ticket is for one connection, to whichever screen the path names, and expires in 30 seconds unused.
 The server relays the WebSocket to the wayvnc of the screen, which listens inside the container alone.
 
+## EXEC
+
+An image built with `terminal.shell` runs commands at `ws://<host>/exec`. In any other image, the path answers 404.
+The WebSocket takes a ticket of `POST /auth/ticket`, as the one of a screen does.
+The command runs as the server's user, in the server's directory and environment.
+
+The first message names the command, as text. Its arguments are given as they are, and no shell reads them:
+
+```json
+{"command": ["ls", "-l", "/tmp"]}
+```
+
+The server then sends what the command writes, in binary messages. The first byte of each is the channel: `1` for stdout and `2` for stderr.
+The last message tells how it ended, as text. The server closes the WebSocket after it.
+
+```json
+{"code": 0}
+{"code": 143, "signal": "SIGTERM"}
+{"code": 127, "message": "nosuch: command not found"}
+```
+
+A signal ends a command with 128 and its number, as a shell says it. When the client leaves, the command is sent `SIGHUP`.
+
 ## LICENSES
 
 This package is under the MIT license, but for what it carries of others:
