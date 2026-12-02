@@ -2,6 +2,7 @@ import type * as declared from "@wayuse/build"
 import {basename, dirname, join, resolve} from "node:path"
 import {pathToFileURL} from "node:url"
 import {parseArgs} from "node:util"
+import {EnvFileError, loadEnvFiles} from "../env/env-file.ts"
 import {findConfigFile, isFile} from "./config-file.ts"
 import {ConfigError, consoleTerserOf, consoleVarsOf, outputDirOf, resolveConfig} from "./config.ts"
 import {writeBuildDir} from "./files.ts"
@@ -9,12 +10,14 @@ import {BUILD_USAGE} from "./usage.ts"
 import {VERSION} from "./version.ts"
 
 const EXIT_USAGE = 2
+const EXIT_FAILURE = 1
 
 const readArgs = (args: string[]) => parseArgs({
     args,
     options: {
         config: {type: "string", short: "c"},
         dir: {type: "string", short: "d"},
+        "env-file": {type: "string", multiple: true},
         version: {type: "boolean", short: "v"},
         help: {type: "boolean", short: "h"},
     },
@@ -49,6 +52,15 @@ export const CLI: typeof declared.CLI = async ({args}) => {
         return 0
     }
 
+    // Ahead of the configuration, which is a module of its own and may read the environment.
+    try {
+        loadEnvFiles(options["env-file"], process.env)
+    } catch (error) {
+        if (!(error instanceof EnvFileError)) throw error
+        process.stderr.write(`${error.message}\n`)
+        return EXIT_FAILURE
+    }
+
     // With no configuration here, the usage helps more than an error of import.
     const configFile = options.config ?? await findConfigFile(process.cwd())
     if (configFile == null) {
@@ -69,6 +81,6 @@ export const CLI: typeof declared.CLI = async ({args}) => {
     } catch (error) {
         if (!(error instanceof ConfigError)) throw error
         process.stderr.write(`${configFile}: ${error.message}\n`)
-        return 1
+        return EXIT_FAILURE
     }
 }

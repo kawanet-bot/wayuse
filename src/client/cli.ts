@@ -1,6 +1,7 @@
 import {parseArgs} from "node:util"
 import type * as declared from "wayuse"
 import {ApiError} from "../api/api-client.ts"
+import {EnvFileError, loadEnvFiles} from "../env/env-file.ts"
 import {runApi} from "./cli-api.ts"
 import {formatOf} from "./cli-format.ts"
 import {type CLIIO, UsageError} from "./cli-io.ts"
@@ -38,6 +39,7 @@ export const runCLI = async (args: string[], io: CLIIO): Promise<number> => {
                 add: {type: "boolean"},
                 tab: {type: "string"},
                 button: {type: "string"},
+                "env-file": {type: "string", multiple: true},
                 version: {type: "boolean", short: "v"},
                 help: {type: "boolean", short: "h"},
             },
@@ -48,13 +50,24 @@ export const runCLI = async (args: string[], io: CLIIO): Promise<number> => {
         } else if (values.version) {
             io.stdout.write(`wayuse ${VERSION}\n`)
         } else {
+            // Ahead of every command that reads the environment, and never for --help, which names no file.
+            // A copy of it: whoever calls CLI() with an environment of their own is given no secret back in it.
+            const env = {...io.env}
+            loadEnvFiles(values["env-file"], env)
+
             const format = formatOf(positionals.slice(0, 2).join(" "), values.format)
-            if (positionals[0] === "jwt") io.stdout.write(runJwt(positionals[1], {...values, format}, io.env))
-            else await runApi(positionals, {...values, format}, io)
+            if (positionals[0] === "jwt") io.stdout.write(runJwt(positionals[1], {...values, format}, env))
+            else await runApi(positionals, {...values, format}, {...io, env})
         }
 
         return 0
     } catch (error) {
+        // The file is named on the command line, so its own message is the whole story.
+        if (error instanceof EnvFileError) {
+            io.stderr.write(`${error.message}\n`)
+            return EXIT_FAILURE
+        }
+
         // The server's refusal is the whole story: a stack trace would bury it.
         if (error instanceof ApiError) {
             io.stderr.write(`${error.status} ${error.message}\n`)

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict"
-import {mkdtemp, readFile, rm} from "node:fs/promises"
+import {mkdtemp, readFile, rm, writeFile} from "node:fs/promises"
 import {tmpdir} from "node:os"
 import {join} from "node:path"
 import {describe, it} from "node:test"
@@ -28,6 +28,17 @@ describe(TITLE, () => {
         assert.equal(await runCLI(["build", "-c", "my.config.ts", "-o", "out"], {...io, load}), 7)
         assert.deepEqual(seen, ["@wayuse/build", ["-c", "my.config.ts", "-o", "out"]])
         assert.deepEqual(err, [])
+    })
+
+    // The option is the other package's too, and the file is for it to read, not for this one.
+    it("hands --env-file after the command to the package, and reads no file of its own", async () => {
+        const seen: unknown[] = []
+        const env: Env = {}
+        const missing = join(tmpdir(), "wayuse-nosuch", ".env")
+        const load = async (name: string) => ({CLI: async ({args}: {args: string[]}) => seen.push(name, args)})
+        await runCLI(["build", "--env-file", missing, "-d", "out"], {env, stdout: {write: () => 0}, stderr: {write: () => 0}, load})
+        assert.deepEqual(seen, ["@wayuse/build", ["--env-file", missing, "-d", "out"]])
+        assert.deepEqual(env, {})
     })
 
     it("takes a command it does not have as the package of that name", async () => {
@@ -145,6 +156,36 @@ describe(TITLE, () => {
         const {iat, ...claims} = JSON.parse(Buffer.from(jwt.split(".")[1]!, "base64url").toString())
         assert.equal(typeof iat, "number")
         assert.deepEqual(claims, {admin: true, team: "dev", aud: "wayuse", sub: "alice"})
+    })
+
+    it("takes what the environment lacks from the file --env-file names", async () => {
+        const dir = await mkdtemp(join(tmpdir(), "wayuse-"))
+        try {
+            const file = join(dir, ".env")
+            await writeFile(file, `WAYUSE_JWT=${server.jwt}\n`)
+
+            // Nothing is exported here, so the token comes from the file alone.
+            const env: Env = {}
+            const {code, stdout} = await run(["--env-file", file, "auth", "me"], env)
+            assert.equal(code, 0)
+            assert.equal(JSON.parse(stdout).sub, "user@example.com")
+
+            // The environment it was given is the caller's: the token of the file is not written back into it.
+            assert.deepEqual(env, {})
+
+            // What the environment carries wins, and this token the server refuses.
+            const {code: refused} = await run(["--env-file", file, "auth", "me"], {WAYUSE_JWT: "nonsense"})
+            assert.equal(refused, 1)
+        } finally {
+            await rm(dir, {recursive: true, force: true})
+        }
+    })
+
+    // The arguments are well formed, so the usage would only bury the one line that matters.
+    it("ends a file it cannot read in that line alone, with exit code 1", async () => {
+        const missing = join(tmpdir(), "wayuse-nosuch", ".env")
+        const {code, stdout, stderr} = await run(["--env-file", missing, "auth", "me"], {})
+        assert.deepEqual({code, stdout, stderr}, {code: 1, stdout: "", stderr: `${missing}: not found\n`})
     })
 
     it("prints the usage and the version", async () => {

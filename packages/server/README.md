@@ -131,6 +131,7 @@ Usage: wayuse-server [options]
   -p, --port <port>    the port to listen on (default: 9580)
   -c, --config <file>  the resolved configuration (default: /opt/wayuse/wayuse.config.json)
   --htdocs <dir>       the files a browser loads without a token (default: /opt/wayuse/htdocs)
+  --env-file <file>    read variables from the file, as node --env-file does
   -v, --version        print this package's version
   -h, --help           print this usage
 Environment:

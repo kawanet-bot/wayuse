@@ -3,6 +3,7 @@ import type * as declared from "@wayuse/server"
 import {readFileSync} from "node:fs"
 import {parseArgs} from "node:util"
 import type {WayuseClient} from "wayuse"
+import {EnvFileError, loadEnvFiles} from "../env/env-file.ts"
 import {DEFAULT_AUDIENCE} from "../jwt/jwt-format.ts"
 import {parsePublicKey} from "../jwt/jwt-verify.ts"
 import {createApp, defaultVncPort} from "./app.ts"
@@ -14,6 +15,7 @@ import {createVncTickets} from "./wayvnc/vnc-ticket.ts"
 import {createWayvncProxy} from "./wayvnc/wayvnc-proxy.ts"
 
 const EXIT_USAGE = 2
+const EXIT_FAILURE = 1
 
 /**
  * Why a server is out of service: it was given a key and its image checks no token, or the other way round.
@@ -39,6 +41,7 @@ const readArgs = (args: string[]) => {
             port: {type: "string", short: "p", default: String(DEFAULT_PORT)},
             config: {type: "string", short: "c", default: DEFAULT_CONFIG},
             htdocs: {type: "string", default: DEFAULT_HTDOCS},
+            "env-file": {type: "string", multiple: true},
             version: {type: "boolean", short: "v"},
             help: {type: "boolean", short: "h"},
         },
@@ -68,6 +71,15 @@ export const CLI: typeof declared.CLI = async ({args}) => {
     if (options.version) {
         process.stdout.write(`@wayuse/server ${VERSION}\n`)
         return 0
+    }
+
+    // Ahead of the keys below, which the environment of the container carries.
+    try {
+        loadEnvFiles(options["env-file"], process.env)
+    } catch (error) {
+        if (!(error instanceof EnvFileError)) throw error
+        process.stderr.write(`${error.message}\n`)
+        return EXIT_FAILURE
     }
 
     const config = JSON.parse(readFileSync(options.config, "utf8")) as WayuseClient.Config
