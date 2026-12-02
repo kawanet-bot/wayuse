@@ -232,7 +232,7 @@ export declare namespace WayuseClient {
 
         /** A ticket that stands in for the token on one WebSocket. It names no screen: the URL below does. */
         createAuthTicket(): Promise<AuthTicket>
-        /** Where a WebSocket connects, from a path relative to the server's URL: "wayvnc/HEADLESS-1". */
+        /** Where a WebSocket connects, from a path relative to the server's URL: "wayvnc/HEADLESS-1". Of anything but plain path segments it throws. */
         wsUrlOf(path: string): string
 
         getClipboard(): Promise<string>

@@ -3,7 +3,7 @@ import {randomBytes} from "node:crypto"
 import http from "node:http"
 import type net from "node:net"
 import {after, before, describe, it} from "node:test"
-import {createClient} from "../../api/api-client.ts"
+import {ApiError, createClient} from "../../api/api-client.ts"
 import {createFakeServer} from "../../test-utils/fake-server.ts"
 import {type FakeWayvnc, createFakeWayvnc} from "../../test-utils/fake-wayvnc.ts"
 import {createAuthTickets} from "../auth/auth-ticket.ts"
@@ -154,5 +154,10 @@ describe(TITLE, () => {
             fetch: (input, init) => server.fetch(new URL(input.pathname.replace("/some/prefix", ""), input), init),
         })
         assert.equal(prefixed.wsUrlOf("wayvnc/HEADLESS-1"), "wss://wayuse.test/some/prefix/wayvnc/HEADLESS-1")
+
+        // A path of its own would leave that prefix, or the server altogether, without saying so.
+        for (const path of ["/wayvnc/HEADLESS-1", "wss://wayuse.test/wayvnc/HEADLESS-1", "../wayvnc/HEADLESS-1", "wayvnc/HEADLESS-1?token=x", ""]) {
+            assert.throws(() => prefixed.wsUrlOf(path), (error: unknown) => error instanceof ApiError && error.status === 400, path)
+        }
     })
 })
