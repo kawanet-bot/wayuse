@@ -2,6 +2,7 @@ import type * as declared from "@wayuse/build"
 import {basename, dirname, join, resolve} from "node:path"
 import {pathToFileURL} from "node:url"
 import {parseArgs} from "node:util"
+import {loadEnvFiles} from "../env/env-file.ts"
 import {findConfigFile, isFile} from "./config-file.ts"
 import {ConfigError, consoleTerserOf, consoleVarsOf, outputDirOf, resolveConfig} from "./config.ts"
 import {writeBuildDir} from "./files.ts"
@@ -11,17 +12,20 @@ const USAGE = `
 Usage: wayuse-build [options]
   -c, --config <file>  the configuration to read (default: wayuse.config.ts, .mjs or .js)
   -d, --dir <dir>      the build directory to write (default: output.dir of the configuration)
+  --env-file <file>    read variables from the file, as node --env-file does
   -v, --version        print this package's version
   -h, --help           print this usage
 `.trimStart()
 
 const EXIT_USAGE = 2
+const EXIT_FAILURE = 1
 
 const readArgs = (args: string[]) => parseArgs({
     args,
     options: {
         config: {type: "string", short: "c"},
         dir: {type: "string", short: "d"},
+        "env-file": {type: "string", multiple: true},
         version: {type: "boolean", short: "v"},
         help: {type: "boolean", short: "h"},
     },
@@ -54,6 +58,14 @@ export const CLI: typeof declared.CLI = async ({args}) => {
     if (options.version) {
         process.stdout.write(`@wayuse/build ${VERSION}\n`)
         return 0
+    }
+
+    // Ahead of the configuration, which is a module of its own and may read the environment.
+    try {
+        loadEnvFiles(options["env-file"], process.env)
+    } catch (error) {
+        process.stderr.write(`${(error as Error).message}\n`)
+        return EXIT_FAILURE
     }
 
     // With no configuration here, the usage helps more than an error of import.
