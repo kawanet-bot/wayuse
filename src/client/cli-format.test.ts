@@ -17,6 +17,9 @@ describe(TITLE, () => {
         return {code, stdout: out.join(""), stderr: err.join("")}
     }
 
+    // A header and a payload of JSON, and a signature, each in base64url.
+    const JWT = /eyJ[\w-]+\.eyJ[\w-]+\.[\w-]+/
+
     const keygen = async (): Promise<Env> => {
         const {privateKey, publicKey} = JSON.parse((await run(["jwt", "keygen", "--format", "json"])).stdout)
         return {WAYUSE_JWT_PRIVATE_KEY: privateKey, WAYUSE_JWT_PUBLIC_KEY: publicKey}
@@ -42,14 +45,14 @@ describe(TITLE, () => {
 
     it("prints a token alone, as a line for an .env file, as JSON, or as a link under WAYUSE_URL", async () => {
         const env = await keygen()
-        const sign = async (format: string, more: Env = {}) => (await run(["jwt", "sign", "--sub", "alice", "--format", format], {...env, ...more})).stdout
-        const jwt = (await sign("text")).trim()
-        assert.equal(jwt.split(".").length, 3)
+        // The form alone. What a token carries is tested where it is signed.
+        const sign = async (format: string, more: Env = {}) => (await run(["jwt", "sign", "--sub", "alice", "--format", format], {...env, ...more})).stdout.replace(JWT, "<JWT>")
 
-        assert.equal(await sign("env"), `WAYUSE_JWT=${jwt}\n`)
-        assert.equal(await sign("json"), `"${jwt}"\n`)
-        assert.equal(await sign("url"), `http://127.0.0.1:9580/console/#!?jwt=${jwt}\n`)
-        assert.equal(await sign("url", {WAYUSE_URL: "https://example.com/some/prefix"}), `https://example.com/some/prefix/console/#!?jwt=${jwt}\n`)
+        assert.equal(await sign("text"), "<JWT>\n")
+        assert.equal(await sign("env"), "WAYUSE_JWT=<JWT>\n")
+        assert.equal(await sign("json"), `"<JWT>"\n`)
+        assert.equal(await sign("url"), "http://127.0.0.1:9580/console/#!?jwt=<JWT>\n")
+        assert.equal(await sign("url", {WAYUSE_URL: "https://example.com/some/prefix"}), "https://example.com/some/prefix/console/#!?jwt=<JWT>\n")
     })
 
     it("prints the public key alone, as a line for an .env file, or as JSON", async () => {
