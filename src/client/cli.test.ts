@@ -165,9 +165,13 @@ describe(TITLE, () => {
             await writeFile(file, `WAYUSE_JWT=${server.jwt}\n`)
 
             // Nothing is exported here, so the token comes from the file alone.
-            const {code, stdout} = await run(["--env-file", file, "auth", "me"], {})
+            const env: Env = {}
+            const {code, stdout} = await run(["--env-file", file, "auth", "me"], env)
             assert.equal(code, 0)
             assert.equal(JSON.parse(stdout).sub, "user@example.com")
+
+            // The environment it was given is the caller's: the token of the file is not written back into it.
+            assert.deepEqual(env, {})
 
             // What the environment carries wins, and this token the server refuses.
             const {code: refused} = await run(["--env-file", file, "auth", "me"], {WAYUSE_JWT: "nonsense"})

@@ -51,11 +51,13 @@ export const runCLI = async (args: string[], io: CLIIO): Promise<number> => {
             io.stdout.write(`wayuse ${VERSION}\n`)
         } else {
             // Ahead of every command that reads the environment, and never for --help, which names no file.
-            loadEnvFiles(values["env-file"], io.env)
+            // A copy of it: whoever calls CLI() with an environment of their own is given no secret back in it.
+            const env = {...io.env}
+            loadEnvFiles(values["env-file"], env)
 
             const format = formatOf(positionals.slice(0, 2).join(" "), values.format)
-            if (positionals[0] === "jwt") io.stdout.write(runJwt(positionals[1], {...values, format}, io.env))
-            else await runApi(positionals, {...values, format}, io)
+            if (positionals[0] === "jwt") io.stdout.write(runJwt(positionals[1], {...values, format}, env))
+            else await runApi(positionals, {...values, format}, {...io, env})
         }
 
         return 0
