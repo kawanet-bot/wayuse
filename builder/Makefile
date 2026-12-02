@@ -65,8 +65,8 @@ $(SERVER_DST): $(SERVER_CONFIG) $(SERVER_SRC) $(SHARED_SRC) $(ROLLUP_SRC) ../pac
 	@test "$$(cat $@ $(dir $@)server/*.js | wc -c)" -le $(SERVER_MAX_BYTES) || { echo "ERROR: $@ and $(dir $@)server exceed $(SERVER_MAX_BYTES) byte cap" >&2; exit 1; }
 	@echo ""
 
-# src/jwt/ is bundled here and into the server, and src/api/ here and, later, into the console.
-$(CLIENT_DST): $(CLIENT_CONFIG) $(CLIENT_SRC) $(SHARED_SRC) $(ROLLUP_SRC) ../packages/wayuse/package.json
+# src/jwt/ is bundled here and into the server, and src/api/ here and, later, into the console. The form of a login link comes from the console.
+$(CLIENT_DST): $(CLIENT_CONFIG) $(CLIENT_SRC) $(SHARED_SRC) ../src/console/console-util.ts $(ROLLUP_SRC) ../packages/wayuse/package.json
 	@mkdir -p $(dir $@)
 	../node_modules/.bin/rollup -c $<
 	@ls -l $@

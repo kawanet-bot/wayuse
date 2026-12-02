@@ -1,6 +1,9 @@
+import {loginUrlOf} from "../console/console-util.ts"
 import {DEFAULT_AUDIENCE} from "../jwt/jwt-format.ts"
 import {generateKeyPair, publicKeyOf, signJwt} from "../jwt/jwt-sign.ts"
-import {type Env, UsageError} from "./cli-io.ts"
+import {DEFAULT_URL} from "./cli-api.ts"
+import type {Format} from "./cli-format.ts"
+import {type Env, UsageError, jsonOf} from "./cli-io.ts"
 
 // The private key comes by the environment alone: an argument would show in `ps` and in the shell's history.
 const privateKeyOf = (env: Env): string => {
@@ -24,20 +27,29 @@ const claimsOf = (items: string[]): Record<string, unknown> => {
 /**
  * The jwt commands, which need the keys and never the server.
  */
-export const runJwt = (command: string | undefined, values: {sub?: string, claim?: string[]}, env: Env): string => {
+export const runJwt = (command: string | undefined, {sub, claim, format}: {sub?: string, claim?: string[], format?: Format}, env: Env): string => {
     if (command === "keygen") {
-        const {privateKey, publicKey} = generateKeyPair()
-        return `WAYUSE_JWT_PRIVATE_KEY=${privateKey}\nWAYUSE_JWT_PUBLIC_KEY=${publicKey}\n`
+        const pair = generateKeyPair()
+        if (format === "json") return jsonOf(pair)
+        return `WAYUSE_JWT_PRIVATE_KEY=${pair.privateKey}\nWAYUSE_JWT_PUBLIC_KEY=${pair.publicKey}\n`
     }
 
     if (command === "public-key") {
-        return `WAYUSE_JWT_PUBLIC_KEY=${publicKeyOf(privateKeyOf(env))}\n`
+        const publicKey = publicKeyOf(privateKeyOf(env))
+        if (format === "json") return jsonOf(publicKey)
+        if (format === "text") return `${publicKey}\n`
+        return `WAYUSE_JWT_PUBLIC_KEY=${publicKey}\n`
     }
 
     if (command === "sign") {
-        if (!values.sub) throw new UsageError("--sub is required")
+        if (!sub) throw new UsageError("--sub is required")
         const aud = env.WAYUSE_JWT_AUDIENCE || DEFAULT_AUDIENCE
-        return `${signJwt({...claimsOf(values.claim ?? []), aud, sub: values.sub}, privateKeyOf(env))}\n`
+        const jwt = signJwt({...claimsOf(claim ?? []), aud, sub}, privateKeyOf(env))
+        if (format === "json") return jsonOf(jwt)
+        if (format === "env") return `WAYUSE_JWT=${jwt}\n`
+        // The server is not asked, so the link is made for an image without the console too.
+        if (format === "url") return `${loginUrlOf(env.WAYUSE_URL || DEFAULT_URL, jwt)}\n`
+        return `${jwt}\n`
     }
 
     throw new UsageError(`unknown command: jwt ${command ?? ""}`)

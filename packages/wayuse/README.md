@@ -64,17 +64,37 @@ Usage: wayuse <command> [options]
                                   write the tab's DOM as lightened HTML
   chrome click <x> <y> [--tab <id>] [--button <button>]
                                   click a pixel of the tab's capture
-  chrome eval <expression> [--tab <id>]
-                                  evaluate JavaScript in the tab's page, and print the result
+  chrome eval <expression> [--tab <id>] [--format text]
+                                  evaluate JavaScript in the tab's page, and print the result, or its value alone
   jwt keygen                      print a new key pair, as lines for an .env file
   jwt public-key                  print the public key of WAYUSE_JWT_PRIVATE_KEY
-  jwt sign --sub <subject> [--claim <name>[=<value>]]...
-                                  print a JWT signed with WAYUSE_JWT_PRIVATE_KEY, for WAYUSE_JWT_AUDIENCE
+  jwt sign --sub <subject> [--claim <name>[=<value>]]... [--format env|url]
+                                  print a JWT signed with WAYUSE_JWT_PRIVATE_KEY, for WAYUSE_JWT_AUDIENCE:
+                                  as it is, as a line for an .env file, or as a link that signs in to the console
   -v, --version                   print this package's version
   -h, --help                      print this usage
 ```
 
 `--slot` is the first screen when left out. `--tab` may be left out while Chrome has one tab.
+
+`--format` chooses how a command prints its result:
+
+| Format | What is printed |
+|---|---|
+| `json` | The result as JSON. |
+| `text` | The value alone. |
+| `env` | Lines for an `.env` file, such as `WAYUSE_JWT=<JWT>`. |
+| `url` | A link that carries the value. |
+
+These commands have more than one format. Any other prints JSON, or a capture as it is.
+
+| Command | Default | Also |
+|---|---|---|
+| `clipboard get` | `text` | `json` |
+| `chrome eval` | `json` | `text`: a string as it is, and any other value as JSON |
+| `jwt keygen` | `env` | `json` |
+| `jwt public-key` | `env` | `text`, `json` |
+| `jwt sign` | `text` | `env`, `url`, `json` |
 
 ## TOKENS
 
@@ -87,6 +107,8 @@ npx wayuse jwt keygen > .env         # WAYUSE_JWT_PRIVATE_KEY= and WAYUSE_JWT_PU
 chmod 600 .env                       # the private key is for its owner alone
 set -a; . ./.env; set +a
 npx wayuse jwt sign --sub alice      # a JWT for "alice"
+npx wayuse jwt sign --sub alice --format env    # the same as a line for an .env file: WAYUSE_JWT=
+npx wayuse jwt sign --sub alice --format url    # the same in a link that signs in to the console
 npx wayuse jwt public-key            # WAYUSE_JWT_PUBLIC_KEY= again, from the private key
 ```
 
@@ -101,6 +123,9 @@ Give the container `WAYUSE_JWT_PUBLIC_KEY`, and never the private key.
 
 A token carries `aud`, `sub` and `iat`. It never expires unless it carries `exp`.
 `--claim <name>` adds a claim set to true, and `--claim <name>=<value>` one set to a string.
+
+`--format url` prints `<WAYUSE_URL>console/#!?jwt=<JWT>`, a link that signs in to the [console](https://github.com/kawanet/wayuse/blob/main/docs/console.md).
+The server is not asked for it. Set `WAYUSE_URL` to where the browser reaches the server.
 
 The same from a program:
 

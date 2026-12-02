@@ -11,6 +11,9 @@ export const hashParams = (hash: string): URLSearchParams => new URLSearchParams
 /** The token of a login link, "#!?jwt=...". A browser sends what follows the "#" to no server. */
 export const tokenOfHash = (hash: string): string | undefined => hashParams(hash).get("jwt") || undefined
 
+/** A login link for tokenOfHash() to read, under the server's URL with whatever path a reverse proxy puts ahead. */
+export const loginUrlOf = (url: string, jwt: string): string => `${url.endsWith("/") ? url : `${url}/`}console/#!?${new URLSearchParams({jwt})}`
+
 /** Where a visitor goes for a token: the sign-in address, with the entry's own path and "#!?jwt=" at its end for the token to be added to. */
 export const signInUrlOf = (signIn: string, pathname: string): string => signIn + encodeURIComponent(`${pathname}#!?jwt=`)
 
