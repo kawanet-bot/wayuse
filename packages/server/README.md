@@ -139,7 +139,7 @@ The last message tells how it ended, as text. The server closes the WebSocket af
 {"code": 127, "message": "nosuch: command not found"}
 ```
 
-A signal ends a command with 128 and its number, as a shell says it. When the client leaves, the command is sent `SIGHUP`.
+A signal ends a command with 128 and its number, as a shell says it. When the client leaves, the command is sent `SIGHUP`, and its output is closed.
 
 ## LICENSES
 

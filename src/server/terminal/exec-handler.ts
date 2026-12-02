@@ -53,7 +53,9 @@ const run = (ws: WebSocket, [file, ...args]: string[], log: (message: string) =>
     // A chunk waits for the one before it to be written out, so a slow client slows the command rather than fills the memory.
     const forward = (stream: Readable, channel: number) => stream.on("data", (chunk: Buffer) => {
         stream.pause()
-        ws.send(frameOf(channel, chunk), () => stream.resume())
+        ws.send(frameOf(channel, chunk), error => {
+            if (!error) stream.resume()
+        })
     })
     forward(child.stdout, STDOUT)
     forward(child.stderr, STDERR)
@@ -61,9 +63,12 @@ const run = (ws: WebSocket, [file, ...args]: string[], log: (message: string) =>
     child.on("error", error => end(failureOf(file!, error)))
     child.on("close", (code, signal) => end(signal ? {code: 128 + constants.signals[signal], signal} : {code: code ?? 0}))
 
-    // A client that leaves hangs up on the command, as a terminal does when it is closed.
+    // A client that leaves hangs up on the command and closes its output, as a closed terminal does.
     ws.on("close", () => {
-        if (!exit) child.kill("SIGHUP")
+        if (exit) return
+        child.kill("SIGHUP")
+        child.stdout.destroy()
+        child.stderr.destroy()
     })
 }
 

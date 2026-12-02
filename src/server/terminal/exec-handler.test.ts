@@ -103,6 +103,20 @@ describe(TITLE, () => {
         assert.match(lines.join("\n"), /^exec .+ exited SIGHUP \d+ ms$/m)
     })
 
+    it("closes the output of a command that ignores the hangup, which then fails to write", async () => {
+        const from = lines.length
+        const ws = await connect(`ws://${origin}/exec`, ["v1.wayuse", `ticket.${tickets.issue()}`])
+        const ready = new Promise(resolve => ws.addEventListener("message", resolve, {once: true}))
+        ws.send(JSON.stringify({command: node(`process.on("SIGHUP", () => {}); setInterval(() => process.stdout.write("x"), 1)`)}))
+        await ready
+        ws.close()
+
+        // Node.js ignores SIGPIPE, and ends with 1 at a write to a closed pipe.
+        const until = Date.now() + 5000
+        while (!lines.slice(from).some(line => / exited /.test(line)) && Date.now() < until) await new Promise(resolve => setTimeout(resolve, 12))
+        assert.match(lines.slice(from).join("\n"), /^exec .+ exited 1 \d+ ms$/m)
+    })
+
     it("closes with 1008 a first message it cannot read", async () => {
         for (const command of [undefined, [], "hostname", [""], [1], ["host\0name"]]) {
             const {exit, close} = await exec(command)
