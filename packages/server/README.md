@@ -133,6 +133,9 @@ Usage: wayuse-server [options]
   --htdocs <dir>       the files a browser loads without a token (default: /opt/wayuse/htdocs)
   -v, --version        print this package's version
   -h, --help           print this usage
+Environment:
+  WAYUSE_JWT_PUBLIC_KEY  the key tokens are verified with: without it every request gets 503, unless the image checks no token
+  WAYUSE_JWT_AUDIENCE    the aud a token must carry (default: wayuse)
 ```
 
 The access log goes to the standard error, one line per response and without a time.

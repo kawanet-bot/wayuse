@@ -23,6 +23,10 @@ SERVER_CONFIG := ./rollup-server.config.ts
 CLIENT_CONFIG := ./rollup-client.config.ts
 CONSOLE_CONFIG := ./rollup-console.config.ts
 
+BUILD_README := ../packages/build/README.md
+SERVER_README := ../packages/server/README.md
+CLIENT_README := ../packages/wayuse/README.md
+
 # A bundle past its cap has taken in a module meant to stay external. The files of a bundle count together.
 BUILD_MAX_BYTES := 60000
 SERVER_MAX_BYTES := 200000
@@ -30,13 +34,14 @@ CLIENT_MAX_BYTES := 30000
 CONSOLE_MAX_BYTES := 60000
 
 ALL := $(BUILD_DST) $(SERVER_DST) $(CLIENT_DST) $(CONSOLE_DST)
+README := $(BUILD_README) $(SERVER_README) $(CLIENT_README)
 
 # The build and the tests run .ts as it is, which takes Node's own type stripping: 22.18 and up.
 BUILDABLE := $(shell node -e 'console.log(process.features.typescript ? "YES" : "NO")')
 
 ####
 
-all: is-buildable $(ALL)
+all: is-buildable $(ALL) $(README)
 
 # A build starts only where it can finish: with type stripping, and with the devDependencies installed.
 is-buildable:
@@ -82,6 +87,16 @@ $(CONSOLE_DST): $(CONSOLE_CONFIG) $(CONSOLE_SRC) $(SHARED_SRC) $(ROLLUP_SRC)
 	@ls -l $(dir $@)
 	@test "$$(cat $(dir $@)*.js | wc -c)" -le $(CONSOLE_MAX_BYTES) || { echo "ERROR: $(dir $@) exceeds $(CONSOLE_MAX_BYTES) byte cap" >&2; exit 1; }
 	@echo ""
+
+# Each README shows what --help prints. usage.ts is the one to edit, and the others are what its text takes in.
+$(BUILD_README): ../src/build/usage.ts ./readme-usage.ts
+	node ./readme-usage.ts $< BUILD_USAGE $@
+
+$(SERVER_README): ../src/server/usage.ts ../src/server/defaults.ts ./readme-usage.ts
+	node ./readme-usage.ts $< SERVER_USAGE $@
+
+$(CLIENT_README): ../src/client/usage.ts ../src/client/cli-api.ts ./readme-usage.ts
+	node ./readme-usage.ts $< CLIENT_USAGE $@
 
 ####
 

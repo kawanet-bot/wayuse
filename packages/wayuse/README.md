@@ -73,9 +73,11 @@ Usage: wayuse <command> [options]
                                   as it is, as a line for an .env file, or as a link that signs in to the console
   -v, --version                   print this package's version
   -h, --help                      print this usage
+--slot is the first screen when left out. --tab may be left out while Chrome has one tab.
+Environment:
+  WAYUSE_URL                      where the server is reached (default: http://127.0.0.1:9580/)
+  WAYUSE_JWT                      the token sent with each request
 ```
-
-`--slot` is the first screen when left out. `--tab` may be left out while Chrome has one tab.
 
 `--format` chooses how a command prints its result:
 
