@@ -136,8 +136,6 @@ Usage: wayuse-server [options]
   -h, --help           print this usage
 ```
 
-`--env-file <file>` reads the keys above from a file, as the option of the same name in Node.js does, for a server run outside a container. The environment of the container wins over it.
-
 The access log goes to the standard error, one line per response and without a time.
 
 ## SEE ALSO

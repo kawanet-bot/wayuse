@@ -99,8 +99,7 @@ Without `-c`, it reads the first of `wayuse.config.ts`, `wayuse.config.mjs` and 
 Without any of them, it prints the usage.
 Without `-d`, it writes to `output.dir` of the configuration. With neither, it stops and writes nothing.
 It prints the path of every file it writes.
-`npx wayuse build` takes the same options and passes them on.
-`--env-file <file>` is read before the configuration, whose module may take values from the environment. The environment wins over the file.
+`npx wayuse build` takes the same options and passes them on, and `--env-file <file>` is read before the configuration, whose module may take values from the environment.
 
 The build directory holds the `Dockerfile`, a [compose.yml](#docker-compose), [two scripts](#without-docker-compose) and `rootfs/`, which mirrors the image's file system.
 [docs/container.md](https://github.com/kawanet/wayuse/blob/main/docs/container.md#build-directory) shows the files of the build directory.

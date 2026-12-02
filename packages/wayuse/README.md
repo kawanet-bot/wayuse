@@ -112,9 +112,7 @@ npx wayuse jwt sign --sub alice --env-file .env --format url  # the same in a li
 npx wayuse jwt public-key --env-file .env                     # WAYUSE_JWT_PUBLIC_KEY= again, from the private key
 ```
 
-`--env-file <file>` reads the variables of a file, as the option of the same name in Node.js does:
-what the environment already carries wins over it, and of two files the one named later wins.
-
+`--env-file <file>` reads the variables of a file, as the option of the same name in Node.js does: the environment wins over it, and of two files the later one.
 Give the container `WAYUSE_JWT_PUBLIC_KEY`, and never the private key.
 `jwt keygen` makes a new pair each time, and tokens signed with an earlier one stop working. Keep `.env` out of version control.
 
