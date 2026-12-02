@@ -6,11 +6,9 @@ import {BUILD_USAGE} from "./usage.ts"
 const TITLE = "build/usage.test.ts"
 
 describe(TITLE, () => {
-    // The build writes the text into the README. The two ends are enough to tell that it still does.
-    it("is in the README from its first line to its last", () => {
+    // The README shows what --help prints, and the build writes it there.
+    it("is in the README as it is printed", () => {
         const readme = readFileSync(new URL("../../packages/build/README.md", import.meta.url), "utf8")
-        const lines = BUILD_USAGE.trimEnd().split("\n")
-        assert.ok(readme.includes(`\`\`\`\n${lines[0]}\n`))
-        assert.ok(readme.includes(`\n${lines.at(-1)}\n\`\`\``))
+        assert.ok(readme.includes(`\`\`\`\n${BUILD_USAGE}\`\`\``))
     })
 })

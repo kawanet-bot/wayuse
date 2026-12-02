@@ -90,13 +90,13 @@ $(CONSOLE_DST): $(CONSOLE_CONFIG) $(CONSOLE_SRC) $(SHARED_SRC) $(ROLLUP_SRC)
 
 # Each README shows what --help prints. usage.ts is the one to edit, and the others are what its text takes in.
 $(BUILD_README): ../src/build/usage.ts ./readme-usage.ts
-	node ./readme-usage.ts $< $@
+	node ./readme-usage.ts $< BUILD_USAGE $@
 
 $(SERVER_README): ../src/server/usage.ts ../src/server/defaults.ts ./readme-usage.ts
-	node ./readme-usage.ts $< $@
+	node ./readme-usage.ts $< SERVER_USAGE $@
 
 $(CLIENT_README): ../src/client/usage.ts ../src/client/cli-api.ts ./readme-usage.ts
-	node ./readme-usage.ts $< $@
+	node ./readme-usage.ts $< CLIENT_USAGE $@
 
 ####
 
