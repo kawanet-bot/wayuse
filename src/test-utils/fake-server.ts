@@ -6,8 +6,8 @@ import {resolveConfig} from "../build/config.ts"
 import {generateKeyPair, signJwt} from "../jwt/jwt-sign.ts"
 import {parsePublicKey} from "../jwt/jwt-verify.ts"
 import {createApp} from "../server/app.ts"
+import type {AuthTickets} from "../server/auth/auth-ticket.ts"
 import type {Exec} from "../server/exec.ts"
-import type {VncTickets} from "../server/wayvnc/vnc-ticket.ts"
 
 const fixture = (name: string): Buffer => readFileSync(new URL(`./fixtures/${name}`, import.meta.url))
 
@@ -44,7 +44,7 @@ export interface FakeServerOptions {
     /** The port of a fake wayvnc, for the routes that send input. */
     vncPort?: (n: number) => number
     /** The tickets a test shares with the relay it stands up beside. */
-    tickets?: VncTickets
+    tickets?: AuthTickets
     /** A directory to serve as the image's htdocs. */
     htdocsDir?: string
 }

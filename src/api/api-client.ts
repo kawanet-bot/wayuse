@@ -24,6 +24,9 @@ const messageOf = async (res: Response): Promise<string> => {
     return text || res.statusText
 }
 
+// A path the caller gives, which names a route of this server and nothing else: no scheme, no host, no prefix of its own, no "..".
+const WS_PATH = /^[A-Za-z0-9_-]+(\/[A-Za-z0-9_-]+)*$/
+
 export const createClient: typeof declared.createClient = ({url, token, fetch: fetchFn = fetch}) => {
     // Paths below are relative, so a prefix a reverse proxy adds ahead of the routes stays in the URL.
     const base = url.endsWith("/") ? url : `${url}/`
@@ -60,11 +63,14 @@ export const createClient: typeof declared.createClient = ({url, token, fetch: f
         clickSlot: (id, request) => json(`${slotPath(id)}/click`, "POST", request),
         keySlot: (id, keys) => json(`${slotPath(id)}/key`, "POST", {keys}),
 
-        createVncTicket: async id => {
-            const ticket = await json<WayuseClient.VncTicket>(`${slotPath(id)}/vnc-ticket`, "POST")
-            const url = new URL(ticket.path, base)
+        createAuthTicket: () => json("auth/ticket", "POST"),
+
+        wsUrlOf: path => {
+            // Said as the server says a refusal, so the one line the CLI and the console already print for one covers it.
+            if (!WS_PATH.test(path)) throw new ApiError(400, `Invalid path: ${path}`)
+            const url = new URL(path, base)
             url.protocol = url.protocol === "https:" ? "wss:" : "ws:"
-            return {...ticket, url: url.href}
+            return url.href
         },
 
         getClipboard: async () => (await json<WayuseClient.Clipboard>("clipboard")).text,

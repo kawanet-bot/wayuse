@@ -25,7 +25,12 @@ const runSlot = async (client: Client, command: string | undefined, args: string
     if (command === "clear") return printJson(io, await client.clearSlot(await id()))
     if (command === "click") return printJson(io, await client.clickSlot(await id(), {...pointOf(args, "slot click takes <x> <y>"), button: values.button}))
 
-    if (command === "vnc") return printJson(io, await client.createVncTicket(await id()))
+    // The ticket names no screen, so the URL of the WebSocket is what says which one.
+    // A screen named here is asked for first, as the commands above ask for theirs, so one that is not there spends no ticket.
+    if (command === "vnc") {
+        const slot = values.slot ? (await client.getSlot(values.slot)).id : await id()
+        return printJson(io, {url: client.wsUrlOf(`wayvnc/${encodeURIComponent(slot)}`), ...await client.createAuthTicket()})
+    }
 
     if (command === "key") {
         const [keys] = args
@@ -60,6 +65,7 @@ export const runApi = async (positionals: string[], values: ApiValues, io: CLIIO
     const client = createClient({url: io.env.WAYUSE_URL || DEFAULT_URL, token: io.env.WAYUSE_JWT, fetch: io.fetch})
 
     if (group === "auth" && command === "me") return printJson(io, await client.getMe())
+    if (group === "auth" && command === "ticket") return printJson(io, await client.createAuthTicket())
     if (group === "config" && command == null) return printJson(io, await client.getConfig())
     if (group === "status" && command == null) return printJson(io, await client.getStatus())
     if (group === "slot") return runSlot(client, command, args, values, io)

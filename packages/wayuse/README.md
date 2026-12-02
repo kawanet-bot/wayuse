@@ -39,6 +39,7 @@ const png = await client.captureSlot(tab.sway.output)
 Usage: wayuse <command> [options]
   build [options]                 write the Docker build directory, with @wayuse/build
   auth me                         print the claims of WAYUSE_JWT, as the server reads them
+  auth ticket                     print a ticket that stands in for the token on one WebSocket
   config                          print the configuration the image was built from
   slot list                       print every screen
   slot show [--slot <slot>]       print one screen

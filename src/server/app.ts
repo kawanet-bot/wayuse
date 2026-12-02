@@ -4,6 +4,8 @@ import type {WayuseClient} from "wayuse"
 import {type AuthEnv, jwtCheck} from "../jwt/jwt-check-hono.ts"
 import type {AuthOptions} from "../jwt/jwt-verify.ts"
 import {createAppsApp} from "./apps/apps-api.ts"
+import {createAuthApp} from "./auth/auth-api.ts"
+import {type AuthTickets, createAuthTickets} from "./auth/auth-ticket.ts"
 import {createClipboardApp} from "./clipboard/clipboard-api.ts"
 import type {ServerDeps} from "./deps.ts"
 import {type Exec, exec as realExec} from "./exec.ts"
@@ -13,7 +15,6 @@ import {createSlotApp} from "./slot/slot-api.ts"
 import {createStaticApp} from "./static.ts"
 import {createSwayLocks} from "./sway/sway-lock.ts"
 import {createWayuseApp} from "./wayuse/wayuse-api.ts"
-import {type VncTickets, createVncTickets} from "./wayvnc/vnc-ticket.ts"
 
 // The port chrome-start.sh gives Chrome, reachable inside the container alone.
 const CDP_ORIGIN = "http://127.0.0.1:9222"
@@ -34,7 +35,7 @@ export interface AppOptions {
     /** Default: 5900 + n, where wayvnc-start.sh puts the wayvnc of HEADLESS-n. */
     vncPort?: (n: number) => number
     /** The tickets the WebSocket relay takes. Default: ones no relay shares. */
-    tickets?: VncTickets
+    tickets?: AuthTickets
     /** Where the image has what a browser loads without a token. Default: where @wayuse/build puts it. */
     htdocsDir?: string
 }
@@ -47,7 +48,7 @@ export const defaultVncPort = (n: number): number => 5900 + n
 /**
  * The application apart from the socket it listens on, so a test reaches it without one.
  */
-export const createApp = async ({config, stderr, auth, runtimeDir, exec = realExec, cdpOrigin = CDP_ORIGIN, vncPort = defaultVncPort, tickets = createVncTickets(), htdocsDir = HTDOCS_DIR}: AppOptions): Promise<Hono<AuthEnv>> => {
+export const createApp = async ({config, stderr, auth, runtimeDir, exec = realExec, cdpOrigin = CDP_ORIGIN, vncPort = defaultVncPort, tickets = createAuthTickets(), htdocsDir = HTDOCS_DIR}: AppOptions): Promise<Hono<AuthEnv>> => {
     const app = new Hono<AuthEnv>()
 
     const deps: ServerDeps = {config, exec, runtimeDir, cdpOrigin, vncPort, tickets, locks: createSwayLocks(), log: message => stderr.write(`${message}\n`)}
@@ -63,9 +64,7 @@ export const createApp = async ({config, stderr, auth, runtimeDir, exec = realEx
     // Every route below needs a token, one that does not exist included. Only an image built without the check leaves it out.
     if (config.auth !== false) app.use(jwtCheck(auth, c => c.json({error: {message: "invalid token"}}, 401)))
 
-    // Without the check there are no claims, and a token that comes anyway is not read.
-    app.get("/auth/me", c => c.json({me: c.get("jwt") ?? {}}))
-
+    app.route("/", createAuthApp(deps))
     app.route("/", createWayuseApp(deps))
     app.route("/", createSlotApp(deps))
     app.route("/", createClipboardApp(deps))

@@ -32,13 +32,13 @@ export const ENDPOINTS: Endpoint[] = [
     {method: "GET", path: "slot/:slot/capture.png", shows: "image", cli: ["slot", "capture", "--slot", ":slot", "-o", "capture.png"], note: "A PNG of the whole screen. A click on the picture is sent as a click at that pixel."},
     {method: "POST", path: "slot/:slot/click", body: ["x", "y", "button"], cli: ["slot", "click", ":x", ":y", "--slot", ":slot", "--button", ":button"], note: "Clicks a pixel of the screen's capture, whatever is there. The button is in the notation of sway's bindsym."},
     {method: "POST", path: "slot/:slot/key", body: ["keys"], cli: ["slot", "key", ":keys", "--slot", ":slot"], note: "Sends keys to the screen, in the notation of sway's bindsym separated by spaces. Two dots pause for 200ms."},
-    {method: "POST", path: "slot/:slot/vnc-ticket", cli: ["slot", "vnc", "--slot", ":slot"], note: "Issues a ticket to connect to the screen once, by VNC over a WebSocket."},
     ...CHROME_ENDPOINTS,
     {method: "GET", path: "clipboard", cli: ["clipboard", "get"], note: "The text on the clipboard, which all screens share."},
     {method: "PUT", path: "clipboard", body: ["text"], cli: ["clipboard", "set", ":text"], note: "Puts the text on the clipboard. Pasting it is a key press: ctrl+v."},
     {method: "GET", path: "wayuse/status", cli: ["status"], note: "The load and the memory of the host."},
     {method: "GET", path: "wayuse/config", cli: ["config"], note: "The configuration the image was built from."},
     {method: "GET", path: "auth/me", cli: ["auth", "me"], note: "The claims of the token, as the server reads them."},
+    {method: "POST", path: "auth/ticket", cli: ["auth", "ticket"], note: "Issues a ticket that stands in for the token on one WebSocket, such as the one a screen is seen over."},
     {method: "GET", path: "ok", note: "An empty 200, for a health check. It needs no token."},
 ]
 

@@ -1,13 +1,11 @@
 import type {WayuseClient} from "wayuse"
 import {CASCADE_COUNT, CASCADE_STEP} from "../screen/cascade.ts"
+import {MAX_OUTPUTS} from "../screen/outputs.ts"
 
 type Resolved = WayuseClient.Config
 
 // Where the image has the sway configuration, for sway-start.sh to give to sway.
 export const SWAY_CONFIG = "/opt/wayuse/config/sway.conf"
-
-// As many position lines as outputs a container may have: a line for an output that does not exist is ignored.
-export const MAX_OUTPUTS = 8
 
 // Beyond the farthest step of a window, for its shadow.
 const SHADOW = 32
@@ -22,6 +20,7 @@ export const swayConfigOf = (config: Resolved): string => {
     const {width, height, maxWidth} = config.screen
 
     const pitch = pitchOf(maxWidth)
+    // A line for every output a container may have: one for an output that does not exist is ignored.
     const positions = Array.from({length: MAX_OUTPUTS}, (_, i) => `output HEADLESS-${i + 1} position ${i * pitch} 0`)
 
     return `
