@@ -134,6 +134,9 @@ Usage: wayuse-server [options]
   --env-file <file>    read variables from the file, as node --env-file does
   -v, --version        print this package's version
   -h, --help           print this usage
+Environment:
+  WAYUSE_JWT_PUBLIC_KEY  the key tokens are verified with: without it every request gets 503, unless the image checks no token
+  WAYUSE_JWT_AUDIENCE    the aud a token must carry (default: wayuse)
 ```
 
 The access log goes to the standard error, one line per response and without a time.

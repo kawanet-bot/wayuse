@@ -6,16 +6,8 @@ import {loadEnvFiles} from "../env/env-file.ts"
 import {findConfigFile, isFile} from "./config-file.ts"
 import {ConfigError, consoleTerserOf, consoleVarsOf, outputDirOf, resolveConfig} from "./config.ts"
 import {writeBuildDir} from "./files.ts"
+import {BUILD_USAGE} from "./usage.ts"
 import {VERSION} from "./version.ts"
-
-const USAGE = `
-Usage: wayuse-build [options]
-  -c, --config <file>  the configuration to read (default: wayuse.config.ts, .mjs or .js)
-  -d, --dir <dir>      the build directory to write (default: output.dir of the configuration)
-  --env-file <file>    read variables from the file, as node --env-file does
-  -v, --version        print this package's version
-  -h, --help           print this usage
-`.trimStart()
 
 const EXIT_USAGE = 2
 const EXIT_FAILURE = 1
@@ -46,12 +38,12 @@ export const CLI: typeof declared.CLI = async ({args}) => {
     try {
         options = readArgs(args)
     } catch (error) {
-        process.stderr.write(`${(error as Error).message}\n${USAGE}`)
+        process.stderr.write(`${(error as Error).message}\n${BUILD_USAGE}`)
         return EXIT_USAGE
     }
 
     if (options.help) {
-        process.stdout.write(USAGE)
+        process.stdout.write(BUILD_USAGE)
         return 0
     }
 
@@ -71,7 +63,7 @@ export const CLI: typeof declared.CLI = async ({args}) => {
     // With no configuration here, the usage helps more than an error of import.
     const configFile = options.config ?? await findConfigFile(process.cwd())
     if (configFile == null) {
-        process.stderr.write(USAGE)
+        process.stderr.write(BUILD_USAGE)
         return EXIT_USAGE
     }
 

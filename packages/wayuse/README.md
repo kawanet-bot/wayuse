@@ -74,9 +74,11 @@ Usage: wayuse <command> [options]
   --env-file <file>               read variables from the file, as node --env-file does
   -v, --version                   print this package's version
   -h, --help                      print this usage
+--slot is the first screen when left out. --tab may be left out while Chrome has one tab.
+Environment:
+  WAYUSE_URL                      where the server is reached (default: http://127.0.0.1:9580/)
+  WAYUSE_JWT                      the token sent with each request
 ```
-
-`--slot` is the first screen when left out. `--tab` may be left out while Chrome has one tab.
 
 `--format` chooses how a command prints its result:
 
