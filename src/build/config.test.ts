@@ -180,6 +180,7 @@ describe(TITLE, () => {
         ["a terminal without a shell", {terminal: {}}],
         ["a shell by its name alone", {terminal: {shell: "bash"}}],
         ["a shell with an argument", {terminal: {shell: "/usr/bin/bash -l"}}],
+        ["a shell with a NUL", {terminal: {shell: "/usr/bin/bash\0"}}],
         ["a shell that is not a string", {terminal: {shell: true}}],
         ["a terminal in an image that checks no token", {auth: false, terminal: {shell: "/usr/bin/bash"}}],
         ["a Chrome variable that the container sets itself", {apps: {chrome: {env: {PATH: "/usr/bin"}}}}],

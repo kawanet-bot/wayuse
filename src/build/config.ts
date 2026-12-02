@@ -36,7 +36,7 @@ const OUTPUT_DIR = /^[^\0]+$/
 const SIGN_IN = /^(?![A-Za-z][A-Za-z0-9+.-]*:|[\/\\]{2})\S+$/
 
 // The server runs it as it is. A path of the image, so it does not depend on the PATH of the server.
-const SHELL = /^\/\S+$/
+const SHELL = /^\/[^\s\0]+$/
 
 // From 1024x768 to 1920x1080, turned either way. A larger screen takes more of /dev/shm.
 const DEFAULT_SCREEN = {outputs: 1, width: 1280, height: 960, minWidth: 768, minHeight: 768, maxWidth: 1920, maxHeight: 1920}
