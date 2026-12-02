@@ -105,6 +105,19 @@ describe(TITLE, () => {
             assert.equal(await statusOf(`${httpOrigin}/wayvnc/HEADLESS-3`, `v1.wayuse, ticket.${ticket}`), 403)
         })
 
+        // 5900 + n is another service's port for a number no image has: Chrome's own CDP, on 9222, is 5900 + 3322.
+        // A number past the ports themselves made net.connect() throw where nothing was there to catch it.
+        it("refuses a screen beyond the most an image may have, and leaves the ticket unused", async () => {
+            const ticket = tickets.issue()
+            for (const path of ["HEADLESS-3322", "HEADLESS-70000", "HEADLESS-0", "HEADLESS-9"]) {
+                assert.equal(await statusOf(`${httpOrigin}/wayvnc/${path}`, `v1.wayuse, ticket.${ticket}`), 404, path)
+            }
+
+            // The screen was the one refused, not the ticket, which is still there to open a screen that may exist.
+            const ws = await connect(`${origin}/wayvnc/HEADLESS-1`, ["v1.wayuse", `ticket.${ticket}`])
+            ws.close()
+        })
+
         it("refuses a client of another version, and any other path", async () => {
             assert.equal(await statusOf(`${httpOrigin}/wayvnc/HEADLESS-1`, `v2.wayuse, ticket.${tickets.issue()}`), 400)
             assert.equal(await statusOf(`${httpOrigin}/wayvnc/HEADLESS-1`), 400)

@@ -3,6 +3,7 @@ import net from "node:net"
 import type {Duplex} from "node:stream"
 import {pipeline} from "node:stream/promises"
 import {WebSocketServer, createWebSocketStream} from "ws"
+import {MAX_OUTPUTS} from "../../screen/outputs.ts"
 import {WAYUSE_PROTOCOL, ticketOf, type AuthTickets} from "../auth/auth-ticket.ts"
 
 export interface WayvncProxyOptions {
@@ -29,12 +30,16 @@ export const createWayvncProxy = ({tickets, vncPort, log}: WayvncProxyOptions) =
     return (req: IncomingMessage, socket: Duplex, head: Buffer): void => {
         const slot = SLOT_PATH.exec(req.url ?? "")?.[1]
         if (slot == null) return refuse(socket, "404 Not Found")
+
+        // The ticket says nothing of the screen, so the path is read here as the number of a screen there may be.
+        // Of any other number, 5900 + n is a port of something else, or one net.connect() refuses outright.
+        const n = Number(slot)
+        if (n < 1 || n > MAX_OUTPUTS) return refuse(socket, "404 Not Found")
+
         const offered = req.headers["sec-websocket-protocol"]?.split(",").map(name => name.trim()) ?? []
         // A WebSocket made by hand in a form of its own is refused rather than misread.
         if (!offered.includes(WAYUSE_PROTOCOL)) return refuse(socket, "400 Bad Request")
-        const n = Number(slot)
         const ticket = ticketOf(offered)
-        // The ticket is the token's stand-in and says nothing of the screen: the path alone names that.
         if (ticket == null || !tickets.take(ticket)) return refuse(socket, "403 Forbidden")
 
         const name = `wayvnc HEADLESS-${n}`

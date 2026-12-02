@@ -1,9 +1,9 @@
 import type * as declared from "@wayuse/build"
 import type {WayuseBuild} from "@wayuse/build"
 import type {WayuseClient} from "wayuse"
+import {MAX_OUTPUTS} from "../screen/outputs.ts"
 import {RUNTIME_ENV} from "./dockerfile.ts"
 import {CHROME_START_ENV} from "./start-scripts.ts"
-import {MAX_OUTPUTS} from "./sway-config.ts"
 import {VERSION} from "./version.ts"
 
 type Input = WayuseBuild.Config
