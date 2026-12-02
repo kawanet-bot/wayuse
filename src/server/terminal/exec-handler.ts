@@ -78,6 +78,9 @@ export const createExecHandler = ({tickets, log}: ExecHandlerOptions) => {
         if (refusal) return refuse(socket, refusal)
 
         wss.handleUpgrade(req, socket, head, ws => {
+            // A frame that breaks the protocol is an error event. Without a listener, it would end the server.
+            ws.on("error", error => log(`exec ${error}`))
+
             ws.once("message", (data, isBinary) => {
                 const command = isBinary ? undefined : commandOf(String(data))
                 if (!command) return ws.close(1008, "Invalid request")

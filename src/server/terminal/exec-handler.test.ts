@@ -4,7 +4,7 @@ import type net from "node:net"
 import {after, before, describe, it} from "node:test"
 import type {WayuseClient} from "wayuse"
 import {resolveConfig} from "../../build/config.ts"
-import {connect, statusOf} from "../../test-utils/ws-client.ts"
+import {connect, socketOf, statusOf} from "../../test-utils/ws-client.ts"
 import {createAuthTickets} from "../auth/auth-ticket.ts"
 import {createUpgradeHandler} from "../upgrade.ts"
 
@@ -109,6 +109,18 @@ describe(TITLE, () => {
             assert.equal(exit, undefined)
             assert.equal(close.code, 1008, JSON.stringify(command))
         }
+    })
+
+    it("logs a frame that breaks the protocol, and stays up", async () => {
+        const socket = await socketOf(`http://${origin}/exec`, `v1.wayuse, ticket.${tickets.issue()}`)
+        // A client must mask what it sends. This text frame of "hi" is not masked.
+        socket.write(Buffer.from([0x81, 0x02, 0x68, 0x69]))
+
+        const until = Date.now() + 5000
+        while (!lines.some(line => line.startsWith("exec RangeError")) && Date.now() < until) await new Promise(resolve => setTimeout(resolve, 12))
+        socket.destroy()
+        assert.match(lines.join("\n"), /^exec RangeError: Invalid WebSocket frame: MASK must be set$/m)
+        assert.deepEqual((await exec(node(`process.exitCode = 5`))).exit, {code: 5})
     })
 
     it("takes a ticket only once, as the relay of wayvnc does", async () => {
