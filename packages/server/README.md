@@ -12,6 +12,7 @@ The image [@wayuse/build](../build/README.md) builds installs and starts it. It 
 |---|---|
 | `GET /ok` | An empty 200, for a health check. No token needed. |
 | `GET /auth/me` | The claims of the token, as `{"me": {...}}`. |
+| `POST /auth/ticket` | Issues a ticket that stands in for the token on one WebSocket: `{"protocols": ["v1.wayuse", "ticket.<UUID>"], "expires_in": 30}`. |
 | `GET /wayuse/config` | The resolved configuration the image was built from, as JSON. |
 | `GET /wayuse/status` | The load and the memory of the host. |
 | `GET /slot/` | Every screen, as `{"data": [...]}`: its sway output, the windows on it, and the number of VNC clients. |
@@ -20,7 +21,6 @@ The image [@wayuse/build](../build/README.md) builds installs and starts it. It 
 | `DELETE /slot/HEADLESS-1` | Closes every window on the screen. |
 | `POST /slot/HEADLESS-1/click` | Clicks a pixel of the capture, whatever is there: `{"x": 100, "y": 200, "button": "ctrl+button1"}`. |
 | `POST /slot/HEADLESS-1/key` | Sends keys to the screen: `{"keys": "ctrl+l .. ctrl+v .. Return"}`. |
-| `POST /slot/HEADLESS-1/vnc-ticket` | Issues a ticket to connect by VNC once: `{"path": "wayvnc/HEADLESS-1", "protocols": ["v1.wayuse", "ticket.<UUID>"], "expires_in": 30}`. |
 | `GET /clipboard` | The text on the clipboard, as `{"text": "..."}`. |
 | `PUT /clipboard` | Puts `{"text": "..."}` on the clipboard. |
 
@@ -108,14 +108,14 @@ Without the directory, the server has its API alone.
 
 ## VNC
 
-A screen is reached by VNC over a WebSocket, as noVNC speaks it, at the path a ticket gives: `ws://<host>/wayvnc/HEADLESS-1`.
-A browser cannot send a token with a WebSocket, so a ticket stands in for it. The WebSocket offers the ticket's `protocols` as they are:
+A screen is reached by VNC over a WebSocket, as noVNC speaks it, at the path of that screen: `ws://<host>/wayvnc/HEADLESS-1`.
+A browser cannot send a token with a WebSocket, so a ticket of `POST /auth/ticket` stands in for it. The WebSocket offers its `protocols` as they are:
 
 ```js
 new WebSocket("ws://<host>/wayvnc/HEADLESS-1", ["v1.wayuse", "ticket.<UUID>"])
 ```
 
-The server answers with `v1.wayuse`. A ticket connects once, to its own screen, and expires in 30 seconds unused.
+The server answers with `v1.wayuse`. A ticket is for one connection, to whichever screen the path names, and expires in 30 seconds unused.
 The server relays the WebSocket to the wayvnc of the screen, which listens inside the container alone.
 
 ## LICENSES
