@@ -122,6 +122,7 @@ describe(TITLE, () => {
 
         const {url, protocols, expires_in: expiresIn} = JSON.parse(stdout) as {url: string, protocols: string[], expires_in: number}
         assert.equal(url, "ws://127.0.0.1:9580/wayvnc/HEADLESS-1")
+        assert.equal(JSON.parse((await run(["slot", "vnc", "--slot", "HEADLESS-2"])).stdout).url, "ws://127.0.0.1:9580/wayvnc/HEADLESS-2")
         assert.equal(expiresIn, 30)
         assert.match(protocols.join(" "), /^v1\.wayuse ticket\.[0-9a-f-]{36}$/)
     })
@@ -137,6 +138,7 @@ describe(TITLE, () => {
     it("reports the server's refusal in one line, with exit code 1", async () => {
         assert.deepEqual(await run(["slot", "list"], {}), {code: 1, out: [], stdout: "", stderr: "401 invalid token\n"})
         assert.equal((await run(["slot", "show", "--slot", "HEADLESS-9"])).stderr, "404 Slot not found: HEADLESS-9\n")
+        assert.equal((await run(["slot", "vnc", "--slot", "HEADLESS-9"])).stderr, "404 Slot not found: HEADLESS-9\n")
     })
 
     it("reports a server it cannot reach in one line, with exit code 1", async () => {

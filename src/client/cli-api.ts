@@ -26,7 +26,11 @@ const runSlot = async (client: Client, command: string | undefined, args: string
     if (command === "click") return printJson(io, await client.clickSlot(await id(), {...pointOf(args, "slot click takes <x> <y>"), button: values.button}))
 
     // The ticket names no screen, so the URL of the WebSocket is what says which one.
-    if (command === "vnc") return printJson(io, {url: client.wsUrlOf(`wayvnc/${encodeURIComponent(await id())}`), ...await client.createAuthTicket()})
+    // A screen named here is asked for first, as the commands above ask for theirs, so one that is not there spends no ticket.
+    if (command === "vnc") {
+        const slot = values.slot ? (await client.getSlot(values.slot)).id : await id()
+        return printJson(io, {url: client.wsUrlOf(`wayvnc/${encodeURIComponent(slot)}`), ...await client.createAuthTicket()})
+    }
 
     if (command === "key") {
         const [keys] = args
