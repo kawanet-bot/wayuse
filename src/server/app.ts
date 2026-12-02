@@ -4,6 +4,7 @@ import type {WayuseClient} from "wayuse"
 import {type AuthEnv, jwtCheck} from "../jwt/jwt-check-hono.ts"
 import type {AuthOptions} from "../jwt/jwt-verify.ts"
 import {createAppsApp} from "./apps/apps-api.ts"
+import {createAuthApp} from "./auth/auth-api.ts"
 import {type AuthTickets, createAuthTickets} from "./auth/auth-ticket.ts"
 import {createClipboardApp} from "./clipboard/clipboard-api.ts"
 import type {ServerDeps} from "./deps.ts"
@@ -63,9 +64,7 @@ export const createApp = async ({config, stderr, auth, runtimeDir, exec = realEx
     // Every route below needs a token, one that does not exist included. Only an image built without the check leaves it out.
     if (config.auth !== false) app.use(jwtCheck(auth, c => c.json({error: {message: "invalid token"}}, 401)))
 
-    // Without the check there are no claims, and a token that comes anyway is not read.
-    app.get("/auth/me", c => c.json({me: c.get("jwt") ?? {}}))
-
+    app.route("/", createAuthApp(deps))
     app.route("/", createWayuseApp(deps))
     app.route("/", createSlotApp(deps))
     app.route("/", createClipboardApp(deps))
