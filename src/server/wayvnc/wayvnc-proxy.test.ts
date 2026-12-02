@@ -122,6 +122,9 @@ describe(TITLE, () => {
             assert.equal(await statusOf(`${httpOrigin}/wayvnc/HEADLESS-1`, `v2.wayuse, ticket.${tickets.issue()}`), 400)
             assert.equal(await statusOf(`${httpOrigin}/wayvnc/HEADLESS-1`), 400)
             assert.equal(await statusOf(`${httpOrigin}/slot/HEADLESS-1`, `v1.wayuse, ticket.${tickets.issue()}`), 404)
+
+            // The number is read one way alone, as /slot/HEADLESS-01 reads it: there is no second name for a screen.
+            assert.equal(await statusOf(`${httpOrigin}/wayvnc/HEADLESS-01`, `v1.wayuse, ticket.${tickets.issue()}`), 404)
         })
 
         it("refuses while the wayvnc cannot be reached, and logs why", async () => {

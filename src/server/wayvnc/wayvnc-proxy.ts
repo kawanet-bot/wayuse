@@ -13,7 +13,8 @@ export interface WayvncProxyOptions {
     log(message: string): void
 }
 
-const SLOT_PATH = /^\/wayvnc\/HEADLESS-(\d+)$/
+// The screen is named here as it is named everywhere else, so HEADLESS-01 is no second name for the first one.
+const SLOT_PATH = /^\/wayvnc\/HEADLESS-([1-9]\d*)$/
 
 const refuse = (socket: Duplex, status: string): void => {
     socket.end(`HTTP/1.1 ${status}\r\nConnection: close\r\n\r\n`)
@@ -32,9 +33,9 @@ export const createWayvncProxy = ({tickets, vncPort, log}: WayvncProxyOptions) =
         if (slot == null) return refuse(socket, "404 Not Found")
 
         // The ticket says nothing of the screen, so the path is read here as the number of a screen there may be.
-        // Of any other number, 5900 + n is a port of something else, or one net.connect() refuses outright.
+        // Of a larger number, 5900 + n is a port of something else, or one net.connect() refuses outright.
         const n = Number(slot)
-        if (n < 1 || n > MAX_OUTPUTS) return refuse(socket, "404 Not Found")
+        if (n > MAX_OUTPUTS) return refuse(socket, "404 Not Found")
 
         const offered = req.headers["sec-websocket-protocol"]?.split(",").map(name => name.trim()) ?? []
         // A WebSocket made by hand in a form of its own is refused rather than misread.
