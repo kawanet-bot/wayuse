@@ -1,20 +1,22 @@
+// A browser cannot send a token with a WebSocket, so a one-time ticket stands in for it, whatever it opens.
+
 import {randomUUID} from "node:crypto"
 
 /** How long a ticket may wait to be used, in seconds. A connection made in time is not cut when it passes. */
-export const VNC_TICKET_TTL = 30
+export const TICKET_TTL = 30
 
 /** The subprotocol the relay answers with. Its version is that of the form the ticket is offered in. */
-export const VNC_PROTOCOL = "v1.wayuse"
+export const WAYUSE_PROTOCOL = "v1.wayuse"
 
 const TICKET_PREFIX = "ticket."
 
 /** What a WebSocket offers to use a ticket, as the server hands it out. */
-export const vncProtocolsOf = (id: string): string[] => [VNC_PROTOCOL, TICKET_PREFIX + id]
+export const ticketProtocolsOf = (id: string): string[] => [WAYUSE_PROTOCOL, TICKET_PREFIX + id]
 
-/** The ticket among what a WebSocket offers, in the form vncProtocolsOf() gives it. */
-export const vncTicketOf = (offered: string[]): string | undefined => offered.find(name => name.startsWith(TICKET_PREFIX))?.slice(TICKET_PREFIX.length)
+/** The ticket among what a WebSocket offers, in the form ticketProtocolsOf() gives it. */
+export const ticketOf = (offered: string[]): string | undefined => offered.find(name => name.startsWith(TICKET_PREFIX))?.slice(TICKET_PREFIX.length)
 
-export interface VncTickets {
+export interface AuthTickets {
     /** A ticket to connect once to the wayvnc of HEADLESS-n. */
     issue(n: number): string
     /** Uses a ticket up and returns its n, or undefined for one that is unknown, used or expired. */
@@ -24,7 +26,7 @@ export interface VncTickets {
 /**
  * The tickets of one server, in memory alone, so the server that issues one must be the one that takes it.
  */
-export const createVncTickets = (now: () => number = Date.now): VncTickets => {
+export const createAuthTickets = (now: () => number = Date.now): AuthTickets => {
     const tickets = new Map<string, {n: number, expires: number}>()
 
     return {
@@ -35,7 +37,7 @@ export const createVncTickets = (now: () => number = Date.now): VncTickets => {
             }
 
             const id = randomUUID()
-            tickets.set(id, {n, expires: now() + VNC_TICKET_TTL * 1000})
+            tickets.set(id, {n, expires: now() + TICKET_TTL * 1000})
             return id
         },
 

@@ -7,11 +7,11 @@ import {EnvFileError, loadEnvFiles} from "../env/env-file.ts"
 import {DEFAULT_AUDIENCE} from "../jwt/jwt-format.ts"
 import {parsePublicKey} from "../jwt/jwt-verify.ts"
 import {createApp, defaultVncPort} from "./app.ts"
+import {createAuthTickets} from "./auth/auth-ticket.ts"
 import {DEFAULT_CONFIG, DEFAULT_HTDOCS, DEFAULT_PORT} from "./defaults.ts"
 import {createUnavailableApp} from "./unavailable.ts"
 import {SERVER_USAGE} from "./usage.ts"
 import {VERSION} from "./version.ts"
-import {createVncTickets} from "./wayvnc/vnc-ticket.ts"
 import {createWayvncProxy} from "./wayvnc/wayvnc-proxy.ts"
 
 const EXIT_USAGE = 2
@@ -100,7 +100,7 @@ export const CLI: typeof declared.CLI = async ({args}) => {
     if (!publicKey) process.stderr.write("config.auth is false: every API is open, with no token\n")
 
     const auth = {publicKey, audience: WAYUSE_JWT_AUDIENCE || DEFAULT_AUDIENCE}
-    const tickets = createVncTickets()
+    const tickets = createAuthTickets()
     const app = await createApp({config, stderr: process.stderr, auth, runtimeDir: process.env.XDG_RUNTIME_DIR ?? "", tickets, htdocsDir: options.htdocs})
 
     const server = listen(app.fetch)
