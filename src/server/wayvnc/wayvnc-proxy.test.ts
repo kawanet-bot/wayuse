@@ -1,39 +1,15 @@
 import assert from "node:assert/strict"
-import {randomBytes} from "node:crypto"
 import http from "node:http"
 import type net from "node:net"
 import {after, before, describe, it} from "node:test"
 import {ApiError, createClient} from "../../api/api-client.ts"
 import {createFakeServer} from "../../test-utils/fake-server.ts"
 import {type FakeWayvnc, createFakeWayvnc} from "../../test-utils/fake-wayvnc.ts"
+import {connect, statusOf} from "../../test-utils/ws-client.ts"
 import {createAuthTickets} from "../auth/auth-ticket.ts"
 import {createWayvncProxy} from "./wayvnc-proxy.ts"
 
 const TITLE = "server/wayvnc/wayvnc-proxy.test.ts"
-
-// Opens a WebSocket and resolves to it, or rejects when the server answers the upgrade with anything else.
-const connect = (url: string, protocols: string[]) => new Promise<WebSocket>((resolve, reject) => {
-    const ws = new WebSocket(url, protocols)
-    ws.binaryType = "arraybuffer"
-    ws.addEventListener("open", () => resolve(ws), {once: true})
-    ws.addEventListener("error", () => reject(new Error("refused")), {once: true})
-})
-
-// A WebSocket that is refused does not tell the status, so the upgrade is sent by hand.
-const statusOf = (url: string, protocols?: string) => new Promise<number>((resolve, reject) => {
-    const headers: Record<string, string> = {connection: "Upgrade", upgrade: "websocket", "sec-websocket-version": "13", "sec-websocket-key": randomBytes(16).toString("base64")}
-    if (protocols != null) headers["sec-websocket-protocol"] = protocols
-    http.get(url, {headers})
-        .on("response", res => {
-            res.resume()
-            resolve(res.statusCode ?? 0)
-        })
-        .on("upgrade", (_res, socket) => {
-            socket.destroy()
-            resolve(101)
-        })
-        .on("error", reject)
-})
 
 const nextMessage = (ws: WebSocket) => new Promise<Buffer>(resolve => {
     ws.addEventListener("message", event => resolve(Buffer.from(event.data as ArrayBuffer)), {once: true})
