@@ -109,6 +109,7 @@ These commands have more than one format. Any other prints JSON, or a capture as
 `wayuse` exits with `0` when the command succeeds.
 It exits with `95` when it fails itself, such as for a wrong argument, a refused token or a server out of reach.
 `exec` exits with the exit code of the command it runs.
+When its output closes first, as in `| head -1`, it exits with `141` and hangs up on the command. That is the code of a command killed by `SIGPIPE`.
 A command of another package, such as `build`, exits with the code that package gives.
 
 ## TOKENS

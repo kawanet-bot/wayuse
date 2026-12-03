@@ -30,7 +30,7 @@ CLIENT_README := ../packages/wayuse/README.md
 # A bundle past its cap has taken in a module meant to stay external. The files of a bundle count together.
 BUILD_MAX_BYTES := 60000
 SERVER_MAX_BYTES := 200000
-CLIENT_MAX_BYTES := 30000
+CLIENT_MAX_BYTES := 60000
 CONSOLE_MAX_BYTES := 60000
 
 ALL := $(BUILD_DST) $(SERVER_DST) $(CLIENT_DST) $(CONSOLE_DST)

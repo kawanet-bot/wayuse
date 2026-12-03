@@ -1,10 +1,19 @@
 import {type ParseArgsOptionsConfig, parseArgs} from "node:util"
 import type {WayuseClient} from "wayuse"
 import {EXEC_PATH, STDERR, STDOUT} from "../api/exec-protocol.ts"
+import {createOutputFlow} from "../terminal/output-flow.ts"
 import {clientOf} from "./cli-api.ts"
-import {type CLIIO, EXIT_FAILURE, UsageError} from "./cli-io.ts"
+import {type CLIIO, EXIT_FAILURE, type Output, UsageError} from "./cli-io.ts"
 
 type ExecExit = WayuseClient.ExecExit
+type ExecPause = WayuseClient.ExecPause
+
+// The low mark keeps the output busy while the server hears it may go on. The high one bounds the memory.
+const HIGH_WATER = 1024 * 1024
+const LOW_WATER = 256 * 1024
+
+// An output closed first, as by `head`, ends exec as SIGPIPE ends a command. It is no failure of wayuse.
+const EXIT_SIGPIPE = 141
 
 /**
  * Where the command of exec starts among the arguments, or their length for any other. It takes its own options, which wayuse does not read.
@@ -29,11 +38,50 @@ const execOf = (url: string, protocols: string[], command: string[], io: CLIIO) 
         ws.send(JSON.stringify({command} satisfies WayuseClient.ExecRequest))
     })
 
+    // The server holds the output back while this one cannot write it out as fast as it comes.
+    const flow = createOutputFlow({
+        high: HIGH_WATER,
+        low: LOW_WATER,
+        pause: () => ws.send(JSON.stringify({pause: true} satisfies ExecPause)),
+        resume: () => ws.send(JSON.stringify({pause: false} satisfies ExecPause)),
+    })
+
+    // The command is hung up on as for a client that leaves. A failed output may tell its error again, so the listeners stay.
+    let failed = false
+    const fail = (error: Error) => {
+        failed = true
+        ws.close()
+        resolve((error as NodeJS.ErrnoException).code === "EPIPE" ? {code: EXIT_SIGPIPE} : {code: EXIT_FAILURE, message: error.message})
+    }
+    io.stdout.on?.("error", fail)
+    io.stderr.on?.("error", fail)
+
+    // It ends once the output is out, so a reader that leaves before then still ends it with 141.
+    let writing = 0
+    let closed: ExecExit | undefined
+    const settle = () => {
+        if (failed || !closed || writing) return
+        io.stdout.off?.("error", fail)
+        io.stderr.off?.("error", fail)
+        resolve(closed)
+    }
+
+    const write = (output: Output, chunk: Uint8Array) => {
+        writing++
+        const written = flow(chunk.byteLength)
+        output.write(chunk, error => {
+            if (error) return fail(error)
+            written()
+            writing--
+            settle()
+        })
+    }
+
     ws.addEventListener("message", ({data}) => {
         if (typeof data === "string") return void (exit = JSON.parse(data))
         const bytes = new Uint8Array(data as ArrayBuffer)
-        if (bytes[0] === STDOUT) io.stdout.write(bytes.subarray(1))
-        if (bytes[0] === STDERR) io.stderr.write(bytes.subarray(1))
+        if (bytes[0] === STDOUT) write(io.stdout, bytes.subarray(1))
+        if (bytes[0] === STDERR) write(io.stderr, bytes.subarray(1))
     })
 
     ws.addEventListener("error", () => {
@@ -41,7 +89,10 @@ const execOf = (url: string, protocols: string[], command: string[], io: CLIIO) 
     })
 
     // Closed before the command ended, the WebSocket says why in the place of the command.
-    ws.addEventListener("close", ({code, reason}) => resolve(exit ?? {code: EXIT_FAILURE, message: `${url} closed: ${code} ${reason}`.trimEnd()}))
+    ws.addEventListener("close", ({code, reason}) => {
+        closed = exit ?? {code: EXIT_FAILURE, message: `${url} closed: ${code} ${reason}`.trimEnd()}
+        settle()
+    })
 })
 
 /**

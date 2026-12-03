@@ -7,11 +7,19 @@ export type Env = Record<string, string | undefined>
 // Any failure of wayuse itself. Commands, shells and docker seldom use 95, so it stands apart from a code that exec passes on.
 export const EXIT_FAILURE = 95
 
+/** Where a command line writes, such as process.stdout. The callback of a write tells when its bytes are out. */
+export interface Output {
+    write(data: string | Uint8Array, callback?: (error?: Error | null) => void): unknown
+    /** An output that fails, such as a pipe that its reader closed first, tells it here. Without a listener, Node.js throws it. */
+    on?(event: "error", listener: (error: Error) => void): unknown
+    off?(event: "error", listener: (error: Error) => void): unknown
+}
+
 /** What a command line touches besides its arguments, so a test stands in for each. */
 export interface CLIIO {
     env: Env
-    stdout: {write(data: string | Uint8Array): unknown}
-    stderr: {write(data: string | Uint8Array): unknown}
+    stdout: Output
+    stderr: Output
     fetch?: WayuseClient.ClientOptions["fetch"]
     /** Loads the package of a subcommand. Default: as Node.js finds it from this package. */
     load?: (name: string) => Promise<CommandPackage>

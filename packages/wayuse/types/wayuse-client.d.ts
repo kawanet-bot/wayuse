@@ -107,6 +107,12 @@ export declare namespace WayuseClient {
         command: string[]
     }
 
+    /** A later message of the WebSocket at /exec, as text: to hold the output back, or to let it go on. */
+    interface ExecPause {
+        /** true while the client cannot write the output out as fast as it comes. */
+        pause: boolean
+    }
+
     /** The last message of the WebSocket at /exec, as text: how the command ended. */
     interface ExecExit {
         /** The exit code. For a signal, 128 and its number, as a shell says it. */

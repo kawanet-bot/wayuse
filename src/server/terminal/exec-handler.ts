@@ -25,6 +25,16 @@ const commandOf = (text: string): string[] | undefined => {
     }
 }
 
+// A later message may ask for a pause or for its end. Any other is left for a later version.
+const pauseOf = (text: string): boolean | undefined => {
+    try {
+        const {pause} = JSON.parse(text) as Partial<WayuseClient.ExecPause>
+        if (typeof pause === "boolean") return pause
+    } catch {
+        // not JSON, or not an object
+    }
+}
+
 // As a shell says it: 127 for a command it cannot find, and 126 for one it finds and cannot run.
 const failureOf = (file: string, error: NodeJS.ErrnoException): ExecExit =>
     (error.code === "ENOENT" ? {code: 127, message: `${file}: command not found`} : {code: 126, message: `${file}: ${error.message}`})
@@ -51,14 +61,28 @@ const run = (ws: WebSocket, [file, ...args]: string[], log: (message: string) =>
     }
 
     // A chunk waits for the one before it to be written out, so a slow client slows the command rather than fills the memory.
+    let pausing = false
+    const held = new Set<Readable>()
     const forward = (stream: Readable, channel: number) => stream.on("data", (chunk: Buffer) => {
         stream.pause()
         ws.send(frameOf(channel, chunk), error => {
-            if (!error) stream.resume()
+            if (error) return
+            if (pausing) held.add(stream)
+            else stream.resume()
         })
     })
     forward(child.stdout, STDOUT)
     forward(child.stderr, STDERR)
+
+    // While the client asks for a pause, the pipe fills, and the command waits at its write.
+    ws.on("message", (data, isBinary) => {
+        const pause = isBinary ? undefined : pauseOf(String(data))
+        if (pause == null) return
+        pausing = pause
+        if (pausing) return
+        for (const stream of held) stream.resume()
+        held.clear()
+    })
 
     child.on("error", error => end(failureOf(file!, error)))
     child.on("close", (code, signal) => end(signal ? {code: 128 + constants.signals[signal], signal} : {code: code ?? 0}))
