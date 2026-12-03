@@ -22,10 +22,10 @@ const NODE_VERSION = /^\d+\.\d+\.\d+$/
 const TIMEZONE = /^[A-Za-z0-9_+-]+(\/[A-Za-z0-9_+-]+)*$/
 const APT_PACKAGE = /^[a-z0-9][a-z0-9+.-]+$/
 
-// The entry comes back from there by a path alone, so the address has no scheme and no host of its own.
 // A path of the host that builds. It reaches no Dockerfile and no script, so any that is not empty will do.
 const OUTPUT_DIR = /^[^\0]+$/
 
+// The entry comes back from there by a path alone, so the address has no scheme and no host of its own.
 const SIGN_IN = /^(?![A-Za-z][A-Za-z0-9+.-]*:|[\/\\]{2})\S+$/
 
 // The server runs it as it is. A path of the image, so it does not depend on the PATH of the server.

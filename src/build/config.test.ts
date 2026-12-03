@@ -113,7 +113,6 @@ describe(TITLE, () => {
         assert.deepEqual(resolveConfig({packages}, "wayuse.config.ts").packages, ["curl", "git"])
     })
 
-    // Each case is a value that would otherwise reach a Dockerfile or a shell script.
     it("takes the build directory from the configuration", () => {
         assert.equal(outputDirOf({output: {dir: "my-wayuse"}}), "my-wayuse")
     })
@@ -146,6 +145,7 @@ describe(TITLE, () => {
         assert.deepEqual(resolveConfig({output: {dir: "my-wayuse"}}, "wayuse.config.ts"), resolveConfig({}, "wayuse.config.ts"))
     })
 
+    // Each case is a value that would otherwise reach a Dockerfile or a shell script.
     const refused: [string, unknown][] = [
         ["a misspelled key", {timezome: "Asia/Tokyo"}],
         ["a version range", {node: {version: "^24"}}],
