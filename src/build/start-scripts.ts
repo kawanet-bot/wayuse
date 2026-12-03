@@ -82,9 +82,13 @@ rm -f "$profile"/Singleton*
 ${shellDefaultsOf(config.apps.chrome?.env ?? {})}
 # --no-startup-window keeps Chrome running after its last window closes.
 # Docker gives a container neither the namespaces of the sandbox nor a large /dev/shm. --no-sandbox and --disable-dev-shm-usage do without them.
+# The container has no GPU. Chrome 137 and up draws no WebGL in software unless it is let to, and ANGLE is told which driver to draw it with.
+# Compositing stays off that driver: through SwiftShader, Chrome redraws the whole page each frame, and a video alone then costs twenty times the CPU.
 exec google-chrome \\
     --ozone-platform=wayland \\
-    --disable-gpu \\
+    --enable-unsafe-swiftshader \\
+    --use-angle=swiftshader \\
+    --disable-gpu-compositing \\
     --password-store=basic \\
     --no-first-run \\
     --no-default-browser-check \\
