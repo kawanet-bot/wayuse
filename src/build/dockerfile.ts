@@ -95,7 +95,7 @@ USER wayuse
 WORKDIR /home/wayuse
 ENV ${RUNTIME_ENV.join(" ")}
 ENTRYPOINT ${JSON.stringify(["/usr/bin/tini", "--"])}
-CMD ${JSON.stringify(["/opt/wayuse/bin/supervise.sh", ...commandsOf(config)])}
+CMD ${JSON.stringify(["/opt/wayuse/bin/container-start.sh", ...commandsOf(config)])}
 `.trim()
 
 /**
