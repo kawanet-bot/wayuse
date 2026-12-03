@@ -104,6 +104,27 @@ describe(TITLE, () => {
         assert.match(lines.join("\n"), /^exec .+ exited SIGHUP \d+ ms$/m)
     })
 
+    it("hangs up on what the command has started too, when the client leaves", async () => {
+        const ws = await connect(`ws://${origin}/exec`, ["v1.wayuse", `ticket.${tickets.issue()}`])
+        const started = new Promise<number>(resolve => ws.addEventListener("message", ({data}) => resolve(Number(Buffer.from(data as ArrayBuffer).subarray(1).toString())), {once: true}))
+        ws.send(JSON.stringify({command: ["/bin/sh", "-c", "sleep 77 & echo $!; wait"]}))
+        const pid = await started
+        ws.close()
+
+        const alive = () => {
+            try {
+                return process.kill(pid, 0)
+            } catch {
+                return false
+            }
+        }
+        const until = Date.now() + 5000
+        while (alive() && Date.now() < until) await new Promise(resolve => setTimeout(resolve, 12))
+        const left = alive()
+        if (left) process.kill(pid)
+        assert.equal(left, false)
+    })
+
     it("closes the output of a command that ignores the hangup, which then fails to write", async () => {
         const from = lines.length
         const ws = await connect(`ws://${origin}/exec`, ["v1.wayuse", `ticket.${tickets.issue()}`])

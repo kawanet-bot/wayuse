@@ -60,7 +60,7 @@ const run = (ws: WebSocket, [file, ...args]: string[], log: (message: string) =>
     // Arguments too long for the system are thrown rather than emitted, and would end the server.
     let child: ChildProcessByStdio<Writable, Readable, Readable>
     try {
-        child = spawn(file!, args, {stdio: ["pipe", "pipe", "pipe"]})
+        child = spawn(file!, args, {stdio: ["pipe", "pipe", "pipe"], detached: true})
     } catch (error) {
         return end(failureOf(file!, error as NodeJS.ErrnoException))
     }
@@ -112,10 +112,14 @@ const run = (ws: WebSocket, [file, ...args]: string[], log: (message: string) =>
     child.on("error", error => end(failureOf(file!, error)))
     child.on("close", (code, signal) => end(signal ? {code: 128 + constants.signals[signal], signal} : {code: code ?? 0}))
 
-    // A client that leaves hangs up on the command and closes its pipes, as a closed terminal does.
+    // A client that leaves hangs up on the group the command is started in, and closes its pipes, as a closed terminal does.
     ws.on("close", () => {
         if (exit) return
-        child.kill("SIGHUP")
+        try {
+            process.kill(-child.pid!, "SIGHUP")
+        } catch {
+            // the group has no process left
+        }
         child.stdin.destroy()
         child.stdout.destroy()
         child.stderr.destroy()
