@@ -357,6 +357,14 @@ describe(TITLE, () => {
             // html-ele under the name the console's scripts import it by.
             const htmlEle = await readFile(join(console, "vendor/html-ele.js"), "utf8")
             assert.match(htmlEle, /export\s*\{[^}]*\bELE\b[^}]*\}/)
+
+            // xterm.js and its addon from their own builds for the browser, with the notices of their license, and its style sheet.
+            const xterm = await readFile(join(console, "vendor/xterm.js"), "utf8")
+            assert.match(xterm, /@license MIT/)
+            assert.match(xterm, /export\s*\{[^}]*\bas Terminal\b[^}]*\}/)
+            assert.doesNotMatch(xterm, /sourceMappingURL/)
+            assert.match(await readFile(join(console, "vendor/xterm-addon-fit.js"), "utf8"), /export\s*\{[^}]*\bas FitAddon\b[^}]*\}/)
+            assert.match(await readFile(join(console, "vendor/xterm.css"), "utf8"), /\.xterm-helper-textarea/)
         } finally {
             await rm(outdir, {recursive: true, force: true})
         }
