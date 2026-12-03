@@ -115,9 +115,12 @@ export const CLI: typeof declared.CLI = async ({args}) => {
     const tickets = createAuthTickets()
     const app = await createApp({config, stderr: process.stderr, auth, runtimeDir: process.env.XDG_RUNTIME_DIR ?? "", tickets, htdocsDir: options.htdocs})
 
+    // Made before the port opens, so a client that finds /ok answered finds the WebSockets too.
+    const upgrade = await createUpgradeHandler({config, tickets, vncPort: defaultVncPort, log: message => process.stderr.write(`${message}\n`)})
+
     const server = listen(app.fetch)
 
-    server.on("upgrade", await createUpgradeHandler({config, tickets, vncPort: defaultVncPort, log: message => process.stderr.write(`${message}\n`)}))
+    server.on("upgrade", upgrade)
 
     return closed(server)
 }
