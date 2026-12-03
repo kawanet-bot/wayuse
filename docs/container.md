@@ -50,7 +50,7 @@ noVNC is under the MPL 2.0. It comes from its own package and is in none of wayu
 | `-e WAYUSE_USER_AGENT=<string>` | Chrome's User-Agent. Default: the one in `apps.chrome.env`, or else Chrome's own. |
 | `-e WAYUSE_JWT_PUBLIC_KEY=<key>` | The key @wayuse/server verifies tokens with. Without it, every API that needs a token is refused. |
 | `-e WAYUSE_JWT_AUDIENCE=<string>` | The `aud` a token must carry. Default: `wayuse`. |
-| `-v <volume>:/home/wayuse/.config` | Keeps Chrome's profile when the image is rebuilt. |
+| `-v <volume>:/home/wayuse` | Keeps the home of `wayuse` when the image is rebuilt. Chrome's profile is in it. |
 | `--uts=host` | Optional. `GET /wayuse/status` then reports the host's name in place of the container's id. |
 
 The container runs as the user `wayuse` (uid 1000).
@@ -70,8 +70,8 @@ For the sample, a build writes this `compose.yml`. Its header comments are left 
 
 ```yaml
 volumes:
-  # Chrome's profile outlives the image.
-  wayuse_config:
+  # The home of wayuse outlives the image, with Chrome's profile in it.
+  wayuse_home:
 
 services:
   wayuse:
@@ -92,7 +92,7 @@ services:
       WAYUSE_JWT_PUBLIC_KEY: "${WAYUSE_JWT_PUBLIC_KEY:-}"
       WAYUSE_JWT_AUDIENCE: "${WAYUSE_JWT_AUDIENCE:-}"
     volumes:
-      - "wayuse_config:/home/wayuse/.config"
+      - "wayuse_home:/home/wayuse"
 ```
 
 It gives the container what the [`docker run` table](#docker-run) names, `--uts=host` aside.
@@ -111,13 +111,13 @@ WAYUSE_PUBLISH=0.0.0.0:9580
 The container then has two screens. `WAYUSE_PUBLISH` moves the published port, here to every address of the host.
 Only the public key reaches the container, as `compose.yml` names no private key.
 
-The service is `wayuse` and the volume is `wayuse_config`. Docker Compose names the rest after the project:
+The service is `wayuse` and the volume is `wayuse_home`. Docker Compose names the rest after the project:
 
 | | In `myproject` |
 |---|---|
 | Image | `myproject-wayuse` |
 | Container | `myproject-wayuse-1` |
-| Volume | `myproject_wayuse_config` |
+| Volume | `myproject_wayuse_home` |
 
 A build writes `compose.yml` again, so a setting of the project's own goes in the project's compose file, under `wayuse`.
 Docker Compose merges it into the service of `compose.yml`. A variable written there wins over `.env`, and a port is added.
@@ -157,7 +157,7 @@ exec docker run --rm --name myproject-wayuse-1 \
     -e WAYUSE_USER_AGENT \
     -e WAYUSE_JWT_PUBLIC_KEY \
     -e WAYUSE_JWT_AUDIENCE \
-    -v myproject_wayuse_config:/home/wayuse/.config \
+    -v myproject_wayuse_home:/home/wayuse \
     "$@" \
     "$WAYUSE_IMAGE"
 ```

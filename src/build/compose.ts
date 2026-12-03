@@ -8,11 +8,11 @@ type Resolved = WayuseClient.Config
 /** The service of compose.yml, after which Docker Compose names the image. */
 export const SERVICE = "wayuse"
 
-/** The volume of compose.yml, which keeps Chrome's profile. */
-export const VOLUME = "wayuse_config"
+/** The volume of compose.yml, which keeps the home of wayuse. */
+export const VOLUME = "wayuse_home"
 
-/** Where the container has the volume. */
-export const VOLUME_TARGET = "/home/wayuse/.config"
+/** Where the container has the volume. A new volume takes what the image has there, once. */
+export const VOLUME_TARGET = "/home/wayuse"
 
 /** sway dies of a bus error on the 64MB Docker gives by default. */
 export const SHM_SIZE = "256m"
@@ -47,7 +47,7 @@ ${headerOf(config)}
 # Include it from the project's compose file. Run alone, it misses the project's .env.
 
 volumes:
-  # Chrome's profile outlives the image.
+  # The home of wayuse outlives the image, with Chrome's profile in it.
   ${VOLUME}:
 
 services:
