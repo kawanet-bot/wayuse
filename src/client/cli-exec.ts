@@ -1,10 +1,16 @@
 import {type ParseArgsOptionsConfig, parseArgs} from "node:util"
 import type {WayuseClient} from "wayuse"
 import {EXEC_PATH, STDERR, STDOUT} from "../api/exec-protocol.ts"
+import {createOutputFlow} from "../terminal/output-flow.ts"
 import {clientOf} from "./cli-api.ts"
 import {type CLIIO, EXIT_FAILURE, UsageError} from "./cli-io.ts"
 
 type ExecExit = WayuseClient.ExecExit
+type ExecPause = WayuseClient.ExecPause
+
+// The low mark keeps the output busy while the server hears it may go on. The high one bounds the memory.
+const HIGH_WATER = 1024 * 1024
+const LOW_WATER = 256 * 1024
 
 /**
  * Where the command of exec starts among the arguments, or their length for any other. It takes its own options, which wayuse does not read.
@@ -29,11 +35,20 @@ const execOf = (url: string, protocols: string[], command: string[], io: CLIIO) 
         ws.send(JSON.stringify({command} satisfies WayuseClient.ExecRequest))
     })
 
+    // The server holds the output back while this one cannot write it out as fast as it comes.
+    const flow = createOutputFlow({
+        high: HIGH_WATER,
+        low: LOW_WATER,
+        pause: () => ws.send(JSON.stringify({pause: true} satisfies ExecPause)),
+        resume: () => ws.send(JSON.stringify({pause: false} satisfies ExecPause)),
+    })
+
     ws.addEventListener("message", ({data}) => {
         if (typeof data === "string") return void (exit = JSON.parse(data))
         const bytes = new Uint8Array(data as ArrayBuffer)
-        if (bytes[0] === STDOUT) io.stdout.write(bytes.subarray(1))
-        if (bytes[0] === STDERR) io.stderr.write(bytes.subarray(1))
+        const chunk = bytes.subarray(1)
+        if (bytes[0] === STDOUT) io.stdout.write(chunk, flow(chunk.byteLength))
+        if (bytes[0] === STDERR) io.stderr.write(chunk, flow(chunk.byteLength))
     })
 
     ws.addEventListener("error", () => {

@@ -8,6 +8,7 @@ import {createAuthTickets} from "../server/auth/auth-ticket.ts"
 import {createUpgradeHandler} from "../server/upgrade.ts"
 import {createFakeServer} from "../test-utils/fake-server.ts"
 import {commandAt} from "./cli-exec.ts"
+import type {Output} from "./cli-io.ts"
 import {runCLI} from "./cli.ts"
 
 const TITLE = "client/cli-exec.test.ts"
@@ -23,14 +24,25 @@ const listen = async (config: WayuseClient.Config) => {
     await new Promise<void>(resolve => server.listen(0, "127.0.0.1", resolve))
     const {port} = server.address() as net.AddressInfo
 
-    const run = async (args: string[]) => {
+    // An output that writes out at once, unless the test gives one of its own.
+    const run = async (args: string[], output?: Output) => {
         const decoder = new TextDecoder()
         let stdout = ""
         let stderr = ""
         const io = {
             env: {WAYUSE_URL: `http://127.0.0.1:${port}/`, WAYUSE_JWT: fake.jwt},
-            stdout: {write: (data: string | Uint8Array) => (stdout += typeof data === "string" ? data : decoder.decode(data))},
-            stderr: {write: (data: string | Uint8Array) => (stderr += typeof data === "string" ? data : decoder.decode(data))},
+            stdout: output ?? {
+                write: (data: string | Uint8Array, callback?: () => void) => {
+                    stdout += typeof data === "string" ? data : decoder.decode(data)
+                    callback?.()
+                },
+            },
+            stderr: {
+                write: (data: string | Uint8Array, callback?: () => void) => {
+                    stderr += typeof data === "string" ? data : decoder.decode(data)
+                    callback?.()
+                },
+            },
             fetch: fake.fetch,
         }
         const code = await runCLI(args, io)
@@ -70,6 +82,31 @@ describe(TITLE, () => {
             assert.equal(code, 127)
             assert.equal(stdout, "")
             assert.equal(stderr, "wayuse-no-such-command: command not found\n")
+        })
+
+        it("asks the server for a pause while its own output is slow", async () => {
+            const size = 8 * 1024 * 1024
+            let bytes = 0
+            let held: (() => void)[] | undefined = []
+            const output = {
+                write: (data: string | Uint8Array, callback?: () => void) => {
+                    bytes += data.length
+                    if (held) held.push(() => callback?.())
+                    else callback?.()
+                },
+            }
+            const done = server.run(["exec", ...node(`process.stdout.write("x".repeat(${size}))`)], output)
+
+            const until = Date.now() + 5000
+            while (bytes < 1024 * 1024 && Date.now() < until) await new Promise(resolve => setTimeout(resolve, 12))
+            // A command left free writes it all and exits well within this.
+            await new Promise(resolve => setTimeout(resolve, 300))
+            assert.ok(bytes >= 1024 * 1024 && bytes < size, `${bytes} bytes`)
+
+            for (const callback of held) callback()
+            held = undefined
+            assert.equal((await done).code, 0)
+            assert.equal(bytes, size)
         })
 
         it("ends without a command in the reason, the usage and exit code 95", async () => {
