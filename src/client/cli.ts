@@ -26,6 +26,7 @@ const OPTIONS = {
     add: {type: "boolean"},
     tab: {type: "string"},
     button: {type: "string"},
+    tty: {type: "boolean", short: "t"},
     "env-file": {type: "string", multiple: true},
     version: {type: "boolean", short: "v"},
     help: {type: "boolean", short: "h"},
@@ -52,7 +53,7 @@ export const runCLI = async (args: string[], io: CLIIO): Promise<number> => {
             // A copy of it: whoever calls CLI() with an environment of their own is given no secret back in it.
             const env = {...io.env}
             loadEnvFiles(values["env-file"], env)
-            if (positionals[0] === "exec") return await runExec(args.slice(at), {...io, env})
+            if (positionals[0] === "exec") return await runExec(args.slice(at), values, {...io, env})
 
             const format = formatOf(positionals.slice(0, 2).join(" "), values.format)
             if (positionals[0] === "jwt") io.stdout.write(runJwt(positionals[1], {...values, format}, env))

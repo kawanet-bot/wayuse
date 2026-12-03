@@ -6,8 +6,8 @@ import {constants as osConstants} from "node:os"
 import {delimiter, join} from "node:path"
 import type {WayuseClient} from "wayuse"
 import type {WebSocket} from "ws"
-import {STDIN, STDOUT, frameOf} from "../../api/exec-protocol.ts"
-import {type ExecRunOptions, controlOf, failureOf, sizeOf} from "./exec-run.ts"
+import {STDIN, STDOUT, frameOf, sizeOf} from "../../api/exec-protocol.ts"
+import {type ExecRunOptions, controlOf, failureOf} from "./exec-run.ts"
 
 type ExecExit = WayuseClient.ExecExit
 type ExecTty = WayuseClient.ExecTty

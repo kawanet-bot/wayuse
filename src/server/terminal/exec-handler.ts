@@ -1,10 +1,11 @@
 import type {IncomingMessage} from "node:http"
 import type {Duplex} from "node:stream"
 import type {WayuseClient} from "wayuse"
+import {sizeOf} from "../../api/exec-protocol.ts"
 import type {AuthTickets} from "../auth/auth-ticket.ts"
 import {createTicketWss, refusalOf, refuse} from "../auth/auth-upgrade.ts"
 import {runWithPipes} from "./exec-pipes.ts"
-import {type ExecRunOptions, failureOf, sizeOf} from "./exec-run.ts"
+import {type ExecRunOptions, failureOf} from "./exec-run.ts"
 
 type ExecRequest = WayuseClient.ExecRequest
 

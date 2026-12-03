@@ -49,6 +49,15 @@ describe(TITLE, () => {
         assert.equal(input.readableLength, 5)
     })
 
+    it("reads a terminal with --tty", async () => {
+        const {ws, sent} = socketOf()
+        const input = Object.assign(new PassThrough(), {isTTY: true})
+        input.write("typed")
+        sendInput(ws, input, {...options, terminal: true})
+        await tick()
+        assert.deepEqual(sent, ["0:typed"])
+    })
+
     it("sends no more than the end without an input, or for one that has ended", async () => {
         const first = socketOf()
         sendInput(first.ws, undefined, options)

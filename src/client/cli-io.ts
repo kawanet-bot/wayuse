@@ -14,10 +14,15 @@ export interface Output {
     /** An output that fails, such as a pipe that its reader closed first, tells it here. Without a listener, Node.js throws it. */
     on?(event: "error", listener: (error: Error) => void): unknown
     off?(event: "error", listener: (error: Error) => void): unknown
+    /** A terminal tells its size, and a "resize" when it changes. */
+    on?(event: "resize", listener: () => void): unknown
+    off?(event: "resize", listener: () => void): unknown
+    columns?: number
+    rows?: number
 }
 
 /** Where a command line reads, such as process.stdin. */
-export type Input = Readable & {isTTY?: boolean}
+export type Input = Readable & {isTTY?: boolean, fd?: number, setRawMode?(mode: boolean): unknown}
 
 /** What a command line touches besides its arguments, so a test stands in for each. */
 export interface CLIIO {

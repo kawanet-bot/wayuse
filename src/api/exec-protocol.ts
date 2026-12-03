@@ -1,5 +1,9 @@
 // The messages of the WebSocket at /exec, for the server and its clients alike. Web standards alone.
 
+import type {WayuseClient} from "wayuse"
+
+type ExecTty = WayuseClient.ExecTty
+
 /** Where the WebSocket connects, relative to the server's URL. */
 export const EXEC_PATH = "exec"
 
@@ -14,4 +18,13 @@ export const frameOf = (channel: number, data: Uint8Array): Uint8Array<ArrayBuff
     frame[0] = channel
     frame.set(data, 1)
     return frame
+}
+
+// Within the winsize of the kernel, which holds each in 16 bits.
+const isLength = (value: unknown): value is number => Number.isInteger(value) && (value as number) >= 1 && (value as number) <= 0xffff
+
+/** The size of a terminal a message gives, if it is one a terminal can have. */
+export const sizeOf = (tty: unknown): ExecTty | undefined => {
+    const {cols, rows} = {...(tty as object)} as Partial<ExecTty>
+    if (isLength(cols) && isLength(rows)) return {cols, rows}
 }
