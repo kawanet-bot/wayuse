@@ -76,6 +76,20 @@ describe(TITLE, () => {
         assert.deepEqual(exit, {code: 0})
     })
 
+    it("gives the command the shell of the image as its SHELL", async () => {
+        // No host has this shell, so the SHELL the tests run with cannot pass for it.
+        const shell = "/wayuse/test/sh"
+        const other = await listen(createUpgradeHandler({config: resolveConfig({terminal: {shell}}, "wayuse.config.ts"), tickets, vncPort: () => 9, log: () => 0}))
+        try {
+            const ws = await connect(`ws://${other.origin}/exec`, ["v1.wayuse", `ticket.${tickets.issue()}`])
+            const received = receive(ws)
+            ws.send(JSON.stringify({command: node(`process.stdout.write(process.env.SHELL)`)}))
+            assert.deepEqual((await received).channels, {1: shell})
+        } finally {
+            await new Promise(resolve => other.server.close(resolve))
+        }
+    })
+
     it("says a command it cannot find as a shell does", async () => {
         const {channels, exit} = await exec(["wayuse-no-such-command"])
         assert.deepEqual(channels, {})

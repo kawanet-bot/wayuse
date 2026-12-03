@@ -17,6 +17,8 @@ const HIGH_WATER = 1024 * 1024
 const LOW_WATER = 256 * 1024
 
 export interface ExecHandlerOptions {
+    /** The terminal.shell of the image, which a command has as its SHELL. */
+    shell: string
     tickets: AuthTickets
     log(message: string): void
 }
@@ -44,7 +46,7 @@ const controlOf = (text: string): {pause?: unknown, eof?: unknown} => {
 const failureOf = (file: string, error: NodeJS.ErrnoException): ExecExit =>
     (error.code === "ENOENT" ? {code: 127, message: `${file}: command not found`} : {code: 126, message: `${file}: ${error.message}`})
 
-const run = (ws: WebSocket, [file, ...args]: string[], log: (message: string) => void): void => {
+const run = (ws: WebSocket, [file, ...args]: string[], {shell, log}: Omit<ExecHandlerOptions, "tickets">): void => {
     const started = Date.now()
 
     // A failure to start comes as an error and then as a close, and only the first is told.
@@ -60,7 +62,7 @@ const run = (ws: WebSocket, [file, ...args]: string[], log: (message: string) =>
     // Arguments too long for the system are thrown rather than emitted, and would end the server.
     let child: ChildProcessByStdio<Writable, Readable, Readable>
     try {
-        child = spawn(file!, args, {stdio: ["pipe", "pipe", "pipe"], detached: true})
+        child = spawn(file!, args, {stdio: ["pipe", "pipe", "pipe"], detached: true, env: {...process.env, SHELL: shell}})
     } catch (error) {
         return end(failureOf(file!, error as NodeJS.ErrnoException))
     }
@@ -129,7 +131,7 @@ const run = (ws: WebSocket, [file, ...args]: string[], log: (message: string) =>
 /**
  * The handler of the HTTP server's "upgrade" at /exec: runs the command the first message names, and sends its output.
  */
-export const createExecHandler = ({tickets, log}: ExecHandlerOptions) => {
+export const createExecHandler = ({tickets, ...options}: ExecHandlerOptions) => {
     const wss = createTicketWss()
 
     return (req: IncomingMessage, socket: Duplex, head: Buffer): void => {
@@ -138,12 +140,12 @@ export const createExecHandler = ({tickets, log}: ExecHandlerOptions) => {
 
         wss.handleUpgrade(req, socket, head, ws => {
             // A frame that breaks the protocol is an error event. Without a listener, it would end the server.
-            ws.on("error", error => log(`exec ${error}`))
+            ws.on("error", error => options.log(`exec ${error}`))
 
             ws.once("message", (data, isBinary) => {
                 const command = isBinary ? undefined : commandOf(String(data))
                 if (!command) return ws.close(1008, "Invalid request")
-                run(ws, command, log)
+                run(ws, command, options)
             })
         })
     }
