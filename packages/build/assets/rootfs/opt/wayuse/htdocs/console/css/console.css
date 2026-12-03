@@ -93,6 +93,11 @@ body {
   text-decoration: none;
 }
 
+/* The flex above would otherwise show the tab of a shell that the image does not run. */
+.header-tab[hidden] {
+  display: none;
+}
+
 .header-tab:hover {
   color: #fff;
 }
