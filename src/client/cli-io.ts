@@ -10,6 +10,8 @@ export const EXIT_FAILURE = 95
 /** Where a command line writes, such as process.stdout. The callback of a write tells when its bytes are out. */
 export interface Output {
     write(data: string | Uint8Array, callback?: (error?: Error | null) => void): unknown
+    /** An output that fails, such as a pipe that its reader closed first, tells it here. Without a listener, Node.js throws it. */
+    on?(event: "error", listener: (error: Error) => void): unknown
 }
 
 /** What a command line touches besides its arguments, so a test stands in for each. */

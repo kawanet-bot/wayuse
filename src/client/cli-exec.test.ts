@@ -16,11 +16,25 @@ const TITLE = "client/cli-exec.test.ts"
 // A command every host of the tests has: the Node.js that runs them.
 const node = (script: string): string[] => [process.execPath, "-e", script]
 
+// An output that fails at its first write, as Node.js tells it: to the callback, and then as an error event.
+const failingOutput = (code: string) => {
+    let listener: ((error: Error) => void) | undefined
+    return {
+        write: (_data: string | Uint8Array, callback?: (error?: Error | null) => void) => {
+            const error = Object.assign(new Error(`write ${code}`), {code})
+            callback?.(error)
+            listener?.(error)
+        },
+        on: (_event: "error", next: (error: Error) => void) => void (listener = next),
+    }
+}
+
 // The application answers the ticket, and a server of its own beside it the WebSocket, with the same tickets.
 const listen = async (config: WayuseClient.Config) => {
     const tickets = createAuthTickets()
     const fake = createFakeServer({config, tickets})
-    const server = http.createServer().on("upgrade", createUpgradeHandler({config, tickets, vncPort: () => 9, log: () => 0}))
+    const lines: string[] = []
+    const server = http.createServer().on("upgrade", createUpgradeHandler({config, tickets, vncPort: () => 9, log: line => lines.push(line)}))
     await new Promise<void>(resolve => server.listen(0, "127.0.0.1", resolve))
     const {port} = server.address() as net.AddressInfo
 
@@ -50,7 +64,7 @@ const listen = async (config: WayuseClient.Config) => {
     }
 
     const close = () => new Promise(resolve => server.close(resolve))
-    return {run, close}
+    return {run, close, lines}
 }
 
 describe(TITLE, () => {
@@ -107,6 +121,23 @@ describe(TITLE, () => {
             held = undefined
             assert.equal((await done).code, 0)
             assert.equal(bytes, size)
+        })
+
+        it("ends as SIGPIPE ends a command when its output closes first, and hangs up on the command", async () => {
+            const from = server.lines.length
+            const {code, stderr} = await server.run(["exec", ...node(`setInterval(() => process.stdout.write("x"), 1)`)], failingOutput("EPIPE"))
+            assert.equal(code, 141)
+            assert.equal(stderr, "")
+
+            const until = Date.now() + 5000
+            while (!server.lines.slice(from).some(line => / exited /.test(line)) && Date.now() < until) await new Promise(resolve => setTimeout(resolve, 12))
+            assert.match(server.lines.slice(from).join("\n"), /^exec .+ exited SIGHUP \d+ ms$/m)
+        })
+
+        it("says any other failure of its output, and exits with 95", async () => {
+            const {code, stderr} = await server.run(["exec", ...node(`process.stdout.write("x")`)], failingOutput("ENOSPC"))
+            assert.equal(code, 95)
+            assert.equal(stderr, "write ENOSPC\n")
         })
 
         it("ends without a command in the reason, the usage and exit code 95", async () => {

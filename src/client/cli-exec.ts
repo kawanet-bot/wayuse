@@ -12,6 +12,9 @@ type ExecPause = WayuseClient.ExecPause
 const HIGH_WATER = 1024 * 1024
 const LOW_WATER = 256 * 1024
 
+// An output closed first, as by `head`, ends exec as SIGPIPE ends a command. It is no failure of wayuse.
+const EXIT_SIGPIPE = 141
+
 /**
  * Where the command of exec starts among the arguments, or their length for any other. It takes its own options, which wayuse does not read.
  */
@@ -42,6 +45,14 @@ const execOf = (url: string, protocols: string[], command: string[], io: CLIIO) 
         pause: () => ws.send(JSON.stringify({pause: true} satisfies ExecPause)),
         resume: () => ws.send(JSON.stringify({pause: false} satisfies ExecPause)),
     })
+
+    // The command is hung up on as for a client that leaves.
+    const fail = (error: Error) => {
+        ws.close()
+        resolve((error as NodeJS.ErrnoException).code === "EPIPE" ? {code: EXIT_SIGPIPE} : {code: EXIT_FAILURE, message: error.message})
+    }
+    io.stdout.on?.("error", fail)
+    io.stderr.on?.("error", fail)
 
     ws.addEventListener("message", ({data}) => {
         if (typeof data === "string") return void (exit = JSON.parse(data))
