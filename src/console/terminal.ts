@@ -54,6 +54,7 @@ client.getStatus().then(status => {
 }, error => console.warn(error))
 
 const start = async (): Promise<void> => {
+    setState("connecting")
     const shell = (await client.getConfig()).terminal?.shell
     // No button where starting again would end the same way.
     if (!shell) return setState("ended", {message: "The image runs no shell: its configuration has no terminal.shell"})
