@@ -59,9 +59,9 @@ body {
   letter-spacing: 0.02em;
 }
 
-/* On a phone the tabs want the width, and the mark with the host's name says enough. */
+/* On a phone the tabs want the width, and the mark with the host's name says enough. A header without tabs keeps the name. */
 @media (max-width: 600px) {
-  .header-title {
+  .header:has(.header-tabs) .header-title {
     display: none;
   }
 }
