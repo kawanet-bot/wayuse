@@ -1,7 +1,7 @@
-// The output of a command that a client cannot write out as fast as it comes. Web standards alone, for the CLI and the browser alike.
+// Bytes that come faster than a writer can write them out: the output of exec to a client, or its stdin to the command. Web standards alone.
 
 export interface OutputFlowOptions {
-    /** The bytes waiting, above which the command is asked to pause. */
+    /** The bytes waiting, above which the sender is asked to pause. */
     high: number
     /** The bytes waiting, at or below which it is asked to go on. */
     low: number

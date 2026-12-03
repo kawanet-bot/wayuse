@@ -77,6 +77,12 @@ describe(TITLE, () => {
             assert.equal(stderr, "err\n")
         })
 
+        it("ends the stdin of the command when it has none to send", async () => {
+            const {code, stdout} = await server.run(["exec", ...node(`process.stdin.on("end", () => process.stdout.write("end")).resume()`)])
+            assert.equal(code, 0)
+            assert.equal(stdout, "end")
+        })
+
         it("leaves the options after the command to that command", async () => {
             // The first -- ends the options of Node.js itself.
             const {code, stdout} = await server.run(["exec", ...node(`console.log(JSON.stringify(process.argv.slice(1)))`), "--", "--help", "-o", "x", "--", "y"])

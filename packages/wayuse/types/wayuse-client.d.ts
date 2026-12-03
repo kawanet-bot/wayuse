@@ -107,10 +107,15 @@ export declare namespace WayuseClient {
         command: string[]
     }
 
-    /** A later message of the WebSocket at /exec, as text: to hold the output back, or to let it go on. */
+    /** A later message of the WebSocket at /exec, as text, either way: to hold back what the other side sends, or to let it go on. */
     interface ExecPause {
-        /** true while the client cannot write the output out as fast as it comes. */
+        /** true while the side that sends it cannot write out what comes as fast as it comes. */
         pause: boolean
+    }
+
+    /** A later message of the WebSocket at /exec, as text, from the client: the end of the stdin. */
+    interface ExecEof {
+        eof: true
     }
 
     /** The last message of the WebSocket at /exec, as text: how the command ended. */

@@ -3,6 +3,7 @@ import http from "node:http"
 import type net from "node:net"
 import {after, before, describe, it} from "node:test"
 import type {WayuseClient} from "wayuse"
+import {STDIN, frameOf} from "../../api/exec-protocol.ts"
 import {resolveConfig} from "../../build/config.ts"
 import {connect, socketOf, statusOf} from "../../test-utils/ws-client.ts"
 import {createAuthTickets} from "../auth/auth-ticket.ts"
@@ -143,6 +144,68 @@ describe(TITLE, () => {
         const {channels, exit} = await received
         assert.equal(channels[1]?.length, size)
         assert.deepEqual(exit, {code: 0})
+    })
+
+    it("passes the stdin to the command until its end, and drops the rest", async () => {
+        const ws = await connect(`ws://${origin}/exec`, ["v1.wayuse", `ticket.${tickets.issue()}`])
+        const received = receive(ws)
+        const encoder = new TextEncoder()
+        ws.send(JSON.stringify({command: node(`process.stdin.pipe(process.stdout)`)}))
+        ws.send(frameOf(STDIN, encoder.encode("std")))
+        ws.send(frameOf(1, encoder.encode("not stdin")))
+        ws.send(frameOf(STDIN, encoder.encode("in")))
+        ws.send(JSON.stringify({eof: true}))
+        ws.send(frameOf(STDIN, encoder.encode("late")))
+
+        const {channels, exit} = await received
+        assert.deepEqual(channels, {1: "stdin"})
+        assert.deepEqual(exit, {code: 0})
+    })
+
+    it("asks the client for a pause while the command is slow to read its stdin", async () => {
+        const size = 4 * 1024 * 1024
+        const ws = await connect(`ws://${origin}/exec`, ["v1.wayuse", `ticket.${tickets.issue()}`])
+        const texts: unknown[] = []
+        ws.addEventListener("message", ({data}) => {
+            if (typeof data === "string") texts.push(JSON.parse(data))
+        })
+        const received = receive(ws)
+        ws.send(JSON.stringify({command: node(`setTimeout(() => { let n = 0; process.stdin.on("data", chunk => n += chunk.length).on("end", () => console.log(n)) }, 500)`)}))
+        const chunk = new Uint8Array(64 * 1024)
+        for (let sent = 0; sent < size; sent += chunk.length) ws.send(frameOf(STDIN, chunk))
+        ws.send(JSON.stringify({eof: true}))
+        ws.send(frameOf(STDIN, chunk))
+
+        const {channels, exit} = await received
+        assert.equal(channels[1], `${size}\n`)
+        assert.deepEqual(exit, {code: 0})
+        assert.deepEqual(texts[0], {pause: true})
+        assert.deepEqual(texts.slice(-2), [{pause: false}, {code: 0}])
+    })
+
+    it("drops the stdin of a command that has ended without reading it, and stays up", async () => {
+        const ws = await connect(`ws://${origin}/exec`, ["v1.wayuse", `ticket.${tickets.issue()}`])
+        const received = receive(ws)
+        ws.send(JSON.stringify({command: node(`process.exitCode = 4`)}))
+        const chunk = new Uint8Array(64 * 1024)
+        for (let i = 0; i < 16; i++) ws.send(frameOf(STDIN, chunk))
+
+        assert.deepEqual((await received).exit, {code: 4})
+        assert.deepEqual((await exec(node(`process.exitCode = 5`))).exit, {code: 5})
+    })
+
+    it("closes the stdin of a command that ignores the hangup, which then reads its end", async () => {
+        const from = lines.length
+        const ws = await connect(`ws://${origin}/exec`, ["v1.wayuse", `ticket.${tickets.issue()}`])
+        const ready = new Promise(resolve => ws.addEventListener("message", resolve, {once: true}))
+        // It gives up after a while, so a broken test leaves no process behind.
+        ws.send(JSON.stringify({command: node(`process.on("SIGHUP", () => {}); process.stdin.on("end", () => process.exit(7)).resume(); process.stdout.write("ready"); setTimeout(() => process.exit(9), 10000)`)}))
+        await ready
+        ws.close()
+
+        const until = Date.now() + 5000
+        while (!lines.slice(from).some(line => / exited /.test(line)) && Date.now() < until) await new Promise(resolve => setTimeout(resolve, 12))
+        assert.match(lines.slice(from).join("\n"), /^exec .+ exited 7 \d+ ms$/m)
     })
 
     it("closes with 1008 a first message it cannot read", async () => {

@@ -141,7 +141,15 @@ The last message tells how it ended, as text. The server closes the WebSocket af
 {"code": 127, "message": "nosuch: command not found"}
 ```
 
-A signal ends a command with 128 and its number, as a shell says it. When the client leaves, the command is sent `SIGHUP`, and its output is closed.
+A signal ends a command with 128 and its number, as a shell says it. When the client leaves, the command is sent `SIGHUP`, and its pipes are closed.
+
+The client sends the stdin of the command in binary messages, on channel `0`. A text message ends it:
+
+```json
+{"eof": true}
+```
+
+A client with no stdin to send sends it at once. Until then, a command that reads its stdin waits for more.
 
 A client that cannot write the output out as fast as it comes asks for a pause, as text. The server then holds the output back. The command waits at a write when its pipe is full. Another message lets it go on:
 
@@ -150,7 +158,8 @@ A client that cannot write the output out as fast as it comes asks for a pause, 
 {"pause": false}
 ```
 
-The server ignores any other message after the first.
+The server asks the client the same, while the command is slow to read its stdin.
+Each side ignores any other message after the first.
 
 ## LICENSES
 

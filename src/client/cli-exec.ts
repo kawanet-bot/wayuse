@@ -36,6 +36,8 @@ const execOf = (url: string, protocols: string[], command: string[], io: CLIIO) 
     ws.addEventListener("open", () => {
         opened = true
         ws.send(JSON.stringify({command} satisfies WayuseClient.ExecRequest))
+        // No stdin is sent, so a command that reads it finds its end at once.
+        ws.send(JSON.stringify({eof: true} satisfies WayuseClient.ExecEof))
     })
 
     // The server holds the output back while this one cannot write it out as fast as it comes.
