@@ -3,7 +3,7 @@ import type {WayuseClient} from "wayuse"
 import {EXEC_PATH, STDERR, STDOUT} from "../api/exec-protocol.ts"
 import {createOutputFlow} from "../terminal/output-flow.ts"
 import {clientOf} from "./cli-api.ts"
-import {type CLIIO, EXIT_FAILURE, UsageError} from "./cli-io.ts"
+import {type CLIIO, EXIT_FAILURE, type Output, UsageError} from "./cli-io.ts"
 
 type ExecExit = WayuseClient.ExecExit
 type ExecPause = WayuseClient.ExecPause
@@ -54,12 +54,29 @@ const execOf = (url: string, protocols: string[], command: string[], io: CLIIO) 
     io.stdout.on?.("error", fail)
     io.stderr.on?.("error", fail)
 
+    // It ends once the output is out, so a reader that leaves before then still ends it with 141.
+    let writing = 0
+    let closed: ExecExit | undefined
+    const settle = () => {
+        if (closed && !writing) resolve(closed)
+    }
+
+    const write = (output: Output, chunk: Uint8Array) => {
+        writing++
+        const written = flow(chunk.byteLength)
+        output.write(chunk, error => {
+            if (error) return fail(error)
+            written()
+            writing--
+            settle()
+        })
+    }
+
     ws.addEventListener("message", ({data}) => {
         if (typeof data === "string") return void (exit = JSON.parse(data))
         const bytes = new Uint8Array(data as ArrayBuffer)
-        const chunk = bytes.subarray(1)
-        if (bytes[0] === STDOUT) io.stdout.write(chunk, flow(chunk.byteLength))
-        if (bytes[0] === STDERR) io.stderr.write(chunk, flow(chunk.byteLength))
+        if (bytes[0] === STDOUT) write(io.stdout, bytes.subarray(1))
+        if (bytes[0] === STDERR) write(io.stderr, bytes.subarray(1))
     })
 
     ws.addEventListener("error", () => {
@@ -67,7 +84,10 @@ const execOf = (url: string, protocols: string[], command: string[], io: CLIIO) 
     })
 
     // Closed before the command ended, the WebSocket says why in the place of the command.
-    ws.addEventListener("close", ({code, reason}) => resolve(exit ?? {code: EXIT_FAILURE, message: `${url} closed: ${code} ${reason}`.trimEnd()}))
+    ws.addEventListener("close", ({code, reason}) => {
+        closed = exit ?? {code: EXIT_FAILURE, message: `${url} closed: ${code} ${reason}`.trimEnd()}
+        settle()
+    })
 })
 
 /**

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict"
 import http from "node:http"
 import type net from "node:net"
+import {Writable} from "node:stream"
 import {after, before, describe, it} from "node:test"
 import type {WayuseClient} from "wayuse"
 import {resolveConfig} from "../build/config.ts"
@@ -16,18 +17,10 @@ const TITLE = "client/cli-exec.test.ts"
 // A command every host of the tests has: the Node.js that runs them.
 const node = (script: string): string[] => [process.execPath, "-e", script]
 
-// An output that fails at its first write, as Node.js tells it: to the callback, and then as an error event.
-const failingOutput = (code: string) => {
-    let listener: ((error: Error) => void) | undefined
-    return {
-        write: (_data: string | Uint8Array, callback?: (error?: Error | null) => void) => {
-            const error = Object.assign(new Error(`write ${code}`), {code})
-            callback?.(error)
-            listener?.(error)
-        },
-        on: (_event: "error", next: (error: Error) => void) => void (listener = next),
-    }
-}
+const errorOf = (code: string) => Object.assign(new Error(`write ${code}`), {code})
+
+// An output that fails at its first write. Node.js tells it to the callback, and then as an error event.
+const failingOutput = (code: string) => new Writable({write: (_chunk, _encoding, callback) => callback(errorOf(code))})
 
 // The application answers the ticket, and a server of its own beside it the WebSocket, with the same tickets.
 const listen = async (config: WayuseClient.Config) => {
@@ -132,6 +125,22 @@ describe(TITLE, () => {
             const until = Date.now() + 5000
             while (!server.lines.slice(from).some(line => / exited /.test(line)) && Date.now() < until) await new Promise(resolve => setTimeout(resolve, 12))
             assert.match(server.lines.slice(from).join("\n"), /^exec .+ exited SIGHUP \d+ ms$/m)
+        })
+
+        it("waits for its output to be out, and exits with 141 when the reader leaves before then", async () => {
+            const held: ((error?: Error) => void)[] = []
+            const output = new Writable({write: (_chunk, _encoding, callback) => void held.push(callback)})
+            let ended = false
+            const done = server.run(["exec", ...node(`process.stdout.write("x")`)], output).finally(() => (ended = true))
+
+            const until = Date.now() + 5000
+            while (!held.length && Date.now() < until) await new Promise(resolve => setTimeout(resolve, 12))
+            // The command exits, and the WebSocket closes, well within this.
+            await new Promise(resolve => setTimeout(resolve, 300))
+            assert.equal(ended, false)
+
+            held[0]!(errorOf("EPIPE"))
+            assert.equal((await done).code, 141)
         })
 
         it("says any other failure of its output, and exits with 95", async () => {
