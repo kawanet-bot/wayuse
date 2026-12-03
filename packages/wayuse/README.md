@@ -18,9 +18,11 @@ npx wayuse chrome eval 'document.title'     # run JavaScript in the page
 npx wayuse chrome capture -o page.jpg       # a JPEG of the page alone
 npx wayuse slot list                        # every screen, as JSON
 npx wayuse exec ps aux                      # run a command in the container
+echo uptime | npx wayuse exec sh            # with its stdin from a pipe or a file
 ```
 
 `exec` runs a command only in an image built with `terminal.shell`: see [@wayuse/build](../build/README.md#configuration).
+It passes its stdin to the command, unless the stdin is a terminal.
 
 A server on the host, such as `wrangler dev`, is opened as `http://host.docker.internal:<port>/`.
 The container and the server each need a setting for that: see [@wayuse/build](../build/README.md#a-server-on-the-host).

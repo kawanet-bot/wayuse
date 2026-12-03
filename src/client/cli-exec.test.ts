@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import http from "node:http"
 import type net from "node:net"
-import {Writable} from "node:stream"
+import {Readable, Writable} from "node:stream"
 import {after, before, describe, it} from "node:test"
 import type {WayuseClient} from "wayuse"
 import {resolveConfig} from "../build/config.ts"
@@ -9,7 +9,7 @@ import {createAuthTickets} from "../server/auth/auth-ticket.ts"
 import {createUpgradeHandler} from "../server/upgrade.ts"
 import {createFakeServer} from "../test-utils/fake-server.ts"
 import {commandAt} from "./cli-exec.ts"
-import type {Output} from "./cli-io.ts"
+import type {Input, Output} from "./cli-io.ts"
 import {runCLI} from "./cli.ts"
 
 const TITLE = "client/cli-exec.test.ts"
@@ -31,13 +31,14 @@ const listen = async (config: WayuseClient.Config) => {
     await new Promise<void>(resolve => server.listen(0, "127.0.0.1", resolve))
     const {port} = server.address() as net.AddressInfo
 
-    // An output that writes out at once, unless the test gives one of its own.
-    const run = async (args: string[], output?: Output) => {
+    // An output that writes out at once, unless the test gives one of its own. No stdin, unless the test gives one.
+    const run = async (args: string[], output?: Output, stdin?: Input) => {
         const decoder = new TextDecoder()
         let stdout = ""
         let stderr = ""
         const io = {
             env: {WAYUSE_URL: `http://127.0.0.1:${port}/`, WAYUSE_JWT: fake.jwt},
+            stdin,
             stdout: output ?? {
                 write: (data: string | Uint8Array, callback?: () => void) => {
                     stdout += typeof data === "string" ? data : decoder.decode(data)
@@ -81,6 +82,46 @@ describe(TITLE, () => {
             const {code, stdout} = await server.run(["exec", ...node(`process.stdin.on("end", () => process.stdout.write("end")).resume()`)])
             assert.equal(code, 0)
             assert.equal(stdout, "end")
+        })
+
+        it("passes its stdin to the command, and then its end", async () => {
+            const stdin = Readable.from([Buffer.from("std"), Buffer.from("in")])
+            const {code, stdout} = await server.run(["exec", ...node(`process.stdin.pipe(process.stdout)`)], undefined, stdin)
+            assert.equal(code, 0)
+            assert.equal(stdout, "stdin")
+        })
+
+        it("holds its stdin while the command is slow to read it, and then passes the whole of it", async () => {
+            const size = 8 * 1024 * 1024
+            const chunk = Buffer.alloc(64 * 1024)
+            let pulled = 0
+            const stdin = Readable.from((function* () {
+                for (; pulled < size; pulled += chunk.length) yield chunk
+            })())
+            const done = server.run(["exec", ...node(`setTimeout(() => { let n = 0; process.stdin.on("data", chunk => n += chunk.length).on("end", () => console.log(n)) }, 1000)`)], undefined, stdin)
+
+            // The command reads nothing for a second. Left free, the stdin would all be sent well within this.
+            await new Promise(resolve => setTimeout(resolve, 500))
+            assert.ok(pulled < size / 2, `${pulled} bytes`)
+
+            const {code, stdout} = await done
+            assert.equal(code, 0)
+            assert.equal(stdout, `${size}\n`)
+        })
+
+        it("stops reading its stdin once the command has ended", async () => {
+            const stdin = new Readable({read: () => void stdin.push(Buffer.alloc(1024))})
+            const {code} = await server.run(["exec", ...node(`process.exitCode = 3`)], undefined, stdin)
+            assert.equal(code, 3)
+            assert.equal(stdin.isPaused(), true)
+            assert.equal(stdin.listenerCount("data"), 0)
+        })
+
+        it("says a stdin it cannot read, and exits with 95", async () => {
+            const stdin = new Readable({read: () => void stdin.destroy(new Error("read EISDIR"))})
+            const {code, stderr} = await server.run(["exec", ...node(`process.stdin.resume()`)], undefined, stdin)
+            assert.equal(code, 95)
+            assert.equal(stderr, "read EISDIR\n")
         })
 
         it("leaves the options after the command to that command", async () => {

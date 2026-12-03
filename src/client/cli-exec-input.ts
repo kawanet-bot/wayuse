@@ -1,0 +1,87 @@
+// The stdin of exec, sent while the command and the WebSocket keep up with it.
+
+import type {WayuseClient} from "wayuse"
+import {STDIN, frameOf} from "../api/exec-protocol.ts"
+import type {Input} from "./cli-io.ts"
+
+const EOF = JSON.stringify({eof: true} satisfies WayuseClient.ExecEof)
+
+// The standard WebSocket tells no drain, so one that holds much unsent is looked at again this often.
+const POLL_MS = 10
+
+/** What the input takes of a WebSocket. */
+export interface InputSocket {
+    readonly readyState: number
+    readonly bufferedAmount: number
+    send(data: string | Uint8Array<ArrayBuffer>): void
+}
+
+export interface ExecInputOptions {
+    /** The bytes unsent on the WebSocket, above which the input waits. */
+    high: number
+    /** The bytes unsent, at or below which it goes on. */
+    low: number
+    /** Ends exec for an input that cannot be read. */
+    fail(error: Error): void
+}
+
+export interface ExecInput {
+    /** Follows a pause the server asks for. */
+    hold(pause: boolean): void
+    /** Leaves the input alone, once exec has ended. */
+    stop(): void
+}
+
+/**
+ * Sends the input on the WebSocket, and then its end.
+ */
+export const sendInput = (ws: InputSocket, input: Input | undefined, {high, low, fail}: ExecInputOptions): ExecInput => {
+    // A terminal is left alone. Read without --tty, it would stop a job in the background, and take what is typed.
+    if (!input || input.isTTY || input.readableEnded) {
+        ws.send(EOF)
+        return {hold: () => 0, stop: () => 0}
+    }
+
+    let held = false
+    let full = false
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const update = () => void (held || full ? input.pause() : input.resume())
+
+    const poll = () => {
+        full = ws.bufferedAmount > low
+        timer = full ? setTimeout(poll, POLL_MS) : undefined
+        update()
+    }
+
+    // A closing WebSocket drops what is sent, and counts none of it. Read on, the input would run unheld.
+    const onData = (chunk: Uint8Array) => {
+        if (ws.readyState !== WebSocket.OPEN) return stop()
+        ws.send(frameOf(STDIN, chunk))
+        if (full || ws.bufferedAmount <= high) return
+        full = true
+        update()
+        timer = setTimeout(poll, POLL_MS)
+    }
+
+    const onEnd = () => ws.send(EOF)
+
+    const stop = () => {
+        clearTimeout(timer)
+        input.off("data", onData)
+        input.off("end", onEnd)
+        input.off("error", fail)
+        input.pause()
+    }
+
+    input.on("data", onData)
+    input.on("end", onEnd)
+    input.on("error", fail)
+
+    return {
+        hold: pause => {
+            held = pause
+            update()
+        },
+        stop,
+    }
+}

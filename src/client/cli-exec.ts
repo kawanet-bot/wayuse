@@ -3,12 +3,13 @@ import type {WayuseClient} from "wayuse"
 import {EXEC_PATH, STDERR, STDOUT} from "../api/exec-protocol.ts"
 import {createOutputFlow} from "../terminal/output-flow.ts"
 import {clientOf} from "./cli-api.ts"
+import {type ExecInput, sendInput} from "./cli-exec-input.ts"
 import {type CLIIO, EXIT_FAILURE, type Output, UsageError} from "./cli-io.ts"
 
 type ExecExit = WayuseClient.ExecExit
 type ExecPause = WayuseClient.ExecPause
 
-// The low mark keeps the output busy while the server hears it may go on. The high one bounds the memory.
+// The low mark keeps the output busy while the server hears it may go on. The high one bounds the memory. The stdin waits on the same marks.
 const HIGH_WATER = 1024 * 1024
 const LOW_WATER = 256 * 1024
 
@@ -32,12 +33,12 @@ const execOf = (url: string, protocols: string[], command: string[], io: CLIIO) 
     ws.binaryType = "arraybuffer"
     let opened = false
     let exit: ExecExit | undefined
+    let input: ExecInput | undefined
 
     ws.addEventListener("open", () => {
         opened = true
         ws.send(JSON.stringify({command} satisfies WayuseClient.ExecRequest))
-        // No stdin is sent, so a command that reads it finds its end at once.
-        ws.send(JSON.stringify({eof: true} satisfies WayuseClient.ExecEof))
+        input = sendInput(ws, io.stdin, {high: HIGH_WATER, low: LOW_WATER, fail})
     })
 
     // The server holds the output back while this one cannot write it out as fast as it comes.
@@ -79,8 +80,14 @@ const execOf = (url: string, protocols: string[], command: string[], io: CLIIO) 
         })
     }
 
+    // The server asks for a pause of the stdin, as this one does of the output. Its last message tells how the command ended.
+    const control = ({pause, code, ...rest}: Partial<ExecPause & ExecExit>) => {
+        if (typeof pause === "boolean") input?.hold(pause)
+        if (typeof code === "number") exit = {code, ...rest}
+    }
+
     ws.addEventListener("message", ({data}) => {
-        if (typeof data === "string") return void (exit = JSON.parse(data))
+        if (typeof data === "string") return control({...JSON.parse(data)})
         const bytes = new Uint8Array(data as ArrayBuffer)
         if (bytes[0] === STDOUT) write(io.stdout, bytes.subarray(1))
         if (bytes[0] === STDERR) write(io.stderr, bytes.subarray(1))
@@ -92,6 +99,7 @@ const execOf = (url: string, protocols: string[], command: string[], io: CLIIO) 
 
     // Closed before the command ended, the WebSocket says why in the place of the command.
     ws.addEventListener("close", ({code, reason}) => {
+        input?.stop()
         closed = exit ?? {code: EXIT_FAILURE, message: `${url} closed: ${code} ${reason}`.trimEnd()}
         settle()
     })

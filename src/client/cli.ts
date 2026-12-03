@@ -93,4 +93,4 @@ export const runCLI = async (args: string[], io: CLIIO): Promise<number> => {
 }
 
 export const CLI: typeof declared.CLI = ({args, env = process.env}) =>
-    runCLI(args, {env, stdout: process.stdout, stderr: process.stderr})
+    runCLI(args, {env, stdin: process.stdin, stdout: process.stdout, stderr: process.stderr})

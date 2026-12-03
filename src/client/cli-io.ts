@@ -1,4 +1,5 @@
 import {writeFile} from "node:fs/promises"
+import type {Readable} from "node:stream"
 import type {WayuseClient} from "wayuse"
 import type {Format} from "./cli-format.ts"
 
@@ -15,9 +16,14 @@ export interface Output {
     off?(event: "error", listener: (error: Error) => void): unknown
 }
 
+/** Where a command line reads, such as process.stdin. */
+export type Input = Readable & {isTTY?: boolean}
+
 /** What a command line touches besides its arguments, so a test stands in for each. */
 export interface CLIIO {
     env: Env
+    /** Default: none, as for a terminal. */
+    stdin?: Input
     stdout: Output
     stderr: Output
     fetch?: WayuseClient.ClientOptions["fetch"]
