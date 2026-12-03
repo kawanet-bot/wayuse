@@ -1,5 +1,6 @@
 #!/bin/bash
 # Keeps every given command running: one that exits is started again, after a delay that grows while they keep failing.
+# Usage: supervise.sh "<command> [<argument>...]" ...
 set -u
 
 commands=("$@")
@@ -16,7 +17,7 @@ stop() {
 trap stop TERM INT
 
 # A socket left from before `docker restart` would pass for a running sway.
-rm -rf "${XDG_RUNTIME_DIR:?}"/*
+[ -n "${SUPERVISE_NESTED:-}" ] || rm -rf "${XDG_RUNTIME_DIR:?}"/*
 
 while true; do
     started=$SECONDS
@@ -24,7 +25,8 @@ while true; do
     for i in "${!commands[@]}"; do
         kill -0 "${pids[i]:-}" 2>/dev/null && continue
         echo "supervise: starting ${commands[i]}" >&2
-        "${commands[i]}" &
+        read -ra argv <<< "${commands[i]}"
+        "${argv[@]}" &
         pids[i]=$!
     done
 
