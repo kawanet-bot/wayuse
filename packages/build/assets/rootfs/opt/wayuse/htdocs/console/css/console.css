@@ -65,6 +65,7 @@ body {
   border: 1px solid currentColor;
   border-radius: 999px;
   font-size: 11px;
+  line-height: 1.25;
   letter-spacing: 0.04em;
   color: var(--header-text);
 }
@@ -88,6 +89,7 @@ body {
   display: flex;
   align-items: center;
   padding: 0 10px;
+  border-top: 4px solid transparent;
   border-bottom: 4px solid transparent;
   color: #aab4c3;
   text-decoration: none;
