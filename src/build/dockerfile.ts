@@ -69,6 +69,12 @@ RUN npm install --prefix /opt/wayuse --omit=dev --no-audit --no-fund && \\
     npm cache clean --force
 `.trim()
 
+// The modes of a build directory may be lost on the way, as in a zip, and tini then cannot start a script.
+const ROOTFS_COPY = `
+COPY rootfs/ /
+RUN chmod 755 /opt/wayuse/bin/*.sh
+`.trim()
+
 /** The port the server listens on in the image. */
 export const PORT = 9580
 
@@ -117,7 +123,7 @@ export const dockerfileOf = (config: Resolved): string => {
         timezoneSetup(config.timezone),
         // Last of the installs: the server's range changes with each version of the build.
         NPM_INSTALL,
-        "COPY rootfs/ /",
+        ROOTFS_COPY,
         runtimeOf(config),
     ]
 
