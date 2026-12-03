@@ -73,9 +73,11 @@ describe(TITLE, () => {
     // The package is there, so telling to install it would hide what is missing.
     it("leaves the failure of a package that cannot load a module of its own as it is", async () => {
         const failure = Object.assign(new Error("Cannot find package 'rollup' imported from /app/node_modules/@wayuse/build/dist/wayuse-build.js"), {code: "ERR_MODULE_NOT_FOUND"})
-        await assert.rejects(run(["build"], {}, async () => {
+        const {code, stderr} = await run(["build"], {}, async () => {
             throw failure
-        }), failure)
+        })
+        assert.equal(code, 95)
+        assert.ok(stderr.includes(String(failure.stack)), stderr)
     })
 
     it("takes no path for a command", async () => {

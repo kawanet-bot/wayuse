@@ -1,4 +1,4 @@
-import {parseArgs} from "node:util"
+import {inspect, parseArgs} from "node:util"
 import type * as declared from "wayuse"
 import {ApiError} from "../api/api-client.ts"
 import {EnvFileError, loadEnvFiles} from "../env/env-file.ts"
@@ -80,9 +80,14 @@ export const runCLI = async (args: string[], io: CLIIO): Promise<number> => {
         }
 
         // parseArgs reports an unknown option as a TypeError with a code of its own.
-        if (!(error instanceof UsageError) && !(error instanceof TypeError && "code" in error)) throw error
-        if (error.message) io.stderr.write(`${error.message}\n`)
-        io.stderr.write(CLIENT_USAGE)
+        if (error instanceof UsageError || (error instanceof TypeError && "code" in error)) {
+            if (error.message) io.stderr.write(`${error.message}\n`)
+            io.stderr.write(CLIENT_USAGE)
+            return EXIT_FAILURE
+        }
+
+        // Anything else is unforeseen, and is shown whole. Thrown on, it would end Node.js in 1, as a command run by exec may.
+        io.stderr.write(`${inspect(error)}\n`)
         return EXIT_FAILURE
     }
 }
