@@ -3,6 +3,9 @@
 # Usage: smoke.sh <rootfs> <port> <wayuse.js>
 set -eu
 
+# Every WAYUSE_ variable comes from this script, and none from the caller's shell.
+unset "${!WAYUSE_@}"
+
 rootfs=$1
 port=$2
 wayuse=$3
@@ -31,8 +34,7 @@ check() {
 }
 
 # The image checks tokens, so without the key its server is out of service wherever it is asked.
-# A key the caller's shell has is left out, as it would put the server in service.
-env -u WAYUSE_JWT_PUBLIC_KEY "${server[@]}" 2> /dev/null &
+"${server[@]}" 2> /dev/null &
 trap 'kill $! 2> /dev/null' EXIT
 ready
 check /ok 503
@@ -55,8 +57,7 @@ check /wayuse/config 503
 kill $!
 wait $! 2> /dev/null || true
 
-# A number of screens the caller's shell has is left out, as it could put the server out of service.
-env -u WAYUSE_SCREEN_OUTPUTS "${server[@]}" &
+"${server[@]}" &
 ready
 check /ok 200
 check /console/ 200
