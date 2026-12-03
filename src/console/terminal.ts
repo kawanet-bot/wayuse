@@ -8,8 +8,10 @@ import {endLineOf, runInTerminal} from "./terminal-session.ts"
 
 const client = createConsoleClient()
 
+type State = "connecting" | "connected" | "ended"
+
 // The state shows as an emoji in the title, where a browser's tab keeps it in view.
-const STATES: Record<string, {icon: string, message?: string}> = {
+const STATES: Record<State, {icon: string, message?: string}> = {
     connecting: {icon: "⏳", message: "Connecting"},
     connected: {icon: "💻"},
     ended: {icon: "⚠️"},
@@ -17,14 +19,14 @@ const STATES: Record<string, {icon: string, message?: string}> = {
 
 // Several hosts have a shell, so the title carries the host's name.
 let hostname = ""
-let state = "connecting"
+let state: State = "connecting"
 
 const setTitle = (): void => {
-    document.title = [STATES[state]!.icon, hostname, "terminal"].filter(Boolean).join(" ")
+    document.title = [STATES[state].icon, hostname, "terminal"].filter(Boolean).join(" ")
 }
 
 // A message tells what goes on. Once the shell ends, a button loads the page again for another.
-const setState = (name: string, {message = STATES[name]!.message ?? "", reload = ""} = {}): void => {
+const setState = (name: State, {message = STATES[name].message ?? "", reload = ""} = {}): void => {
     state = name
     setTitle()
     $("message").textContent = message
@@ -54,6 +56,7 @@ client.getStatus().then(status => {
 }, error => console.warn(error))
 
 const start = async (): Promise<void> => {
+    setState("connecting")
     const shell = (await client.getConfig()).terminal?.shell
     // No button where starting again would end the same way.
     if (!shell) return setState("ended", {message: "The image runs no shell: its configuration has no terminal.shell"})

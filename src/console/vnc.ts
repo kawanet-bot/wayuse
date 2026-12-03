@@ -9,8 +9,10 @@ const client = createConsoleClient()
 // The slot is named in the hash: vnc/#!?slot=HEADLESS-1
 const SLOT = hashParams(location.hash).get("slot") ?? ""
 
+type State = "connecting" | "connected" | "disconnected"
+
 // The state shows as an emoji in the title, where a browser's tab keeps it in view.
-const STATES: Record<string, {icon: string, message?: string, reload?: string}> = {
+const STATES: Record<State, {icon: string, message?: string, reload?: string}> = {
     connecting: {icon: "⏳", message: "Connecting"},
     connected: {icon: "🖥️"},
     disconnected: {icon: "⚠️", reload: "Disconnected · click to connect again"},
@@ -18,19 +20,19 @@ const STATES: Record<string, {icon: string, message?: string, reload?: string}> 
 
 // Several hosts have a screen of the same name, so the title carries the host's too.
 let hostname = ""
-let state = "connecting"
+let state: State = "connecting"
 
 const setTitle = (): void => {
-    document.title = [STATES[state]!.icon, hostname, SLOT || "vnc"].filter(Boolean).join(" ")
+    document.title = [STATES[state].icon, hostname, SLOT || "vnc"].filter(Boolean).join(" ")
 }
 
-const setState = (name: string, message: string = STATES[name]!.message ?? ""): void => {
+const setState = (name: State, message: string = STATES[name].message ?? ""): void => {
     state = name
     setTitle()
     $("message").textContent = message
     $("message").hidden = !message
     // No button where connecting again would end the same way, as without a slot.
-    const reload = !message && STATES[name]!.reload
+    const reload = !message && STATES[name].reload
     $("reload").textContent = reload || ""
     $("reload").hidden = !reload
 }
