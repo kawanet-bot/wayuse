@@ -59,31 +59,47 @@ body {
   letter-spacing: 0.02em;
 }
 
+/* Mostly the host the server runs on, and a name is read as it is written, so it is not made uppercase. */
 .header-badge {
   padding: 1px 8px;
-  border: 1px solid rgba(255, 255, 255, 0.25);
+  border: 1px solid currentColor;
   border-radius: 999px;
   font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--muted);
+  letter-spacing: 0.04em;
+  color: var(--header-text);
 }
 
-.header-meta {
+/* Nothing of the pill until there is something to put in it. */
+.header-badge:empty {
+  display: none;
+}
+
+/* The pages of the console, side by side. Stretching them to the header's own height puts each underline on its lower edge. */
+.header-tabs {
   display: flex;
-  align-items: center;
-  gap: 18px;
-  font-size: 12px;
-  color: #aab4c3;
+  align-self: stretch;
+  align-items: stretch;
+  gap: 4px;
+  font-size: 13px;
   white-space: nowrap;
 }
 
-.header-meta a {
-  color: inherit;
+.header-tab {
+  display: flex;
+  align-items: center;
+  padding: 0 10px;
+  border-bottom: 4px solid transparent;
+  color: #aab4c3;
   text-decoration: none;
 }
 
-.header-meta a:hover {
+.header-tab:hover {
+  color: #fff;
+}
+
+/* The page this is, in front of the others, underlined in its own colour. */
+.header-tab-on {
+  border-bottom-color: currentColor;
   color: #fff;
 }
 

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import {describe, it} from "node:test"
 import {ApiError} from "../api/api-client.ts"
-import {basePathOf, buttonOf, failureOf, hashParams, imagePixelOf, isRefusal, loadLineOf, loginUrlOf, signInUrlOf, tokenOfHash} from "./console-util.ts"
+import {basePathOf, buttonOf, failureOf, hashParams, imagePixelOf, isRefusal, loadLineOf, loginUrlOf, signInUrlOf, titleOf, tokenOfHash} from "./console-util.ts"
 
 const TITLE = "console/console-util.test.ts"
 
@@ -76,5 +76,10 @@ describe(TITLE, () => {
         const meminfo = {MemTotal: 8000, MemFree: 100, MemAvailable: 1600, SwapCached: 0, SwapTotal: 4000, SwapFree: 1000}
         assert.equal(loadLineOf({os, meminfo}), "CPU 45% Memory 80% Swap 75%")
         assert.equal(loadLineOf({os, meminfo: {...meminfo, SwapTotal: 0, SwapFree: 0}}), "CPU 45% Memory 80% Swap 0%")
+    })
+
+    it("names the image, the host and the page in a title, and leaves out a host it does not know yet", () => {
+        assert.equal(titleOf("wayuse", "box", "monitor"), "wayuse box monitor")
+        assert.equal(titleOf("wayuse", "", "API"), "wayuse API")
     })
 })

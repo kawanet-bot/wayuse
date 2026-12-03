@@ -3,7 +3,7 @@
 import {HTML} from "html-ele"
 import {INPUTS, SELECTS, clearImage, control, copy, fill, image, pretty, setStatus, showImage, values} from "./api-controls.ts"
 import {type Endpoint, type Field, CLICKABLE, ENDPOINTS, cliOf, endpointGroupsOf, fieldsOf, keyOf, requestOf} from "./api-endpoints.ts"
-import {$, BASE, createConsoleClient} from "./console-client.ts"
+import {$, BASE, createConsoleClient, showHost} from "./console-client.ts"
 import {imagePixelOf} from "./console-util.ts"
 
 const client = createConsoleClient()
@@ -120,10 +120,12 @@ const clickImage = async (event: MouseEvent): Promise<void> => {
 }
 
 const init = async (): Promise<void> => {
-    client.getStatus().then(status => $("host").textContent = status.os.hostname, error => console.warn(error))
+    client.getStatus().then(status => showHost(status.os.hostname, "API"), error => console.warn(error))
 
     const config = await client.getConfig()
     hasChrome = !!config.apps.chrome
+    // The tab leads to a shell, which an image without one does not have.
+    $("terminal").hidden = !config.terminal
     endpoints = ENDPOINTS.filter(endpoint => !endpoint.app || config.apps[endpoint.app])
     // The server refuses a size outside the image's bounds.
     const {screen} = config
