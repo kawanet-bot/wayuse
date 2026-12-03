@@ -25,7 +25,9 @@ describe(TITLE, () => {
             await writeBuildDir(config, outdir)
             const monitor = await readFile(join(outdir, "rootfs", DEFAULT_HTDOCS, "console/monitor/index.html"), "utf8")
             assert.match(monitor, /<title>wayuse monitor<\/title>/)
-            assert.match(monitor, /<span class="header-icon">🖥️<\/span>\n +<span class="header-title">wayuse<\/span>/)
+            assert.match(monitor, /<span class="header-icon">🖥️<\/span>\n +<span class="header-title" id="name">wayuse<\/span>/)
+            // The page being looked at is the one tab that is not a link away from here.
+            assert.match(monitor, /<a class="header-tab header-tab-on" href="\.\/" aria-current="page">Monitor<\/a>/)
         } finally {
             await rm(outdir, {recursive: true, force: true})
         }
@@ -90,7 +92,7 @@ describe(TITLE, () => {
             // The values of console.vars, written into the pages as text.
             const api = await readFile(join(console, "api/index.html"), "utf8")
             assert.match(api, /<title>fish &amp; &lt;chips&gt; API<\/title>/)
-            assert.match(api, /<span class="header-icon">🐟<\/span>\n +<span class="header-title">fish &amp; &lt;chips&gt;<\/span>/)
+            assert.match(api, /<span class="header-icon">🐟<\/span>\n +<span class="header-title" id="name">fish &amp; &lt;chips&gt;<\/span>/)
 
             // The icons at the root, intact as binaries. A browser asks for favicon.ico there by itself.
             const htdocs = join(outdir, "rootfs", DEFAULT_HTDOCS)
@@ -107,10 +109,12 @@ describe(TITLE, () => {
             assert.match(entry, /src="js\/login\.js"><\/script>\n +<script type="module" src="\.\.\/custom\/script\.js">/)
             const monitor = await readFile(join(console, "monitor/index.html"), "utf8")
             assert.match(monitor, /<body id="wayuse-monitor">/)
-            assert.match(monitor, /<a id="terminal" href="\.\.\/terminal\/" hidden>/)
+            assert.match(monitor, /<a class="header-tab" id="terminal" href="\.\.\/terminal\/" hidden>/)
             assert.match(monitor, /href="\.\.\/css\/console\.css">\n +<link rel="stylesheet" href="\.\.\/\.\.\/custom\/styles\.css">/)
             assert.match(monitor, /src="\.\.\/js\/monitor\.js"><\/script>\n +<script type="module" src="\.\.\/\.\.\/custom\/script\.js">/)
-            assert.match(await readFile(join(console, "api/index.html"), "utf8"), /<body id="wayuse-api">/)
+            const apiPage = await readFile(join(console, "api/index.html"), "utf8")
+            assert.match(apiPage, /<body id="wayuse-api">/)
+            assert.match(apiPage, /<a class="header-tab" id="terminal" href="\.\.\/terminal\/" hidden>/)
             assert.match(await readFile(join(console, "vnc/index.html"), "utf8"), /<body id="wayuse-vnc">/)
             const terminal = await readFile(join(console, "terminal/index.html"), "utf8")
             assert.match(terminal, /<body id="wayuse-terminal">/)

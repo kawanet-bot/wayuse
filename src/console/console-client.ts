@@ -2,7 +2,7 @@
 
 import type {WayuseClient} from "wayuse"
 import {createClient} from "../api/api-client.ts"
-import {basePathOf} from "./console-util.ts"
+import {basePathOf, titleOf} from "./console-util.ts"
 
 const JWT_KEY = "wayuse:jwt"
 
@@ -17,6 +17,12 @@ export const setToken = (jwt: string | undefined): void => {
 }
 
 export const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T
+
+/** Shows the host in the header and in the title. Behind a reverse proxy the address bar names the proxy, and this names the host itself. */
+export const showHost = (hostname: string, page: string): void => {
+    $("host").textContent = hostname
+    document.title = titleOf($("name").textContent ?? "", hostname, page)
+}
 
 /**
  * A client for a page behind the login: a refused token sends the browser back to the entry, where a new one is given.

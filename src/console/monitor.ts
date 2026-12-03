@@ -1,6 +1,6 @@
 // The monitor: every screen as a still picture, side by side like a wall of security cameras, clicked to operate.
 
-import {$, createConsoleClient} from "./console-client.ts"
+import {$, createConsoleClient, showHost} from "./console-client.ts"
 import {loadLineOf} from "./console-util.ts"
 import {type Tile, capture, createTile, messageOf, setStatus} from "./monitor-tile.ts"
 
@@ -13,8 +13,7 @@ let tiles: Tile[] = []
 const loadStatus = async (): Promise<void> => {
     try {
         const status = await client.getStatus()
-        // Behind a reverse proxy the address bar names the proxy, and this names the host the screens are on.
-        $("host").textContent = status.os.hostname
+        showHost(status.os.hostname, "monitor")
         $("load").textContent = loadLineOf(status)
         $("load").title = `loadavg ${status.os.loadavg.join(" ")} / ${status.os.availableParallelism} CPU`
     } catch (error) {

@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- The script puts the host's name between the two once it knows it. -->
   <title>{{title}} monitor</title>
   <link rel="stylesheet" href="../css/console.css">
   <link rel="stylesheet" href="../../custom/styles.css">
@@ -13,15 +14,15 @@
 <header class="header">
   <div class="header-brand">
     <span class="header-icon">{{icon}}</span>
-    <span class="header-title">{{title}}</span>
-    <span class="header-badge">monitor</span>
+    <span class="header-title" id="name">{{title}}</span>
+    <span class="header-badge" id="host"></span>
   </div>
-  <div class="header-meta">
-    <span id="host"></span>
+  <nav class="header-tabs">
+    <a class="header-tab header-tab-on" href="./" aria-current="page">Monitor</a>
     <!-- The script shows it in an image that runs a shell. -->
-    <a id="terminal" href="../terminal/" hidden>Terminal</a>
-    <a href="../api/">API</a>
-  </div>
+    <a class="header-tab" id="terminal" href="../terminal/" hidden>Terminal</a>
+    <a class="header-tab" href="../api/">API</a>
+  </nav>
 </header>
 
 <div class="monitor-toolbar">

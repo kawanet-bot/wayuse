@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- The script puts the host's name between the two once it knows it. -->
   <title>{{title}} API</title>
   <link rel="stylesheet" href="../css/console.css">
   <link rel="stylesheet" href="../../custom/styles.css">
@@ -13,13 +14,15 @@
 <header class="header">
   <div class="header-brand">
     <span class="header-icon">{{icon}}</span>
-    <span class="header-title">{{title}}</span>
-    <span class="header-badge">API</span>
+    <span class="header-title" id="name">{{title}}</span>
+    <span class="header-badge" id="host"></span>
   </div>
-  <div class="header-meta">
-    <span id="host"></span>
-    <a href="../monitor/">monitor</a>
-  </div>
+  <nav class="header-tabs">
+    <a class="header-tab" href="../monitor/">Monitor</a>
+    <!-- The script shows it in an image that runs a shell. -->
+    <a class="header-tab" id="terminal" href="../terminal/" hidden>Terminal</a>
+    <a class="header-tab header-tab-on" href="./" aria-current="page">API</a>
+  </nav>
 </header>
 
 <main class="api-main">
