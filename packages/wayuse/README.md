@@ -104,6 +104,13 @@ These commands have more than one format. Any other prints JSON, or a capture as
 | `jwt public-key` | `env` | `text`, `json` |
 | `jwt sign` | `text` | `env`, `url`, `json` |
 
+## EXIT STATUS
+
+`wayuse` exits with `0` when the command succeeds.
+It exits with `95` when it fails itself, such as for a wrong argument, a refused token or a server out of reach.
+`exec` exits with the exit code of the command it runs.
+A command of another package, such as `build`, exits with the code that package gives.
+
 ## TOKENS
 
 @wayuse/server takes a JWT signed with Ed25519, and holds the public key alone.

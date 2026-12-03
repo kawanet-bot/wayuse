@@ -4,6 +4,9 @@ import type {Format} from "./cli-format.ts"
 
 export type Env = Record<string, string | undefined>
 
+// Any failure of wayuse itself. Commands, shells and docker seldom use 95, so it stands apart from a code that exec passes on.
+export const EXIT_FAILURE = 95
+
 /** What a command line touches besides its arguments, so a test stands in for each. */
 export interface CLIIO {
     env: Env
@@ -31,7 +34,7 @@ export interface ApiValues {
     button?: string
 }
 
-/** Wrong arguments: they end in the reason, the usage and exit code 2. */
+/** Wrong arguments: they end in the reason, the usage and EXIT_FAILURE. */
 export class UsageError extends Error {
 }
 

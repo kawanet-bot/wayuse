@@ -53,35 +53,37 @@ describe(TITLE, () => {
         const {code, stderr} = await run(["build"], {}, async name => {
             throw Object.assign(new Error(`Cannot find package '${name}' imported from /app/wayuse.js`), {code: "ERR_MODULE_NOT_FOUND"})
         })
-        assert.equal(code, 2)
+        assert.equal(code, 95)
         assert.match(stderr, /^@wayuse\/build is not installed\nUsage: wayuse <command> /)
     })
 
     // Node.js itself looks for the package here, and finds none of that name.
     it("takes a misspelled command the same way", async () => {
         const {code, stderr} = await run(["slto", "list"])
-        assert.equal(code, 2)
+        assert.equal(code, 95)
         assert.match(stderr, /^@wayuse\/slto is not installed\nUsage: wayuse <command> /)
     })
 
     it("says so when the package has no CLI()", async () => {
         const {code, stderr} = await run(["build"], {}, async () => ({}) as never)
-        assert.equal(code, 1)
+        assert.equal(code, 95)
         assert.equal(stderr, "@wayuse/build has no CLI()\n")
     })
 
     // The package is there, so telling to install it would hide what is missing.
     it("leaves the failure of a package that cannot load a module of its own as it is", async () => {
         const failure = Object.assign(new Error("Cannot find package 'rollup' imported from /app/node_modules/@wayuse/build/dist/wayuse-build.js"), {code: "ERR_MODULE_NOT_FOUND"})
-        await assert.rejects(run(["build"], {}, async () => {
+        const {code, stderr} = await run(["build"], {}, async () => {
             throw failure
-        }), failure)
+        })
+        assert.equal(code, 95)
+        assert.ok(stderr.includes(String(failure.stack)), stderr)
     })
 
     it("takes no path for a command", async () => {
         for (const command of ["../build", "./build", "@wayuse/build", "Build", "build/x"]) {
             const {code, stderr} = await run([command])
-            assert.equal(code, 2, command)
+            assert.equal(code, 95, command)
             assert.match(stderr, /^unknown command: /, command)
         }
     })
@@ -130,30 +132,30 @@ describe(TITLE, () => {
     it("checks the arguments of a command before it calls the server", async () => {
         for (const args of [["chrome", "open"], ["chrome", "open", "about:blank", "--size", "1280"], ["chrome", "click", "10"], ["chrome", "click", "a", "b", "--tab", "x"], ["chrome", "eval", "--tab", "x"], ["slot", "click", "1"], ["slot", "key"], ["clipboard", "set"]]) {
             const {code, stderr} = await run(args)
-            assert.equal(code, 2, args.join(" "))
+            assert.equal(code, 95, args.join(" "))
             assert.match(stderr, /^(chrome \w+|slot \w+|clipboard set|--size) takes /, args.join(" "))
         }
     })
 
-    it("reports the server's refusal in one line, with exit code 1", async () => {
-        assert.deepEqual(await run(["slot", "list"], {}), {code: 1, out: [], stdout: "", stderr: "401 invalid token\n"})
+    it("reports the server's refusal in one line, with exit code 95", async () => {
+        assert.deepEqual(await run(["slot", "list"], {}), {code: 95, out: [], stdout: "", stderr: "401 invalid token\n"})
         assert.equal((await run(["slot", "show", "--slot", "HEADLESS-9"])).stderr, "404 Slot not found: HEADLESS-9\n")
         assert.equal((await run(["slot", "vnc", "--slot", "HEADLESS-9"])).stderr, "404 Slot not found: HEADLESS-9\n")
     })
 
-    it("reports a server it cannot reach in one line, with exit code 1", async () => {
+    it("reports a server it cannot reach in one line, with exit code 95", async () => {
         const out: string[] = []
         const fetch = async (): Promise<Response> => {
             throw new TypeError("fetch failed", {cause: new Error("connect ECONNREFUSED 127.0.0.1:9580")})
         }
         const code = await runCLI(["slot", "list"], {env: {}, stdout: {write: () => undefined}, stderr: {write: data => out.push(String(data))}, fetch})
-        assert.deepEqual({code, out}, {code: 1, out: ["connect ECONNREFUSED 127.0.0.1:9580\n"]})
+        assert.deepEqual({code, out}, {code: 95, out: ["connect ECONNREFUSED 127.0.0.1:9580\n"]})
     })
 
-    it("ends wrong arguments in the reason, the usage and exit code 2", async () => {
+    it("ends wrong arguments in the reason, the usage and exit code 95", async () => {
         for (const args of [[], ["nosuch"], ["slot", "nosuch"], ["jwt", "nosuch"], ["jwt", "sign"], ["--nosuch"]]) {
             const {code, stdout, stderr} = await run(args)
-            assert.equal(code, 2, args.join(" "))
+            assert.equal(code, 95, args.join(" "))
             assert.equal(stdout, "")
             assert.match(stderr, /Usage: wayuse <command>/)
         }
@@ -188,17 +190,17 @@ describe(TITLE, () => {
 
             // What the environment carries wins, and this token the server refuses.
             const {code: refused} = await run(["--env-file", file, "auth", "me"], {WAYUSE_JWT: "nonsense"})
-            assert.equal(refused, 1)
+            assert.equal(refused, 95)
         } finally {
             await rm(dir, {recursive: true, force: true})
         }
     })
 
     // The arguments are well formed, so the usage would only bury the one line that matters.
-    it("ends a file it cannot read in that line alone, with exit code 1", async () => {
+    it("ends a file it cannot read in that line alone, with exit code 95", async () => {
         const missing = join(tmpdir(), "wayuse-nosuch", ".env")
         const {code, stdout, stderr} = await run(["--env-file", missing, "auth", "me"], {})
-        assert.deepEqual({code, stdout, stderr}, {code: 1, stdout: "", stderr: `${missing}: not found\n`})
+        assert.deepEqual({code, stdout, stderr}, {code: 95, stdout: "", stderr: `${missing}: not found\n`})
     })
 
     it("prints the usage and the version", async () => {
