@@ -55,7 +55,8 @@ check /wayuse/config 503
 kill $!
 wait $! 2> /dev/null || true
 
-"${server[@]}" &
+# A number of screens the caller's shell has is left out, as it could put the server out of service.
+env -u WAYUSE_SCREEN_OUTPUTS "${server[@]}" &
 ready
 check /ok 200
 check /console/ 200
