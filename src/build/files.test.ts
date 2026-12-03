@@ -328,6 +328,8 @@ describe(TITLE, () => {
             assert.match(await readFile(join(console, "js/login.js"), "utf8"), /from\s*"\.\/console-client\.js"/)
             assert.match(await readFile(join(console, "js/vnc.js"), "utf8"), /from\s*"\.\.\/vendor\/novnc\.js"/)
             assert.match(await readFile(join(console, "js/monitor.js"), "utf8"), /from\s*"\.\.\/vendor\/html-ele\.js"/)
+            assert.match(await readFile(join(console, "js/terminal.js"), "utf8"), /from\s*"\.\.\/vendor\/xterm\.js"/)
+            assert.match(await readFile(join(console, "js/terminal.js"), "utf8"), /from\s*"\.\.\/vendor\/xterm-addon-fit\.js"/)
 
             // The values of console.vars, written into the pages as text.
             const api = await readFile(join(console, "api/index.html"), "utf8")
@@ -348,6 +350,10 @@ describe(TITLE, () => {
             assert.match(monitor, /src="\.\.\/js\/monitor\.js"><\/script>\n +<script type="module" src="\.\.\/\.\.\/custom\/script\.js">/)
             assert.match(await readFile(join(console, "api/index.html"), "utf8"), /<body id="wayuse-api">/)
             assert.match(await readFile(join(console, "vnc/index.html"), "utf8"), /<body id="wayuse-vnc">/)
+            const terminal = await readFile(join(console, "terminal/index.html"), "utf8")
+            assert.match(terminal, /<body id="wayuse-terminal">/)
+            assert.match(terminal, /href="\.\.\/vendor\/xterm\.css">\n +<link rel="stylesheet" href="\.\.\/css\/terminal\.css">/)
+            assert.match(terminal, /src="\.\.\/js\/terminal\.js"><\/script>\n +<script type="module" src="\.\.\/\.\.\/custom\/script\.js">/)
 
             // noVNC as one module for the vnc page, with the notices its license asks to keep.
             const novnc = await readFile(join(console, "vendor/novnc.js"), "utf8")

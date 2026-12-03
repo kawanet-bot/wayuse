@@ -10,6 +10,7 @@ const rollupConfig: RollupOptions = {
         monitor: "../src/console/monitor.ts",
         api: "../src/console/api.ts",
         vnc: "../src/console/vnc.ts",
+        terminal: "../src/console/terminal.ts",
     },
 
     // Bare specifiers stay external; only relative paths are bundled.
@@ -25,6 +26,8 @@ const rollupConfig: RollupOptions = {
         paths: {
             "@novnc/novnc": "../vendor/novnc.js",
             "html-ele": "../vendor/html-ele.js",
+            "@xterm/xterm": "../vendor/xterm.js",
+            "@xterm/addon-fit": "../vendor/xterm-addon-fit.js",
         },
     },
 

@@ -7,6 +7,7 @@ An image that `@wayuse/build` builds has pages for a person, at `/console/` of i
 | `/console/` | The entry. It goes on to the monitor with a token the server accepts, and asks for one otherwise. |
 | `/console/monitor/` | Every screen as a still picture, with the host's load. A click on a picture is sent as a click. |
 | `/console/vnc/#!?slot=HEADLESS-1` | One screen over VNC, seen and operated in the browser. |
+| `/console/terminal/` | A shell of the container in a terminal over the whole window, in an image with `terminal.shell`. |
 | `/console/api/` | A form that tries each API, and shows its URL and the `wayuse` command that does the same. |
 
 An image leaves the console out with `console: false` in `wayuse.config.ts`. Its `htdocs/` is then empty, and its server answers the API alone.
@@ -85,6 +86,7 @@ The `<body>` of each page has an id, which tells the pages apart for both:
 | `/console/monitor/` | `wayuse-monitor` |
 | `/console/api/` | `wayuse-api` |
 | `/console/vnc/` | `wayuse-vnc` |
+| `/console/terminal/` | `wayuse-terminal` |
 
 - The two files are replaced by a directory mounted over `/opt/wayuse/htdocs/custom`, or by a web server in front that answers `/custom/` itself.
 - The ids and the names of the two files are what the pages keep. The classes and the structure inside a page may change with any version.
@@ -98,12 +100,14 @@ The image has it as `/opt/wayuse/htdocs/console/`, and [@wayuse/server](../packa
 
 | Under `console/` | What it is |
 |---|---|
-| `index.html`, `monitor/`, `api/`, `vnc/` | The pages. |
+| `index.html`, `monitor/`, `api/`, `vnc/`, `terminal/` | The pages. |
 | `css/` | Their styles. |
 | `js/` | Their scripts, built from `src/console/` and made small with terser. |
 | `vendor/novnc.js` | [noVNC](https://github.com/novnc/noVNC), bundled into one file when the build directory is written. It is under the MPL 2.0, and its notices stay in the file. |
 | `config.json` | The `console` of the configuration, which the entry reads before it has a token. |
 | `vendor/html-ele.js` | [html-ele](https://github.com/kawanet/html-ele), bundled the same way. The pages build their elements with it. |
+| `vendor/xterm.js`, `vendor/xterm-addon-fit.js` | [xterm.js](https://github.com/xtermjs/xterm.js) and its fit addon, from the builds for the browser in their packages. They are under the MIT license, and their notices stay in the files. |
+| `vendor/xterm.css` | The style sheet of xterm.js, as its package has it. |
 
 A server that runs outside an image has no such directory, and no console.
 
@@ -113,4 +117,4 @@ The console is files and calls to the API, so another web server can serve it. T
 
 - A page takes everything ahead of `console/` in its own URL as the root of the API. `/some/prefix/console/monitor/` calls `/some/prefix/slot/`.
 - The API is on the origin of the pages. The server sends no CORS headers.
-- The vnc page opens a WebSocket at `wayvnc/HEADLESS-1` under the same root.
+- The vnc page opens a WebSocket at `wayvnc/HEADLESS-1` under the same root, and the terminal page one at `exec`.

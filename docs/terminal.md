@@ -18,6 +18,12 @@ Ctrl-C ends the command there, and not `wayuse` here.
 It exits with the exit code of the command it runs.
 When its output closes first, as in `| head -1`, it exits with `141` and hangs up on the command. That is the code of a command killed by `SIGPIPE`.
 
+## THE CONSOLE
+
+The [console](console.md) runs `terminal.shell` in the browser, at `/console/terminal/`.
+The terminal fills the window, and shows the colors of `xterm-256color`. Its size follows the window and the zoom of the browser.
+When the shell ends, a click starts another.
+
 ## PROTOCOL
 
 A client runs a command over a WebSocket at `ws://<host>/exec` of [@wayuse/server](../packages/server/README.md#exec).
