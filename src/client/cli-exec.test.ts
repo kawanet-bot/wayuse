@@ -27,7 +27,7 @@ const listen = async (config: WayuseClient.Config) => {
     const tickets = createAuthTickets()
     const fake = createFakeServer({config, tickets})
     const lines: string[] = []
-    const server = http.createServer().on("upgrade", createUpgradeHandler({config, tickets, vncPort: () => 9, log: line => lines.push(line)}))
+    const server = http.createServer().on("upgrade", await createUpgradeHandler({config, tickets, vncPort: () => 9, log: line => lines.push(line)}))
     await new Promise<void>(resolve => server.listen(0, "127.0.0.1", resolve))
     const {port} = server.address() as net.AddressInfo
 

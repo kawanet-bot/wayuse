@@ -1,132 +1,41 @@
-import {type ChildProcessByStdio, spawn} from "node:child_process"
 import type {IncomingMessage} from "node:http"
-import {constants} from "node:os"
-import type {Duplex, Readable, Writable} from "node:stream"
+import type {Duplex} from "node:stream"
 import type {WayuseClient} from "wayuse"
-import type {WebSocket} from "ws"
-import {STDERR, STDIN, STDOUT, frameOf} from "../../api/exec-protocol.ts"
-import {createOutputFlow} from "../../terminal/output-flow.ts"
 import type {AuthTickets} from "../auth/auth-ticket.ts"
 import {createTicketWss, refusalOf, refuse} from "../auth/auth-upgrade.ts"
+import {runWithPipes} from "./exec-pipes.ts"
+import {type ExecRunOptions, failureOf, sizeOf} from "./exec-run.ts"
 
-type ExecExit = WayuseClient.ExecExit
-type ExecPause = WayuseClient.ExecPause
+type ExecRequest = WayuseClient.ExecRequest
 
-// As the CLI has for its output. The low mark keeps the pipe busy while the client hears it may go on.
-const HIGH_WATER = 1024 * 1024
-const LOW_WATER = 256 * 1024
-
-export interface ExecHandlerOptions {
+export interface ExecHandlerOptions extends ExecRunOptions {
     tickets: AuthTickets
-    log(message: string): void
 }
 
-// A NUL would make spawn() throw, and an empty name names no file.
-const commandOf = (text: string): string[] | undefined => {
+// A NUL would make spawn() throw, and an empty name names no file. A size no terminal can have is refused as well.
+const requestOf = (text: string): ExecRequest | undefined => {
     try {
-        const {command} = JSON.parse(text) as Partial<WayuseClient.ExecRequest>
-        if (Array.isArray(command) && command[0] && command.every(arg => typeof arg === "string" && !arg.includes("\0"))) return command
+        const {command, tty} = JSON.parse(text) as Partial<ExecRequest>
+        if (!Array.isArray(command) || !command[0] || !command.every(arg => typeof arg === "string" && !arg.includes("\0"))) return
+        if (tty == null) return {command}
+        const size = sizeOf(tty)
+        if (size) return {command, tty: size}
     } catch {
         // not JSON, or not an object
     }
 }
 
-// A later message may ask for a pause or for its end, or end the stdin. Any other is left for a later version.
-const controlOf = (text: string): {pause?: unknown, eof?: unknown} => {
-    try {
-        return {...JSON.parse(text)}
-    } catch {
-        return {}
-    }
-}
-
-// As a shell says it: 127 for a command it cannot find, and 126 for one it finds and cannot run.
-const failureOf = (file: string, error: NodeJS.ErrnoException): ExecExit =>
-    (error.code === "ENOENT" ? {code: 127, message: `${file}: command not found`} : {code: 126, message: `${file}: ${error.message}`})
-
-const run = (ws: WebSocket, [file, ...args]: string[], log: (message: string) => void): void => {
-    const started = Date.now()
-
-    // A failure to start comes as an error and then as a close, and only the first is told.
-    let exit: ExecExit | undefined
-    const end = (result: ExecExit) => {
-        if (exit) return
-        exit = result
-        log(`exec ${file} exited ${result.signal ?? result.code} ${Date.now() - started} ms`)
-        ws.send(JSON.stringify(result))
-        ws.close(1000)
-    }
-
-    // Arguments too long for the system are thrown rather than emitted, and would end the server.
-    let child: ChildProcessByStdio<Writable, Readable, Readable>
-    try {
-        child = spawn(file!, args, {stdio: ["pipe", "pipe", "pipe"]})
-    } catch (error) {
-        return end(failureOf(file!, error as NodeJS.ErrnoException))
-    }
-
-    // A chunk waits for the one before it to be written out, so a slow client slows the command rather than fills the memory.
-    let pausing = false
-    const held = new Set<Readable>()
-    const forward = (stream: Readable, channel: number) => stream.on("data", (chunk: Buffer) => {
-        stream.pause()
-        ws.send(frameOf(channel, chunk), error => {
-            if (error) return
-            if (pausing) held.add(stream)
-            else stream.resume()
-        })
-    })
-    forward(child.stdout, STDOUT)
-    forward(child.stderr, STDERR)
-
-    // A command that ends or closes its stdin first makes a write fail with EPIPE. Without a listener, it would end the server.
-    child.stdin.on("error", () => 0)
-
-    // The client is asked for a pause while the command is slow to read its stdin, as the client asks for the output.
-    const input = createOutputFlow({
-        high: HIGH_WATER,
-        low: LOW_WATER,
-        pause: () => ws.send(JSON.stringify({pause: true} satisfies ExecPause)),
-        resume: () => ws.send(JSON.stringify({pause: false} satisfies ExecPause)),
-    })
-
-    // The stdin goes to the command until its end, or until the command closes it. The rest is dropped.
-    const toStdin = (bytes: Buffer) => {
-        if (bytes[0] !== STDIN || !child.stdin.writable) return
-        const chunk = bytes.subarray(1)
-        child.stdin.write(chunk, input(chunk.byteLength))
-    }
-
-    // While the client asks for a pause, the pipe fills, and the command waits at its write.
-    ws.on("message", (data, isBinary) => {
-        if (isBinary) return toStdin(data as Buffer)
-        const {pause, eof} = controlOf(String(data))
-        if (eof === true) child.stdin.end()
-        if (typeof pause !== "boolean") return
-        pausing = pause
-        if (pausing) return
-        for (const stream of held) stream.resume()
-        held.clear()
-    })
-
-    child.on("error", error => end(failureOf(file!, error)))
-    child.on("close", (code, signal) => end(signal ? {code: 128 + constants.signals[signal], signal} : {code: code ?? 0}))
-
-    // A client that leaves hangs up on the command and closes its pipes, as a closed terminal does.
-    ws.on("close", () => {
-        if (exit) return
-        child.kill("SIGHUP")
-        child.stdin.destroy()
-        child.stdout.destroy()
-        child.stderr.destroy()
-    })
-}
-
 /**
  * The handler of the HTTP server's "upgrade" at /exec: runs the command the first message names, and sends its output.
  */
-export const createExecHandler = ({tickets, log}: ExecHandlerOptions) => {
+export const createExecHandler = async ({tickets, ...options}: ExecHandlerOptions) => {
     const wss = createTicketWss()
+
+    // Imported before any request, so a run is there for the messages that follow the first. A server that cannot load it runs commands with pipes alone.
+    const pty = await import("./exec-pty.ts").catch((error: Error) => {
+        options.log(`exec ${error}`)
+        return error
+    })
 
     return (req: IncomingMessage, socket: Duplex, head: Buffer): void => {
         const refusal = refusalOf(req, tickets)
@@ -134,12 +43,16 @@ export const createExecHandler = ({tickets, log}: ExecHandlerOptions) => {
 
         wss.handleUpgrade(req, socket, head, ws => {
             // A frame that breaks the protocol is an error event. Without a listener, it would end the server.
-            ws.on("error", error => log(`exec ${error}`))
+            ws.on("error", error => options.log(`exec ${error}`))
 
             ws.once("message", (data, isBinary) => {
-                const command = isBinary ? undefined : commandOf(String(data))
-                if (!command) return ws.close(1008, "Invalid request")
-                run(ws, command, log)
+                const request = isBinary ? undefined : requestOf(String(data))
+                if (!request) return ws.close(1008, "Invalid request")
+                const {command, tty} = request
+                if (!tty) return runWithPipes(ws, command, options)
+                if (!(pty instanceof Error)) return pty.runWithPty(ws, command, tty, options)
+                ws.send(JSON.stringify(failureOf(command[0]!, pty)))
+                ws.close(1000)
             })
         })
     }

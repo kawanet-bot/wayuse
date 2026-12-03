@@ -64,8 +64,9 @@ $(SERVER_DST): $(SERVER_CONFIG) $(SERVER_SRC) $(SHARED_SRC) $(ROLLUP_SRC) ../pac
 	@mkdir -p $(dir $@)
 	@/bin/rm -fr $(dir $@)server
 	../node_modules/.bin/rollup -c $<
-	@# What only Chrome needs must stay in Chrome's own file, or an image without Chrome would load it at start.
+	@# What only Chrome or a terminal needs must stay in a file of its own, or an image without it would load it at start.
 	@! grep -q "html-slim" $@ $(dir $@)server/server.js || { echo "ERROR: the server loads html-slim at start" >&2; exit 1; }
+	@! grep -q "node-pty" $@ $(dir $@)server/server.js || { echo "ERROR: the server loads node-pty at start" >&2; exit 1; }
 	@ls -l $@ $(dir $@)server
 	@test "$$(cat $@ $(dir $@)server/*.js | wc -c)" -le $(SERVER_MAX_BYTES) || { echo "ERROR: $@ and $(dir $@)server exceed $(SERVER_MAX_BYTES) byte cap" >&2; exit 1; }
 	@echo ""

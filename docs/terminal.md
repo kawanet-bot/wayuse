@@ -33,7 +33,7 @@ The last message tells how it ended, as text. The server closes the WebSocket af
 {"code": 127, "message": "nosuch: command not found"}
 ```
 
-A signal ends a command with 128 and its number, as a shell says it. When the client leaves, the command is sent `SIGHUP`, and its pipes are closed.
+A signal ends a command with 128 and its number, as a shell says it. When the client leaves, the command and what it has started are sent `SIGHUP`, and its pipes are closed.
 
 The client sends the stdin of the command in binary messages, on channel `0`. A text message ends it:
 
@@ -53,9 +53,29 @@ A client that cannot write the output out as fast as it comes asks for a pause, 
 The server asks the client the same, while the command is slow to read its stdin.
 Each side ignores any other message after the first.
 
+### TTY
+
+A first message with `tty` runs the command in a terminal of that size:
+
+```json
+{"command": ["top"], "tty": {"cols": 80, "rows": 24}}
+```
+
+The terminal is the stdin, stdout and stderr of the command, and its `TERM` is `xterm-256color`. The output comes on channel `1` alone.
+The client sends the keys on channel `0`, and the terminal echoes them. A terminal has no end of its stdin, so the server ignores `{"eof": true}`.
+When the size of the terminal changes, the client sends the new one:
+
+```json
+{"tty": {"cols": 120, "rows": 40}}
+```
+
+A size is from 1 to 65535. The server closes the WebSocket with 1008 for a first message with any other, and ignores a later message with one.
+The client asks for a pause of the output as it does with pipes. The server does not ask for a pause of the keys.
+When the client leaves, the server closes the terminal, and the system hangs up on what runs in it.
+
 ## LIMITS
 
-A command cannot open its stdin, stdout or stderr again by a path, such as `/dev/stderr`. It fails with `ENXIO`.
+A command run with pipes cannot open its stdin, stdout or stderr again by a path, such as `/dev/stderr`. It fails with `ENXIO`.
 The server gives the command a socket for each, and Linux opens no socket by a path.
 `echo hi >&2` writes to the same stderr without opening it, and works.
 Docker gives a FIFO for each, and `echo hi > /dev/stderr` works there.

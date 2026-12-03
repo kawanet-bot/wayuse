@@ -4,12 +4,13 @@ import {chmod, mkdir, mkdtemp, readFile, readdir, rm, stat, writeFile} from "nod
 import {tmpdir} from "node:os"
 import {join} from "node:path"
 import {describe, it} from "node:test"
+import type {WayuseClient} from "wayuse"
 import {DEFAULT_URL} from "../client/cli-api.ts"
 import {DEFAULT_CONFIG, DEFAULT_HTDOCS, DEFAULT_PORT} from "../server/defaults.ts"
 import {resolveConfig} from "./config.ts"
 import {projectOf} from "./docker-scripts.ts"
 import {generatedFilesOf, writeBuildDir} from "./files.ts"
-import {APP_PACKAGES} from "./npm-package.ts"
+import {APP_PACKAGES, TERMINAL_PACKAGES} from "./npm-package.ts"
 import {shellDefaultsOf} from "./shell-env.ts"
 import {VERSION} from "./version.ts"
 
@@ -98,10 +99,16 @@ describe(TITLE, () => {
         assert.deepEqual(JSON.parse(files["rootfs/opt/wayuse/package.json"]!).dependencies, {"@wayuse/server": `^${VERSION}`, "html-slim": "^0.5.0"})
     })
 
+    it("installs what the server needs for a terminal beside the server, only in an image with terminal", () => {
+        const dependenciesOf = (config: WayuseClient.Config) => JSON.parse(generatedFilesOf(config)["rootfs/opt/wayuse/package.json"]!).dependencies
+        assert.deepEqual(dependenciesOf(resolveConfig({terminal: {shell: "/usr/bin/bash"}}, "wayuse.config.ts")), {"@wayuse/server": `^${VERSION}`, "node-pty": "1.2.0-beta.19"})
+        assert.deepEqual(dependenciesOf(resolveConfig({}, "wayuse.config.ts")), {"@wayuse/server": `^${VERSION}`})
+    })
+
     // @wayuse/build does not depend on the server, so nothing but this test holds the two lists together.
-    it("names for the applications exactly the server's optional peers, at the same ranges", () => {
+    it("names for the applications and the terminal exactly the server's optional peers, at the same ranges", () => {
         const server = JSON.parse(readFileSync(new URL("../../packages/server/package.json", import.meta.url), "utf8"))
-        assert.deepEqual(Object.assign({}, ...Object.values(APP_PACKAGES)), server.peerDependencies)
+        assert.deepEqual(Object.assign({}, ...Object.values(APP_PACKAGES), TERMINAL_PACKAGES), server.peerDependencies)
         assert.deepEqual(Object.keys(server.peerDependenciesMeta), Object.keys(server.peerDependencies))
         for (const meta of Object.values(server.peerDependenciesMeta)) assert.deepEqual(meta, {optional: true})
     })

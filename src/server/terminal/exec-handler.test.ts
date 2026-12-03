@@ -33,7 +33,7 @@ const receive = (ws: WebSocket) => new Promise<Received>(resolve => {
     ws.addEventListener("close", ({code, reason}) => resolve({channels, exit, close: {code, reason}}))
 })
 
-const listen = async (handler: ReturnType<typeof createUpgradeHandler>) => {
+const listen = async (handler: Awaited<ReturnType<typeof createUpgradeHandler>>) => {
     const server = http.createServer().on("upgrade", handler)
     await new Promise<void>(resolve => server.listen(0, "127.0.0.1", resolve))
     const {port} = server.address() as net.AddressInfo
@@ -55,7 +55,7 @@ describe(TITLE, () => {
     }
 
     before(async () => {
-        ({server, origin} = await listen(createUpgradeHandler({config, tickets, vncPort: () => 9, log: line => lines.push(line)})))
+        ({server, origin} = await listen(await createUpgradeHandler({config, tickets, vncPort: () => 9, log: line => lines.push(line)})))
     })
 
     after(async () => {
@@ -74,6 +74,20 @@ describe(TITLE, () => {
         const {channels, exit} = await exec(node(`process.stdout.write(JSON.stringify(process.argv.slice(1)))`).concat(["a b", "$HOME", "*"]))
         assert.deepEqual(JSON.parse(channels[1]!), ["a b", "$HOME", "*"])
         assert.deepEqual(exit, {code: 0})
+    })
+
+    it("gives the command the shell of the image as its SHELL", async () => {
+        // No host has this shell, so the SHELL the tests run with cannot pass for it.
+        const shell = "/wayuse/test/sh"
+        const other = await listen(await createUpgradeHandler({config: resolveConfig({terminal: {shell}}, "wayuse.config.ts"), tickets, vncPort: () => 9, log: () => 0}))
+        try {
+            const ws = await connect(`ws://${other.origin}/exec`, ["v1.wayuse", `ticket.${tickets.issue()}`])
+            const received = receive(ws)
+            ws.send(JSON.stringify({command: node(`process.stdout.write(process.env.SHELL)`)}))
+            assert.deepEqual((await received).channels, {1: shell})
+        } finally {
+            await new Promise(resolve => other.server.close(resolve))
+        }
     })
 
     it("says a command it cannot find as a shell does", async () => {
@@ -102,6 +116,27 @@ describe(TITLE, () => {
         const until = Date.now() + 5000
         while (!lines.some(line => / exited SIGHUP /.test(line)) && Date.now() < until) await new Promise(resolve => setTimeout(resolve, 12))
         assert.match(lines.join("\n"), /^exec .+ exited SIGHUP \d+ ms$/m)
+    })
+
+    it("hangs up on what the command has started too, when the client leaves", async () => {
+        const ws = await connect(`ws://${origin}/exec`, ["v1.wayuse", `ticket.${tickets.issue()}`])
+        const started = new Promise<number>(resolve => ws.addEventListener("message", ({data}) => resolve(Number(Buffer.from(data as ArrayBuffer).subarray(1).toString())), {once: true}))
+        ws.send(JSON.stringify({command: ["/bin/sh", "-c", "sleep 77 & echo $!; wait"]}))
+        const pid = await started
+        ws.close()
+
+        const alive = () => {
+            try {
+                return process.kill(pid, 0)
+            } catch {
+                return false
+            }
+        }
+        const until = Date.now() + 5000
+        while (alive() && Date.now() < until) await new Promise(resolve => setTimeout(resolve, 12))
+        const left = alive()
+        if (left) process.kill(pid)
+        assert.equal(left, false)
     })
 
     it("closes the output of a command that ignores the hangup, which then fails to write", async () => {
@@ -237,7 +272,7 @@ describe(TITLE, () => {
     })
 
     it("has no /exec in an image that names no shell", async () => {
-        const other = await listen(createUpgradeHandler({config: resolveConfig({}, "wayuse.config.ts"), tickets, vncPort: () => 9, log: () => 0}))
+        const other = await listen(await createUpgradeHandler({config: resolveConfig({}, "wayuse.config.ts"), tickets, vncPort: () => 9, log: () => 0}))
         try {
             assert.equal(await statusOf(`http://${other.origin}/exec`, `v1.wayuse, ticket.${tickets.issue()}`), 404)
         } finally {
