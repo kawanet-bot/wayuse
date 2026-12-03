@@ -3,8 +3,9 @@ import type {WayuseBuild} from "@wayuse/build"
 import type {WayuseClient} from "wayuse"
 import {outputsProblemOf} from "../screen/outputs.ts"
 import {terminalProblemOf} from "../terminal/terminal-problem.ts"
-import {RUNTIME_ENV} from "./dockerfile.ts"
-import {CHROME_START_ENV} from "./start-scripts.ts"
+import {ConfigError, isRecord, recordOf} from "./config-check.ts"
+import {chromeOf} from "./config-chrome.ts"
+import {redirOf} from "./config-redir.ts"
 import {VERSION} from "./version.ts"
 
 type Input = WayuseBuild.Config
@@ -13,21 +14,13 @@ type Resolved = WayuseClient.Config
 // The Node.js that runs @wayuse/build: the one the image's owner already develops and tests with.
 const DEFAULT_NODE_VERSION = process.versions.node
 
-const CHANNELS = ["stable", "beta", "unstable"] as const
-
 // What the pages show where their HTML has {{icon}} and {{title}}, for an image that names neither.
 export const DEFAULT_VARS: Record<string, string> = {icon: "🖥️", title: "wayuse"}
-
-// They keep Chrome to its one profile. Policies given in a configuration replace them.
-export const DEFAULT_POLICIES: Record<string, unknown> = {BrowserGuestModeEnabled: false, BrowserAddPersonEnabled: false}
 
 // Every value below ends up in a Dockerfile or a shell script, so each takes only what its syntax allows.
 const NODE_VERSION = /^\d+\.\d+\.\d+$/
 const TIMEZONE = /^[A-Za-z0-9_+-]+(\/[A-Za-z0-9_+-]+)*$/
 const APT_PACKAGE = /^[a-z0-9][a-z0-9+.-]+$/
-const ENV_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/
-// A host name or an address, then the port there. One that starts with a hyphen would be read as an option of redir.
-const REDIR_TARGET = /^[A-Za-z0-9][A-Za-z0-9.-]*:\d+$/
 
 // The entry comes back from there by a path alone, so the address has no scheme and no host of its own.
 // A path of the host that builds. It reaches no Dockerfile and no script, so any that is not empty will do.
@@ -41,30 +34,7 @@ const SHELL = /^\/[^\s\0]+$/
 // From 1024x768 to 1920x1080, turned either way. A larger screen takes more of /dev/shm.
 const DEFAULT_SCREEN = {outputs: 1, width: 1280, height: 960, minWidth: 768, minHeight: 768, maxWidth: 1920, maxHeight: 1920}
 
-// The container's user cannot listen on a port below 1024.
-const PORT_MIN = 1024
-const PORT_MAX = 65535
-
-// Chrome has these before its start script sets apps.chrome.env. A value given for one would be ignored. Docker and bash set the last six.
-const TAKEN_ENV = [...RUNTIME_ENV.map(line => line.split("=")[0]), ...Object.keys(CHROME_START_ENV), "PATH", "HOME", "HOSTNAME", "PWD", "SHLVL", "_"]
-
-export class ConfigError extends Error {
-}
-
 export const defineConfig: typeof declared.defineConfig = config => config
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-    value != null && typeof value === "object" && !Array.isArray(value)
-
-// A misspelled key would otherwise be dropped in silence and the default taken.
-const recordOf = (value: unknown, path: string, keys: readonly string[]): Record<string, unknown> => {
-    if (value == null) return {}
-    if (!isRecord(value)) throw new ConfigError(`${path} must be an object`)
-    for (const key of Object.keys(value)) {
-        if (!keys.includes(key)) throw new ConfigError(`${path}.${key} is not a known item`)
-    }
-    return value
-}
 
 const stringOf = (value: unknown, path: string, pattern: RegExp, fallback: string): string => {
     if (value == null) return fallback
@@ -100,49 +70,6 @@ const screenOf = (value: unknown): Resolved["screen"] => {
         height: of("height", minHeight, maxHeight),
         minWidth, minHeight, maxWidth, maxHeight,
     }
-}
-
-const chromeOf = (value: unknown): WayuseClient.ChromeConfig => {
-    const chrome = recordOf(value, "config.apps.chrome", ["channel", "env", "policies"])
-
-    const channel = chrome.channel ?? "stable"
-    if (!CHANNELS.includes(channel as typeof CHANNELS[number])) {
-        throw new ConfigError(`config.apps.chrome.channel must be one of ${CHANNELS.join(", ")}: ${JSON.stringify(channel)}`)
-    }
-
-    const env: Record<string, string> = {}
-    for (const [name, text] of Object.entries(recordOf(chrome.env, "config.apps.chrome.env", Object.keys(chrome.env ?? {})))) {
-        if (!ENV_NAME.test(name)) throw new ConfigError(`config.apps.chrome.env has an invalid name: ${JSON.stringify(name)}`)
-        if (TAKEN_ENV.includes(name)) throw new ConfigError(`config.apps.chrome.env cannot set ${name}, which the container sets itself`)
-        if (typeof text !== "string") throw new ConfigError(`config.apps.chrome.env.${name} must be a string`)
-        env[name] = text
-    }
-
-    // Chrome's own names and values, written to its file as given. Only Chrome can tell a wrong one.
-    const policies = chrome.policies ?? DEFAULT_POLICIES
-    if (!isRecord(policies)) throw new ConfigError("config.apps.chrome.policies must be an object")
-
-    return {channel: channel as typeof CHANNELS[number], env, policies: {...policies}}
-}
-
-const redirOf = (value: unknown): WayuseClient.RedirConfig => {
-    const redir = recordOf(value, "config.apps.redir", ["ports"])
-
-    const ports: Record<number, string> = {}
-    for (const [port, target] of Object.entries(recordOf(redir.ports, "config.apps.redir.ports", Object.keys(redir.ports ?? {})))) {
-        if (!/^\d+$/.test(port) || +port < PORT_MIN || +port > PORT_MAX) {
-            throw new ConfigError(`config.apps.redir.ports takes a port from ${PORT_MIN} to ${PORT_MAX}: ${JSON.stringify(port)}`)
-        }
-        if (typeof target !== "string" || !REDIR_TARGET.test(target)) {
-            throw new ConfigError(`config.apps.redir.ports.${port} is not valid: ${JSON.stringify(target)}`)
-        }
-        ports[+port] = target
-    }
-
-    // With no port there is no redir to keep running, and the start script would end at once.
-    if (!Object.keys(ports).length) throw new ConfigError("config.apps.redir.ports is required")
-
-    return {ports}
 }
 
 const terminalOf = (value: unknown): WayuseClient.TerminalConfig => {
