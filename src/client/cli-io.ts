@@ -4,6 +4,9 @@ import type {Format} from "./cli-format.ts"
 
 export type Env = Record<string, string | undefined>
 
+// Every command exits with it when wayuse fails.
+export const EXIT_FAILURE = 1
+
 /** What a command line touches besides its arguments, so a test stands in for each. */
 export interface CLIIO {
     env: Env

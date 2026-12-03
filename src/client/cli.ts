@@ -5,7 +5,7 @@ import {EnvFileError, loadEnvFiles} from "../env/env-file.ts"
 import {runApi} from "./cli-api.ts"
 import {commandAt, runExec} from "./cli-exec.ts"
 import {formatOf} from "./cli-format.ts"
-import {type CLIIO, UsageError} from "./cli-io.ts"
+import {type CLIIO, EXIT_FAILURE, UsageError} from "./cli-io.ts"
 import {runJwt} from "./cli-jwt.ts"
 import {packageOf, runPackage} from "./cli-package.ts"
 import {CLIENT_USAGE} from "./usage.ts"
@@ -14,7 +14,6 @@ import {VERSION} from "./version.ts"
 // The commands this package has. Any other belongs to a package of its own, which a project installs by itself.
 const COMMANDS = ["auth", "config", "status", "slot", "clipboard", "chrome", "jwt", "exec"]
 
-const EXIT_FAILURE = 1
 const EXIT_USAGE = 2
 
 // The options of every command. Those of exec end where its command starts.

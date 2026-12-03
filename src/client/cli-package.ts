@@ -1,8 +1,6 @@
 // A command that another package holds, such as `wayuse build` in @wayuse/build.
 
-import {type CLIIO, type CommandPackage, UsageError} from "./cli-io.ts"
-
-const EXIT_FAILURE = 1
+import {type CLIIO, type CommandPackage, EXIT_FAILURE, UsageError} from "./cli-io.ts"
 
 // What a package name takes after the scope. Anything else, a path among them, names no package.
 const COMMAND = /^[a-z][a-z0-9-]*$/

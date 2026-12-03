@@ -2,11 +2,9 @@ import {type ParseArgsOptionsConfig, parseArgs} from "node:util"
 import type {WayuseClient} from "wayuse"
 import {EXEC_PATH, STDERR, STDOUT} from "../api/exec-protocol.ts"
 import {clientOf} from "./cli-api.ts"
-import {type CLIIO, UsageError} from "./cli-io.ts"
+import {type CLIIO, EXIT_FAILURE, UsageError} from "./cli-io.ts"
 
 type ExecExit = WayuseClient.ExecExit
-
-const EXIT_FAILURE = 1
 
 /**
  * Where the command of exec starts among the arguments, or their length for any other. It takes its own options, which wayuse does not read.
