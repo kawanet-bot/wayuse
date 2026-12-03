@@ -90,7 +90,7 @@ describe(TITLE, () => {
         assert.match(dockerfile, /\n {8}redir\n/)
         assert.match(dockerfile, /"\/opt\/wayuse\/bin\/redir-start\.sh","\/opt\/wayuse\/bin\/server-start\.sh"\]\n$/)
         const start = files["rootfs/opt/wayuse/bin/redir-start.sh"]!
-        assert.match(start, /^redir -n :9223 127\.0\.0\.1:9222 &\nredir -n :18081 host\.docker\.internal:18081 &\n$/m)
+        assert.match(start, /^exec \/opt\/wayuse\/bin\/supervise\.sh \\\n {4}"redir -n :9223 127\.0\.0\.1:9222" \\\n {4}"redir -n :18081 host\.docker\.internal:18081"\n$/m)
     })
 
     it("installs what the server needs for Chrome beside the server", () => {

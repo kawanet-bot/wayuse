@@ -106,11 +106,7 @@ ${headerOf(config)}
 # Starts one redir per port of apps.redir.ports. It listens on the port, and forwards to the address beside it.
 set -eu
 
-# When one redir ends the others go with it, so the supervisor brings all of them back together.
-trap 'kill $(jobs -p) 2>/dev/null' EXIT
-trap 'exit 143' TERM INT
-
-# Each runs in the foreground, as a job of this script. A redir in the background would look ended.
-${Object.entries(config.apps.redir?.ports ?? {}).map(([port, target]) => `redir -n :${port} ${target} &\n`).join("")}
-wait -n
+# A redir that ends is started again alone, and the other ports stay open. Without -n, a redir would look ended at once.
+exec /opt/wayuse/bin/supervise.sh \\
+${Object.entries(config.apps.redir?.ports ?? {}).map(([port, target]) => `    "redir -n :${port} ${target}"`).join(" \\\n")}
 `.trimStart()

@@ -223,7 +223,7 @@ export default defineConfig({
 npx wayuse chrome open http://127.0.0.1:8787/
 ```
 
-redir looks the name up when it starts. Without `--add-host`, it ends at once and the supervisor keeps starting it again, every redir with it.
+redir looks the name up when it starts. Without `--add-host`, it ends at once and the supervisor keeps starting it again. The redirs of the other ports stay.
 The `compose.yml` and `docker-run.sh` of a build give the container `--add-host`.
 
 `docker run --network host` is another way: the container then shares the host's network, `127.0.0.1` included.
