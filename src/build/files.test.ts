@@ -346,6 +346,7 @@ describe(TITLE, () => {
             assert.match(entry, /src="js\/login\.js"><\/script>\n +<script type="module" src="\.\.\/custom\/script\.js">/)
             const monitor = await readFile(join(console, "monitor/index.html"), "utf8")
             assert.match(monitor, /<body id="wayuse-monitor">/)
+            assert.match(monitor, /<a id="terminal" href="\.\.\/terminal\/" hidden>/)
             assert.match(monitor, /href="\.\.\/css\/console\.css">\n +<link rel="stylesheet" href="\.\.\/\.\.\/custom\/styles\.css">/)
             assert.match(monitor, /src="\.\.\/js\/monitor\.js"><\/script>\n +<script type="module" src="\.\.\/\.\.\/custom\/script\.js">/)
             assert.match(await readFile(join(console, "api/index.html"), "utf8"), /<body id="wayuse-api">/)
