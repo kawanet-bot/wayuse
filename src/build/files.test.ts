@@ -181,6 +181,12 @@ describe(TITLE, () => {
         assert.ok(copy > dockerfile.lastIndexOf("apt-get install"))
     })
 
+    it("makes the scripts executable in the image, whatever mode they came with", () => {
+        const dockerfile = generatedFilesOf(config)["Dockerfile"]!
+        assert.match(dockerfile, /^COPY rootfs\/ \/\nRUN chmod 755 \/opt\/wayuse\/bin\/\*\.sh$/m)
+        assert.ok(dockerfile.indexOf("RUN chmod 755") < dockerfile.indexOf("\nUSER wayuse\n"))
+    })
+
     it("quotes an environment value so that the shell runs none of it", () => {
         assert.equal(shellDefaultsOf({A: "it's \"$(date)\" `id` \\"}), "export A=${A:-\"it's \\\"\\$(date)\\\" \\`id\\` \\\\\"}\n")
     })
