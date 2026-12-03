@@ -46,8 +46,10 @@ const execOf = (url: string, protocols: string[], command: string[], io: CLIIO) 
         resume: () => ws.send(JSON.stringify({pause: false} satisfies ExecPause)),
     })
 
-    // The command is hung up on as for a client that leaves.
+    // The command is hung up on as for a client that leaves. A failed output may tell its error again, so the listeners stay.
+    let failed = false
     const fail = (error: Error) => {
+        failed = true
         ws.close()
         resolve((error as NodeJS.ErrnoException).code === "EPIPE" ? {code: EXIT_SIGPIPE} : {code: EXIT_FAILURE, message: error.message})
     }
@@ -58,7 +60,10 @@ const execOf = (url: string, protocols: string[], command: string[], io: CLIIO) 
     let writing = 0
     let closed: ExecExit | undefined
     const settle = () => {
-        if (closed && !writing) resolve(closed)
+        if (failed || !closed || writing) return
+        io.stdout.off?.("error", fail)
+        io.stderr.off?.("error", fail)
+        resolve(closed)
     }
 
     const write = (output: Output, chunk: Uint8Array) => {

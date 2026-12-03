@@ -143,6 +143,12 @@ describe(TITLE, () => {
             assert.equal((await done).code, 141)
         })
 
+        it("leaves no listener on its output once it ends", async () => {
+            const output = new Writable({write: (_chunk, _encoding, callback) => callback()})
+            assert.equal((await server.run(["exec", ...node(`process.stdout.write("x")`)], output)).code, 0)
+            assert.equal(output.listenerCount("error"), 0)
+        })
+
         it("says any other failure of its output, and exits with 95", async () => {
             const {code, stderr} = await server.run(["exec", ...node(`process.stdout.write("x")`)], failingOutput("ENOSPC"))
             assert.equal(code, 95)
