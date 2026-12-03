@@ -52,8 +52,7 @@ RUN curl -sSfo /tmp/chrome.deb "https://dl.google.com/linux/direct/google-chrome
 const USER_SETUP = `
 RUN userdel -r ubuntu && \\
     useradd -m -u 1000 -s /bin/bash wayuse && \\
-    install -d -m 700 -o wayuse -g wayuse /run/wayuse && \\
-    install -d -o wayuse -g wayuse /home/wayuse/.config
+    install -d -m 700 -o wayuse -g wayuse /run/wayuse
 `.trim()
 
 // The build fails on a name tzdata does not have, rather than leaving a dangling link.
