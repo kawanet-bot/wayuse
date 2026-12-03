@@ -21,6 +21,8 @@ export interface ExecInputOptions {
     high: number
     /** The bytes unsent, at or below which it goes on. */
     low: number
+    /** Reads a terminal as well, for --tty. */
+    terminal?: boolean
     /** Ends exec for an input that cannot be read. */
     fail(error: Error): void
 }
@@ -35,9 +37,9 @@ export interface ExecInput {
 /**
  * Sends the input on the WebSocket, and then its end.
  */
-export const sendInput = (ws: InputSocket, input: Input | undefined, {high, low, fail}: ExecInputOptions): ExecInput => {
-    // A terminal is left alone. Read without --tty, it would stop a job in the background, and take what is typed.
-    if (!input || input.isTTY || input.readableEnded) {
+export const sendInput = (ws: InputSocket, input: Input | undefined, {high, low, terminal, fail}: ExecInputOptions): ExecInput => {
+    // A terminal is left alone without --tty. Read, it would stop a job in the background, and take what is typed.
+    if (!input || (input.isTTY && !terminal) || input.readableEnded) {
         ws.send(EOF)
         return {hold: () => 0, stop: () => 0}
     }

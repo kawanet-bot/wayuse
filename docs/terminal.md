@@ -8,9 +8,13 @@ It runs one only when [@wayuse/build](../packages/build/README.md#configuration)
 ```sh
 npx wayuse exec ps aux                      # run a command in the container
 echo uptime | npx wayuse exec sh            # with its stdin from a pipe or a file
+npx wayuse exec -t top                      # in a terminal, as docker exec -it does
 ```
 
 `exec` passes its stdin to the command, unless the stdin is a terminal.
+With `-t` or `--tty`, it runs the command in a terminal, and passes the keys typed. Its stdin has to be a terminal.
+The terminal in the container takes the size of this one, and follows it when this one is resized.
+Ctrl-C ends the command there, and not `wayuse` here.
 It exits with the exit code of the command it runs.
 When its output closes first, as in `| head -1`, it exits with `141` and hangs up on the command. That is the code of a command killed by `SIGPIPE`.
 
