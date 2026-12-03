@@ -1,5 +1,5 @@
 import {EN} from "html-ele"
-import {cp, mkdir, readFile, readdir, rm, writeFile} from "node:fs/promises"
+import {copyFile, cp, mkdir, readFile, readdir, rm, writeFile} from "node:fs/promises"
 import {dirname, join, relative} from "node:path"
 import {fileURLToPath} from "node:url"
 import {minify} from "terser"
@@ -65,8 +65,16 @@ export const generatedFilesOf = (config: Resolved, options: BuildOptions = {}): 
     return files
 }
 
-// The packages of others that the console's pages load, each as one file under vendor/.
-const VENDORS: [string, string][] = [["@novnc/novnc", "novnc.js"], ["html-ele", "html-ele.js"]]
+// The packages of others that the console's pages load, each as one file under vendor/. xterm.js is named by its own build for the browser.
+const VENDORS: [string, string][] = [
+    ["@novnc/novnc", "novnc.js"],
+    ["html-ele", "html-ele.js"],
+    ["@xterm/xterm/lib/xterm.mjs", "xterm.js"],
+    ["@xterm/addon-fit/lib/addon-fit.mjs", "xterm-addon-fit.js"],
+]
+
+// The files of others that the pages load as they are.
+const VENDOR_FILES: [string, string][] = [["@xterm/xterm/css/xterm.css", "xterm.css"]]
 
 // A script of the console's own is made small one file at a time, so its imports stay as they are.
 const minifyScript = async (code: string): Promise<string> => (await minify(code, {...TERSER, module: true})).code ?? code
@@ -106,6 +114,12 @@ const writeConsole = async (outdir: string, options: BuildOptions): Promise<stri
     for (const [name, file] of VENDORS) {
         const vendor = `${CONSOLE}/vendor/${file}`
         await bundleVendor(name, join(outdir, vendor), small)
+        paths.push(vendor)
+    }
+
+    for (const [name, file] of VENDOR_FILES) {
+        const vendor = `${CONSOLE}/vendor/${file}`
+        await copyFile(fileURLToPath(import.meta.resolve(name)), join(outdir, vendor))
         paths.push(vendor)
     }
 

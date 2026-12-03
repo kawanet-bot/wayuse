@@ -328,6 +328,8 @@ describe(TITLE, () => {
             assert.match(await readFile(join(console, "js/login.js"), "utf8"), /from\s*"\.\/console-client\.js"/)
             assert.match(await readFile(join(console, "js/vnc.js"), "utf8"), /from\s*"\.\.\/vendor\/novnc\.js"/)
             assert.match(await readFile(join(console, "js/monitor.js"), "utf8"), /from\s*"\.\.\/vendor\/html-ele\.js"/)
+            assert.match(await readFile(join(console, "js/terminal.js"), "utf8"), /from\s*"\.\.\/vendor\/xterm\.js"/)
+            assert.match(await readFile(join(console, "js/terminal.js"), "utf8"), /from\s*"\.\.\/vendor\/xterm-addon-fit\.js"/)
 
             // The values of console.vars, written into the pages as text.
             const api = await readFile(join(console, "api/index.html"), "utf8")
@@ -344,10 +346,15 @@ describe(TITLE, () => {
             assert.match(entry, /src="js\/login\.js"><\/script>\n +<script type="module" src="\.\.\/custom\/script\.js">/)
             const monitor = await readFile(join(console, "monitor/index.html"), "utf8")
             assert.match(monitor, /<body id="wayuse-monitor">/)
+            assert.match(monitor, /<a id="terminal" href="\.\.\/terminal\/" hidden>/)
             assert.match(monitor, /href="\.\.\/css\/console\.css">\n +<link rel="stylesheet" href="\.\.\/\.\.\/custom\/styles\.css">/)
             assert.match(monitor, /src="\.\.\/js\/monitor\.js"><\/script>\n +<script type="module" src="\.\.\/\.\.\/custom\/script\.js">/)
             assert.match(await readFile(join(console, "api/index.html"), "utf8"), /<body id="wayuse-api">/)
             assert.match(await readFile(join(console, "vnc/index.html"), "utf8"), /<body id="wayuse-vnc">/)
+            const terminal = await readFile(join(console, "terminal/index.html"), "utf8")
+            assert.match(terminal, /<body id="wayuse-terminal">/)
+            assert.match(terminal, /href="\.\.\/vendor\/xterm\.css">\n +<link rel="stylesheet" href="\.\.\/css\/terminal\.css">/)
+            assert.match(terminal, /src="\.\.\/js\/terminal\.js"><\/script>\n +<script type="module" src="\.\.\/\.\.\/custom\/script\.js">/)
 
             // noVNC as one module for the vnc page, with the notices its license asks to keep.
             const novnc = await readFile(join(console, "vendor/novnc.js"), "utf8")
@@ -357,6 +364,14 @@ describe(TITLE, () => {
             // html-ele under the name the console's scripts import it by.
             const htmlEle = await readFile(join(console, "vendor/html-ele.js"), "utf8")
             assert.match(htmlEle, /export\s*\{[^}]*\bELE\b[^}]*\}/)
+
+            // xterm.js and its addon from their own builds for the browser, with the notices of their license, and its style sheet.
+            const xterm = await readFile(join(console, "vendor/xterm.js"), "utf8")
+            assert.match(xterm, /@license MIT/)
+            assert.match(xterm, /export\s*\{[^}]*\bas Terminal\b[^}]*\}/)
+            assert.doesNotMatch(xterm, /sourceMappingURL/)
+            assert.match(await readFile(join(console, "vendor/xterm-addon-fit.js"), "utf8"), /export\s*\{[^}]*\bas FitAddon\b[^}]*\}/)
+            assert.match(await readFile(join(console, "vendor/xterm.css"), "utf8"), /\.xterm-helper-textarea/)
         } finally {
             await rm(outdir, {recursive: true, force: true})
         }

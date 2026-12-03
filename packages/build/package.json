@@ -12,6 +12,8 @@
   "dependencies": {
     "@novnc/novnc": "^1.7.0",
     "@rollup/plugin-terser": "^1.0.2",
+    "@xterm/addon-fit": "^0.11.0",
+    "@xterm/xterm": "^6.0.0",
     "html-ele": "^0.2.2",
     "rollup": "^4.68.3",
     "terser": "^5.51.2"

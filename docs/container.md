@@ -39,6 +39,7 @@ The `package.json` that @wayuse/build 0.1.0 writes with `apps.chrome`:
 
 @wayuse/build bundles [noVNC](https://github.com/novnc/noVNC) into the console, as `console/vendor/novnc.js`, for the console's vnc page.
 noVNC is under the MPL 2.0. It comes from its own package and is in none of wayuse's, and its notices stay in the bundle.
+[xterm.js](https://github.com/xtermjs/xterm.js) goes there the same way, as `console/vendor/xterm.js`, for the console's terminal page. It is under the MIT license.
 
 ## DOCKER RUN
 
