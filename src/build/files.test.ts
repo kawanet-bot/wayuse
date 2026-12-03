@@ -166,7 +166,7 @@ describe(TITLE, () => {
         assert.match(files["docker-run.sh"]!, /^exec docker run --rm --name myproject-wayuse-1 \\$/m)
         assert.match(files["docker-build.sh"]!, /^export WAYUSE_IMAGE=\$\{WAYUSE_IMAGE:-"myproject-wayuse"\}$/m)
         assert.match(files["docker-run.sh"]!, /^export WAYUSE_IMAGE=\$\{WAYUSE_IMAGE:-"myproject-wayuse"\}$/m)
-        assert.match(files["docker-run.sh"]!, /^ {4}-v myproject_wayuse_config:\/home\/wayuse\/\.config \\$/m)
+        assert.match(files["docker-run.sh"]!, /^ {4}-v myproject_wayuse_home:\/home\/wayuse \\$/m)
     })
 
     it("gives docker run the variables compose.yml gives, and the arguments ahead of the image", () => {
