@@ -102,7 +102,7 @@ export const runWithPty = (ws: WebSocket, [file, ...args]: string[], {cols, rows
         terminal = undefined
     }
 
-    // A chunk waits for the one before it to be written out and, until the command is gone, for the client to let it go on.
+    // Until the command is gone, a chunk waits for the one before it to be written out, and for the client to let it go on.
     let pausing = false
     let held = false
     let gone = false
@@ -111,20 +111,20 @@ export const runWithPty = (ws: WebSocket, [file, ...args]: string[], {cols, rows
         pty.resume()
     }
     pty.onData((chunk: string | Buffer) => {
-        pty.pause()
+        if (!gone) pty.pause()
         ws.send(frameOf(STDOUT, chunk as Buffer), error => {
-            if (error) return
-            if (pausing && !gone) held = true
+            if (error || gone) return
+            if (pausing) held = true
             else resume()
         })
     })
 
-    // node-pty tells the end only after reading the terminal to its end, and closes it soon after the command is gone. So the command is looked at.
+    // node-pty tells the end only after reading the terminal to its end, and closes it soon after the command is gone. So the command is looked at, and the rest read at once.
     const watch = setInterval(() => {
         if (!isGone(pty.pid)) return
         clearInterval(watch)
         gone = true
-        if (held) resume()
+        resume()
         release()
     }, WATCH_MS)
 
