@@ -118,6 +118,8 @@ new WebSocket("ws://<host>/wayvnc/HEADLESS-1", ["v1.wayuse", "ticket.<UUID>"])
 The server answers with `v1.wayuse`. A ticket is for one connection, to whichever screen the path names, and expires in 30 seconds unused.
 The server relays the WebSocket to the wayvnc of the screen, which listens inside the container alone.
 
+An image lays out 1 to 8 screens. Given another number in `WAYUSE_SCREEN_OUTPUTS`, the server is out of service. It answers every request with `503` and the reason.
+
 ## EXEC
 
 An image built with `terminal.shell` runs commands at `ws://<host>/exec`. In any other image, the path answers 404.
@@ -160,6 +162,7 @@ Usage: wayuse-server [options]
 Environment:
   WAYUSE_JWT_PUBLIC_KEY  the key tokens are verified with: without it every request gets 503, unless the image checks no token
   WAYUSE_JWT_AUDIENCE    the aud a token must carry (default: wayuse)
+  WAYUSE_SCREEN_OUTPUTS  the number of screens: other than 1 to 8, every request gets 503
 ```
 
 The access log goes to the standard error, one line per response and without a time.

@@ -1,7 +1,7 @@
 import type * as declared from "@wayuse/build"
 import type {WayuseBuild} from "@wayuse/build"
 import type {WayuseClient} from "wayuse"
-import {MAX_OUTPUTS} from "../screen/outputs.ts"
+import {outputsProblemOf} from "../screen/outputs.ts"
 import {terminalProblemOf} from "../terminal/terminal-problem.ts"
 import {RUNTIME_ENV} from "./dockerfile.ts"
 import {CHROME_START_ENV} from "./start-scripts.ts"
@@ -85,12 +85,17 @@ const screenOf = (value: unknown): Resolved["screen"] => {
     const of = (key: keyof typeof DEFAULT_SCREEN, min: number, max: number): number =>
         integerOf(screen[key], `config.screen.${key}`, min, max, DEFAULT_SCREEN[key])
 
+    // The server holds WAYUSE_SCREEN_OUTPUTS to the same rule.
+    const outputs = screen.outputs ?? DEFAULT_SCREEN.outputs
+    const problem = outputsProblemOf("config.screen.outputs", outputs)
+    if (problem) throw new ConfigError(problem)
+
     const minWidth = of("minWidth", 1, Infinity)
     const minHeight = of("minHeight", 1, Infinity)
     const maxWidth = of("maxWidth", minWidth, Infinity)
     const maxHeight = of("maxHeight", minHeight, Infinity)
     return {
-        outputs: of("outputs", 1, MAX_OUTPUTS),
+        outputs: outputs as number,
         width: of("width", minWidth, maxWidth),
         height: of("height", minHeight, maxHeight),
         minWidth, minHeight, maxWidth, maxHeight,
