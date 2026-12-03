@@ -125,41 +125,7 @@ An image lays out 1 to 8 screens. Given another number in `WAYUSE_SCREEN_OUTPUTS
 An image built with `terminal.shell` runs commands at `ws://<host>/exec`. In any other image, the path answers 404.
 The WebSocket takes a ticket of `POST /auth/ticket`, as the one of a screen does.
 The command runs as the server's user, in the server's directory and environment.
-
-The first message names the command, as text. Its arguments are given as they are, and no shell reads them:
-
-```json
-{"command": ["ls", "-l", "/tmp"]}
-```
-
-The server then sends what the command writes, in binary messages. The first byte of each is the channel: `1` for stdout and `2` for stderr.
-The last message tells how it ended, as text. The server closes the WebSocket after it.
-
-```json
-{"code": 0}
-{"code": 143, "signal": "SIGTERM"}
-{"code": 127, "message": "nosuch: command not found"}
-```
-
-A signal ends a command with 128 and its number, as a shell says it. When the client leaves, the command is sent `SIGHUP`, and its pipes are closed.
-
-The client sends the stdin of the command in binary messages, on channel `0`. A text message ends it:
-
-```json
-{"eof": true}
-```
-
-A client with no stdin to send sends it at once. Until then, a command that reads its stdin waits for more.
-
-A client that cannot write the output out as fast as it comes asks for a pause, as text. The server then holds the output back. The command waits at a write when its pipe is full. Another message lets it go on:
-
-```json
-{"pause": true}
-{"pause": false}
-```
-
-The server asks the client the same, while the command is slow to read its stdin.
-Each side ignores any other message after the first.
+[docs/terminal.md](https://github.com/kawanet/wayuse/blob/main/docs/terminal.md#protocol) shows the messages on the WebSocket.
 
 ## LICENSES
 

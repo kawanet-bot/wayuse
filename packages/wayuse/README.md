@@ -22,7 +22,7 @@ echo uptime | npx wayuse exec sh            # with its stdin from a pipe or a fi
 ```
 
 `exec` runs a command only in an image built with `terminal.shell`: see [@wayuse/build](../build/README.md#configuration).
-It passes its stdin to the command, unless the stdin is a terminal.
+[docs/terminal.md](https://github.com/kawanet/wayuse/blob/main/docs/terminal.md#wayuse-exec) shows what it does with its stdin, and how it exits.
 
 A server on the host, such as `wrangler dev`, is opened as `http://host.docker.internal:<port>/`.
 The container and the server each need a setting for that: see [@wayuse/build](../build/README.md#a-server-on-the-host).
@@ -111,7 +111,6 @@ These commands have more than one format. Any other prints JSON, or a capture as
 `wayuse` exits with `0` when the command succeeds.
 It exits with `95` when it fails itself, such as for a wrong argument, a refused token or a server out of reach.
 `exec` exits with the exit code of the command it runs.
-When its output closes first, as in `| head -1`, it exits with `141` and hangs up on the command. That is the code of a command killed by `SIGPIPE`.
 A command of another package, such as `build`, exits with the code that package gives.
 
 ## TOKENS
