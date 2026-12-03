@@ -35,4 +35,7 @@ export default defineConfig({
         "fonts-morisawa-bizud-gothic",
         "fonts-morisawa-bizud-mincho",
     ],
+    terminal: {
+        shell: "/usr/bin/bash",
+    },
 })

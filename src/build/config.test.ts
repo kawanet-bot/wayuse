@@ -1,7 +1,9 @@
 import type {WayuseBuild} from "@wayuse/build"
 import assert from "node:assert/strict"
 import {describe, it} from "node:test"
-import {ConfigError, DEFAULT_POLICIES, consoleTerserOf, consoleVarsOf, outputDirOf, resolveConfig} from "./config.ts"
+import {ConfigError} from "./config-check.ts"
+import {DEFAULT_POLICIES} from "./config-chrome.ts"
+import {consoleTerserOf, consoleVarsOf, outputDirOf, resolveConfig} from "./config.ts"
 
 const TITLE = "build/config.test.ts"
 
@@ -111,7 +113,6 @@ describe(TITLE, () => {
         assert.deepEqual(resolveConfig({packages}, "wayuse.config.ts").packages, ["curl", "git"])
     })
 
-    // Each case is a value that would otherwise reach a Dockerfile or a shell script.
     it("takes the build directory from the configuration", () => {
         assert.equal(outputDirOf({output: {dir: "my-wayuse"}}), "my-wayuse")
     })
@@ -144,6 +145,7 @@ describe(TITLE, () => {
         assert.deepEqual(resolveConfig({output: {dir: "my-wayuse"}}, "wayuse.config.ts"), resolveConfig({}, "wayuse.config.ts"))
     })
 
+    // Each case is a value that would otherwise reach a Dockerfile or a shell script.
     const refused: [string, unknown][] = [
         ["a misspelled key", {timezome: "Asia/Tokyo"}],
         ["a version range", {node: {version: "^24"}}],
