@@ -26,7 +26,7 @@ describe(TITLE, () => {
         const slots = await client.getSlots()
         assert.deepEqual(slots.map(slot => slot.id), ["HEADLESS-1", "HEADLESS-2"])
         assert.deepEqual(slots.map(slot => slot.sway.windows.length), [0, 1])
-        assert.deepEqual(slots.map(slot => slot.wayvnc.clients), [0, 0])
+        assert.deepEqual(slots.map(slot => slot.wayvnc?.clients), [0, 0])
         assert.deepEqual(slots[0]!.sway.output.rect, {x: 0, y: 0, width: 1280, height: 960})
     })
 
@@ -85,16 +85,31 @@ describe(TITLE, () => {
         await assert.rejects(of.getSlots(), refusal(503, /sway: Unable to connect/))
     })
 
+    it("lists a screen whose wayvnc is started again, with its wayvnc as null", async () => {
+        const restarting = createFakeServer({
+            exec: async (file, args) => {
+                if (file === "wayvncctl" && args[0] === "--socket=/run/test/wayvncctl-1") throw new Error("Connection refused")
+                return fakeExec(file, args)
+            },
+            vncPort: () => 9,
+        })
+        const of = createClient({url: "http://wayuse.test/", token: restarting.jwt, fetch: restarting.fetch})
+        assert.deepEqual((await of.getSlots()).map(slot => slot.wayvnc), [null, {clients: 0}])
+        assert.deepEqual((await of.getSlot("HEADLESS-2")).wayvnc, {clients: 0})
+        // Input goes through the wayvnc itself, so the client may try again.
+        await assert.rejects(of.clickSlot("HEADLESS-1", {x: 0, y: 0}), refusal(503, /^wayvnc \d+: /))
+    })
+
     it("answers an error it did not expect with a 500, and logs the stack", async () => {
         const broken = createFakeServer({
             exec: async (file, args) => {
-                if (file === "wayvncctl") throw new Error("boom")
+                if (file === "wayvncctl") return Buffer.from("boom")
                 return fakeExec(file, args)
             },
         })
         const of = createClient({url: "http://wayuse.test/", token: broken.jwt, fetch: broken.fetch})
         await assert.rejects(of.getSlots(), refusal(500, /boom/))
-        assert.match(broken.lines.join(""), /^Error: boom\n {4}at /m)
+        assert.match(broken.lines.join(""), /^SyntaxError: .*boom.*\n {4}at /m)
     })
 
     it("clearSlot() asks sway to close each window of the slot, and returns the slot once it is empty", async () => {

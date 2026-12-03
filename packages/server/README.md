@@ -15,7 +15,7 @@ The image [@wayuse/build](../build/README.md) builds installs and starts it. It 
 | `POST /auth/ticket` | Issues a ticket that stands in for the token on one WebSocket: `{"protocols": ["v1.wayuse", "ticket.<UUID>"], "expires_in": 30}`. |
 | `GET /wayuse/config` | The resolved configuration the image was built from, as JSON. |
 | `GET /wayuse/status` | The load and the memory of the host. |
-| `GET /slot/` | Every screen, as `{"data": [...]}`: its sway output, the windows on it, and the number of VNC clients. |
+| `GET /slot/` | Every screen, as `{"data": [...]}`: its sway output, the windows on it, and the number of VNC clients. `wayvnc` is `null` while the screen's wayvnc is started again. |
 | `GET /slot/HEADLESS-1` | One screen. |
 | `GET /slot/HEADLESS-1/capture.png` | A PNG of the whole screen. |
 | `DELETE /slot/HEADLESS-1` | Closes every window on the screen. |
