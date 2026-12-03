@@ -46,17 +46,13 @@ ${headerOf(config)}
 set -eu
 
 ${outputsOf(config)}
-# When one wayvnc ends the others go with it, so the supervisor brings all of them back together.
-trap 'kill $(jobs -p) 2>/dev/null' EXIT
-trap 'exit 143' TERM INT
-
-until [ -S "$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY" ]; do sleep 0.2; done
-
+screens=()
 for n in $(seq "$WAYUSE_SCREEN_OUTPUTS"); do
-    wayvnc --socket="$XDG_RUNTIME_DIR/wayvncctl-$n" --output="HEADLESS-$n" 127.0.0.1 "$((5900 + n))" &
+    screens+=("/opt/wayuse/bin/wayvnc-one.sh $n")
 done
 
-wait -n
+# A wayvnc that ends is started again alone, and the other screens stay connected. The outer supervise.sh has cleared $XDG_RUNTIME_DIR.
+SUPERVISE_NESTED=1 exec /opt/wayuse/bin/supervise.sh "\${screens[@]}"
 `.trimStart()
 
 // Set by chrome-start.sh itself, ahead of apps.chrome.env.

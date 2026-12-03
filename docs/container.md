@@ -54,6 +54,7 @@ noVNC is under the MPL 2.0. It comes from its own package and is in none of wayu
 
 The container runs as the user `wayuse` (uid 1000).
 It keeps a session D-Bus, sway, wayvnc, Chrome and @wayuse/server running: one that exits is started again.
+Each screen has a wayvnc of its own. One that exits is started again alone, and the VNC of the other screens stays connected.
 tini is PID 1 in the image, so `--init` is not needed.
 
 | Port | Listener |

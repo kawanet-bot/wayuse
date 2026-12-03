@@ -348,4 +348,20 @@ describe(TITLE, () => {
             await rm(outdir, {recursive: true, force: true})
         }
     })
+
+    // A wayvnc that ends is started again alone, by a supervise.sh of its own.
+    it("starts each wayvnc by scripts the image has", async () => {
+        const outdir = await mkdtemp(join(tmpdir(), "wayuse-"))
+        try {
+            await writeBuildDir(config, outdir)
+            const start = await readFile(join(outdir, "rootfs/opt/wayuse/bin/wayvnc-start.sh"), "utf8")
+            const scripts = [...new Set(start.match(/\/opt\/wayuse\/bin\/[\w-]+\.sh/g))].sort()
+            assert.deepEqual(scripts, ["/opt/wayuse/bin/supervise.sh", "/opt/wayuse/bin/wayvnc-one.sh"])
+            for (const script of scripts) {
+                assert.equal((await stat(join(outdir, "rootfs", script))).mode & 0o111, 0o111, script)
+            }
+        } finally {
+            await rm(outdir, {recursive: true, force: true})
+        }
+    })
 })
