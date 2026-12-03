@@ -4,17 +4,22 @@ import type {WayuseClient} from "wayuse"
 import type {AuthTickets} from "../auth/auth-ticket.ts"
 import {createTicketWss, refusalOf, refuse} from "../auth/auth-upgrade.ts"
 import {runWithPipes} from "./exec-pipes.ts"
-import type {ExecRunOptions} from "./exec-run.ts"
+import {type ExecRunOptions, failureOf, sizeOf} from "./exec-run.ts"
+
+type ExecRequest = WayuseClient.ExecRequest
 
 export interface ExecHandlerOptions extends ExecRunOptions {
     tickets: AuthTickets
 }
 
-// A NUL would make spawn() throw, and an empty name names no file.
-const commandOf = (text: string): string[] | undefined => {
+// A NUL would make spawn() throw, and an empty name names no file. A size no terminal can have is refused as well.
+const requestOf = (text: string): ExecRequest | undefined => {
     try {
-        const {command} = JSON.parse(text) as Partial<WayuseClient.ExecRequest>
-        if (Array.isArray(command) && command[0] && command.every(arg => typeof arg === "string" && !arg.includes("\0"))) return command
+        const {command, tty} = JSON.parse(text) as Partial<ExecRequest>
+        if (!Array.isArray(command) || !command[0] || !command.every(arg => typeof arg === "string" && !arg.includes("\0"))) return
+        if (tty == null) return {command}
+        const size = sizeOf(tty)
+        if (size) return {command, tty: size}
     } catch {
         // not JSON, or not an object
     }
@@ -23,8 +28,14 @@ const commandOf = (text: string): string[] | undefined => {
 /**
  * The handler of the HTTP server's "upgrade" at /exec: runs the command the first message names, and sends its output.
  */
-export const createExecHandler = ({tickets, ...options}: ExecHandlerOptions) => {
+export const createExecHandler = async ({tickets, ...options}: ExecHandlerOptions) => {
     const wss = createTicketWss()
+
+    // Imported before any request, so a run is there for the messages that follow the first. A server that cannot load it runs commands with pipes alone.
+    const pty = await import("./exec-pty.ts").catch((error: Error) => {
+        options.log(`exec ${error}`)
+        return error
+    })
 
     return (req: IncomingMessage, socket: Duplex, head: Buffer): void => {
         const refusal = refusalOf(req, tickets)
@@ -35,9 +46,13 @@ export const createExecHandler = ({tickets, ...options}: ExecHandlerOptions) => 
             ws.on("error", error => options.log(`exec ${error}`))
 
             ws.once("message", (data, isBinary) => {
-                const command = isBinary ? undefined : commandOf(String(data))
-                if (!command) return ws.close(1008, "Invalid request")
-                runWithPipes(ws, command, options)
+                const request = isBinary ? undefined : requestOf(String(data))
+                if (!request) return ws.close(1008, "Invalid request")
+                const {command, tty} = request
+                if (!tty) return runWithPipes(ws, command, options)
+                if (!(pty instanceof Error)) return pty.runWithPty(ws, command, tty, options)
+                ws.send(JSON.stringify(failureOf(command[0]!, pty)))
+                ws.close(1000)
             })
         })
     }

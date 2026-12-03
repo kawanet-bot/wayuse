@@ -33,7 +33,7 @@ const receive = (ws: WebSocket) => new Promise<Received>(resolve => {
     ws.addEventListener("close", ({code, reason}) => resolve({channels, exit, close: {code, reason}}))
 })
 
-const listen = async (handler: ReturnType<typeof createUpgradeHandler>) => {
+const listen = async (handler: Awaited<ReturnType<typeof createUpgradeHandler>>) => {
     const server = http.createServer().on("upgrade", handler)
     await new Promise<void>(resolve => server.listen(0, "127.0.0.1", resolve))
     const {port} = server.address() as net.AddressInfo
@@ -55,7 +55,7 @@ describe(TITLE, () => {
     }
 
     before(async () => {
-        ({server, origin} = await listen(createUpgradeHandler({config, tickets, vncPort: () => 9, log: line => lines.push(line)})))
+        ({server, origin} = await listen(await createUpgradeHandler({config, tickets, vncPort: () => 9, log: line => lines.push(line)})))
     })
 
     after(async () => {
@@ -79,7 +79,7 @@ describe(TITLE, () => {
     it("gives the command the shell of the image as its SHELL", async () => {
         // No host has this shell, so the SHELL the tests run with cannot pass for it.
         const shell = "/wayuse/test/sh"
-        const other = await listen(createUpgradeHandler({config: resolveConfig({terminal: {shell}}, "wayuse.config.ts"), tickets, vncPort: () => 9, log: () => 0}))
+        const other = await listen(await createUpgradeHandler({config: resolveConfig({terminal: {shell}}, "wayuse.config.ts"), tickets, vncPort: () => 9, log: () => 0}))
         try {
             const ws = await connect(`ws://${other.origin}/exec`, ["v1.wayuse", `ticket.${tickets.issue()}`])
             const received = receive(ws)
@@ -272,7 +272,7 @@ describe(TITLE, () => {
     })
 
     it("has no /exec in an image that names no shell", async () => {
-        const other = await listen(createUpgradeHandler({config: resolveConfig({}, "wayuse.config.ts"), tickets, vncPort: () => 9, log: () => 0}))
+        const other = await listen(await createUpgradeHandler({config: resolveConfig({}, "wayuse.config.ts"), tickets, vncPort: () => 9, log: () => 0}))
         try {
             assert.equal(await statusOf(`http://${other.origin}/exec`, `v1.wayuse, ticket.${tickets.issue()}`), 404)
         } finally {

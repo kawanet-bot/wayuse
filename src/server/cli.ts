@@ -117,7 +117,7 @@ export const CLI: typeof declared.CLI = async ({args}) => {
 
     const server = listen(app.fetch)
 
-    server.on("upgrade", createUpgradeHandler({config, tickets, vncPort: defaultVncPort, log: message => process.stderr.write(`${message}\n`)}))
+    server.on("upgrade", await createUpgradeHandler({config, tickets, vncPort: defaultVncPort, log: message => process.stderr.write(`${message}\n`)}))
 
     return closed(server)
 }

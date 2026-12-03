@@ -105,6 +105,19 @@ export declare namespace WayuseClient {
     interface ExecRequest {
         /** The program and its arguments, run as they are, without a shell. */
         command: string[]
+        /** Runs the command in a terminal of this size, rather than with pipes. */
+        tty?: ExecTty
+    }
+
+    /** The size of a terminal, in characters. Each is from 1 to 65535. */
+    interface ExecTty {
+        cols: number
+        rows: number
+    }
+
+    /** A later message of the WebSocket at /exec, as text, from the client: the terminal is now this size. */
+    interface ExecResize {
+        tty: ExecTty
     }
 
     /** A later message of the WebSocket at /exec, as text, either way: to hold back what the other side sends, or to let it go on. */

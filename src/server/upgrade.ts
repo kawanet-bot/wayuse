@@ -18,10 +18,10 @@ export interface UpgradeOptions {
 /**
  * The handler of the HTTP server's "upgrade": a WebSocket never reaches the application, and is answered here by its path.
  */
-export const createUpgradeHandler = ({config, tickets, vncPort, log}: UpgradeOptions) => {
+export const createUpgradeHandler = async ({config, tickets, vncPort, log}: UpgradeOptions) => {
     const vnc = createWayvncProxy({tickets, vncPort, log})
     // An image that names no shell has no /exec. The relay of wayvnc answers 404 there, as for any path not its own.
-    const exec = config.terminal && createExecHandler({shell: config.terminal.shell, tickets, log})
+    const exec = config.terminal && await createExecHandler({shell: config.terminal.shell, tickets, log})
 
     return (req: IncomingMessage, socket: Duplex, head: Buffer): void =>
         (exec && req.url === `/${EXEC_PATH}` ? exec : vnc)(req, socket, head)
