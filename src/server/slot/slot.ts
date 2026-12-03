@@ -18,9 +18,15 @@ export const slotNumberOf = (id: string): number => {
     return Number(n)
 }
 
-const wayvncClients = async ({exec, runtimeDir}: SlotDeps, n: number): Promise<number> => {
-    const stdout = await exec("wayvncctl", [`--socket=${runtimeDir}/wayvncctl-${n}`, "--json", "client-list"])
-    return (JSON.parse(stdout.toString()) as unknown[]).length
+const wayvncOf = async ({exec, runtimeDir}: SlotDeps, n: number): Promise<Slot["wayvnc"]> => {
+    let stdout: Buffer
+    try {
+        stdout = await exec("wayvncctl", [`--socket=${runtimeDir}/wayvncctl-${n}`, "--json", "client-list"])
+    } catch {
+        // A wayvnc that the supervisor starts again answers nothing for a while, and the screen is there all the same.
+        return null
+    }
+    return {clients: (JSON.parse(stdout.toString()) as unknown[]).length}
 }
 
 export const getSlots = async (deps: SlotDeps): Promise<Slot[]> => {
@@ -29,7 +35,7 @@ export const getSlots = async (deps: SlotDeps): Promise<Slot[]> => {
     return Promise.all(outputs.map(async (output): Promise<Slot> => ({
         id: output.name,
         sway: {output, windows: windows.get(output.name) ?? []},
-        wayvnc: {clients: await wayvncClients(deps, slotNumberOf(output.name))},
+        wayvnc: await wayvncOf(deps, slotNumberOf(output.name)),
     })))
 }
 

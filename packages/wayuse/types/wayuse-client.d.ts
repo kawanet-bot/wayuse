@@ -49,8 +49,8 @@ export declare namespace WayuseClient {
         id: string
         /** As `swaymsg -t get_outputs` and `get_tree` report them. */
         sway: {output: SwayOutput, windows: SwayWindow[]}
-        /** The number of VNC clients now connected to the screen. */
-        wayvnc: {clients: number}
+        /** The number of VNC clients now connected to the screen. null while its wayvnc does not answer, as when it is started again. */
+        wayvnc: {clients: number} | null
     }
 
     interface SlotList {
