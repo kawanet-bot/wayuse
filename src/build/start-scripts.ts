@@ -51,8 +51,8 @@ for n in $(seq "$WAYUSE_SCREEN_OUTPUTS"); do
     screens+=("/opt/wayuse/bin/wayvnc-one.sh $n")
 done
 
-# A wayvnc that ends is started again alone, and the other screens stay connected. The outer supervise.sh has cleared $XDG_RUNTIME_DIR.
-SUPERVISE_NESTED=1 exec /opt/wayuse/bin/supervise.sh "\${screens[@]}"
+# A wayvnc that ends is started again alone, and the other screens stay connected.
+exec /opt/wayuse/bin/supervise.sh "\${screens[@]}"
 `.trimStart()
 
 // Set by chrome-start.sh itself, ahead of apps.chrome.env.

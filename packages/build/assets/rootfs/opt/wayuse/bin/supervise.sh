@@ -16,9 +16,6 @@ stop() {
 }
 trap stop TERM INT
 
-# A socket left from before `docker restart` would pass for a running sway.
-[ -n "${SUPERVISE_NESTED:-}" ] || rm -rf "${XDG_RUNTIME_DIR:?}"/*
-
 while true; do
     started=$SECONDS
 

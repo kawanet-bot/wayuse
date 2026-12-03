@@ -349,6 +349,20 @@ describe(TITLE, () => {
         }
     })
 
+    it("starts the container by scripts the image has", async () => {
+        const outdir = await mkdtemp(join(tmpdir(), "wayuse-"))
+        try {
+            await writeBuildDir(config, outdir)
+            const dockerfile = await readFile(join(outdir, "Dockerfile"), "utf8")
+            const scripts = JSON.parse(dockerfile.match(/^CMD (.+)$/m)![1]!) as string[]
+            for (const script of scripts) {
+                assert.equal((await stat(join(outdir, "rootfs", script))).mode & 0o111, 0o111, script)
+            }
+        } finally {
+            await rm(outdir, {recursive: true, force: true})
+        }
+    })
+
     // A wayvnc that ends is started again alone, by a supervise.sh of its own.
     it("starts each wayvnc by scripts the image has", async () => {
         const outdir = await mkdtemp(join(tmpdir(), "wayuse-"))
