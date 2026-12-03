@@ -72,9 +72,9 @@ describe(TITLE, () => {
             assert.equal(stderr, "wayuse-no-such-command: command not found\n")
         })
 
-        it("ends without a command in the reason, the usage and exit code 2", async () => {
+        it("ends without a command in the reason, the usage and exit code 95", async () => {
             const {code, stderr} = await server.run(["exec"])
-            assert.equal(code, 2)
+            assert.equal(code, 95)
             assert.match(stderr, /^exec takes a command\nUsage: wayuse <command> /)
         })
     })
@@ -83,7 +83,7 @@ describe(TITLE, () => {
         const server = await listen(resolveConfig({}, "wayuse.config.ts"))
         try {
             const {code, stderr} = await server.run(["exec", "hostname"])
-            assert.equal(code, 1)
+            assert.equal(code, 95)
             assert.equal(stderr, "the image runs no command: its configuration has no terminal.shell\n")
         } finally {
             await server.close()

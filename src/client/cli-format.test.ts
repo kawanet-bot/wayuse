@@ -90,7 +90,7 @@ describe(TITLE, () => {
         }
         for (const args of [["slot", "clear", "--format", "text"], ["chrome", "eval", "1", "--tab", "T", "--format", "env"], ["slot", "capture", "--format", "json"], ["clipboard", "set", "x", "--format", "json"], ["jwt", "keygen", "--format", "url"]]) {
             const {code, stdout, stderr} = await run(args, {}, fetch)
-            assert.equal(code, 2, args.join(" "))
+            assert.equal(code, 95, args.join(" "))
             assert.equal(stdout, "", args.join(" "))
             assert.match(stderr, / takes (no )?--format.*\nUsage: wayuse <command>/, args.join(" "))
         }

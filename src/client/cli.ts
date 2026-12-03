@@ -14,8 +14,6 @@ import {VERSION} from "./version.ts"
 // The commands this package has. Any other belongs to a package of its own, which a project installs by itself.
 const COMMANDS = ["auth", "config", "status", "slot", "clipboard", "chrome", "jwt", "exec"]
 
-const EXIT_USAGE = 2
-
 // The options of every command. Those of exec end where its command starts.
 const OPTIONS = {
     sub: {type: "string"},
@@ -85,7 +83,7 @@ export const runCLI = async (args: string[], io: CLIIO): Promise<number> => {
         if (!(error instanceof UsageError) && !(error instanceof TypeError && "code" in error)) throw error
         if (error.message) io.stderr.write(`${error.message}\n`)
         io.stderr.write(CLIENT_USAGE)
-        return EXIT_USAGE
+        return EXIT_FAILURE
     }
 }
 
