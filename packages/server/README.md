@@ -143,6 +143,15 @@ The last message tells how it ended, as text. The server closes the WebSocket af
 
 A signal ends a command with 128 and its number, as a shell says it. When the client leaves, the command is sent `SIGHUP`, and its output is closed.
 
+A client that cannot write the output out as fast as it comes asks for a pause, as text. The server then holds the output back. The command waits at a write when its pipe is full. Another message lets it go on:
+
+```json
+{"pause": true}
+{"pause": false}
+```
+
+The server ignores any other message after the first.
+
 ## LICENSES
 
 This package is under the MIT license, but for what it carries of others:
