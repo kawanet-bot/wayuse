@@ -1,12 +1,16 @@
-import type {ParseArgsOptionsConfig} from "node:util"
+import {type ParseArgsOptionsConfig, parseArgs} from "node:util"
 import type {WayuseClient} from "wayuse"
-import {EXEC_PATH, STDERR, STDOUT} from "../api/exec-protocol.ts"
-import {createOutputFlow} from "../terminal/output-flow.ts"
-import {optionsLength} from "../utils/options-length.ts"
-import {clientOf} from "./cli-api.ts"
-import {type ExecInput, sendInput} from "./cli-exec-input.ts"
-import {type ExecTerminal, openTerminal} from "./cli-exec-tty.ts"
-import {type CLIIO, EXIT_FAILURE, type Output, UsageError} from "./cli-io.ts"
+import {EXEC_PATH, STDERR, STDOUT} from "../../api/exec-protocol.ts"
+import {createOutputFlow} from "../../terminal/output-flow.ts"
+import {optionsLength} from "../../utils/options-length.ts"
+import {type CLIIO, type CommandHandler, ENV_FILE_OPTION, EXIT_FAILURE, type Output, UsageError, clientOf, withEnvFiles} from "../cli-io.ts"
+import {type ExecInput, sendInput} from "./exec-input.ts"
+import {type ExecTerminal, openTerminal} from "./exec-tty.ts"
+
+const OPTIONS = {
+    ...ENV_FILE_OPTION,
+    tty: {type: "boolean", short: "t"},
+} as const
 
 type ExecExit = WayuseClient.ExecExit
 type ExecPause = WayuseClient.ExecPause
@@ -112,10 +116,8 @@ const execOf = (url: string, protocols: string[], command: string[], tty: boolea
     })
 })
 
-/**
- * Runs the command in the container, with its output on this one's, and resolves to its exit code.
- */
-export const runExec = async (command: string[], {tty = false}: {tty?: boolean}, io: CLIIO): Promise<number> => {
+// Runs the command in the container, with its output on this one's, and resolves to its exit code.
+const runExec = async (command: string[], {tty = false}: {tty?: boolean}, io: CLIIO): Promise<number> => {
     if (!command.length) throw new UsageError("exec takes a command")
 
     // The terminal in the container takes its keys from one here. The message is that of docker exec -it.
@@ -137,4 +139,11 @@ export const runExec = async (command: string[], {tty = false}: {tty?: boolean},
     const {terminal} = await client.getConfig()
     io.stderr.write(terminal ? `${url} refused the WebSocket\n` : "the image runs no command: its configuration has no terminal.shell\n")
     return EXIT_FAILURE
+}
+
+/** Parses exec options before the container command starts and runs it in the container. */
+export const execCommand: CommandHandler = async (args, io) => {
+    const end = commandAt(args, OPTIONS)
+    const {values} = parseArgs({args: args.slice(0, end), allowPositionals: true, options: OPTIONS})
+    return await runExec(args.slice(end), values, withEnvFiles(io, values["env-file"]))
 }

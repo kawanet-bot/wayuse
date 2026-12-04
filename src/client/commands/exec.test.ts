@@ -4,15 +4,15 @@ import type net from "node:net"
 import {Readable, Writable} from "node:stream"
 import {after, before, describe, it} from "node:test"
 import type {WayuseClient} from "wayuse"
-import {resolveConfig} from "../build/config.ts"
-import {createAuthTickets} from "../server/auth/auth-ticket.ts"
-import {createUpgradeHandler} from "../server/upgrade.ts"
-import {createFakeServer} from "../test-utils/fake-server.ts"
-import {commandAt} from "./cli-exec.ts"
-import type {Input, Output} from "./cli-io.ts"
-import {runCLI} from "./cli.ts"
+import {resolveConfig} from "../../build/config.ts"
+import {createAuthTickets} from "../../server/auth/auth-ticket.ts"
+import {createUpgradeHandler} from "../../server/upgrade.ts"
+import {createFakeServer} from "../../test-utils/fake-server.ts"
+import type {Input, Output} from "../cli-io.ts"
+import {runCLI} from "../cli.ts"
+import {commandAt} from "./exec.ts"
 
-const TITLE = "client/cli-exec.test.ts"
+const TITLE = "client/commands/exec.test.ts"
 
 // A command every host of the tests has: the Node.js that runs them.
 const node = (script: string): string[] => [process.execPath, "-e", script]

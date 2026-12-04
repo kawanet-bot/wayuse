@@ -63,6 +63,14 @@ describe(TITLE, () => {
         assert.equal(help.stdout, "")
         assert.match(help.stderr, /^unknown command: NOSUCH\nUsage: wayuse <command>/)
         assert.deepEqual(await run(["NOSUCH", "--help"]), help)
+
+        const flag = await run(["help", "--", "-v"])
+        assert.equal(flag.code, 95)
+        assert.match(flag.stderr, /^unknown command: -v\nUsage: wayuse <command>/)
+
+        const envFlag = await run(["help", "--", "--env-file"])
+        assert.equal(envFlag.code, 95)
+        assert.match(envFlag.stderr, /^unknown command: --env-file\nUsage: wayuse <command>/)
     })
 
     it("refuses help with more than one command, and runs none", async () => {

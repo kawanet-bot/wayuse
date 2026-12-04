@@ -1,6 +1,6 @@
 // The text wayuse prints for --help, and for arguments it cannot read. The build writes it into the README.
 
-import {DEFAULT_URL} from "./cli-api.ts"
+import {DEFAULT_URL} from "./defaults.ts"
 
 export const CLIENT_USAGE = `
 Usage: wayuse <command> [options]

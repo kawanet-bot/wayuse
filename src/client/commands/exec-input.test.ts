@@ -2,9 +2,9 @@ import assert from "node:assert/strict"
 import {once} from "node:events"
 import {PassThrough, Readable} from "node:stream"
 import {describe, it} from "node:test"
-import {sendInput} from "./cli-exec-input.ts"
+import {sendInput} from "./exec-input.ts"
 
-const TITLE = "client/cli-exec-input.test.ts"
+const TITLE = "client/commands/exec-input.test.ts"
 
 const EOF = `{"eof":true}`
 
