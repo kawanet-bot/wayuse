@@ -20,15 +20,11 @@ const LOW_WATER = 256 * 1024
 const EXIT_SIGPIPE = 141
 
 /**
- * Where the command of exec starts among the arguments, or their length for any other. It takes its own options, which wayuse does not read.
+ * Where the command starts among the arguments after exec. It takes its own options, which wayuse does not read.
  */
 export const commandAt = (args: string[], options: ParseArgsOptionsConfig): number => {
-    const exec = optionsLength(args, options)
-    if (args[exec] !== "exec") return args.length
-
-    // The options of wayuse may also follow exec, up to the command. A -- there ends them, and is no part of the command.
-    const after = exec + 1
-    const at = after + optionsLength(args.slice(after), options)
+    // A -- ends the options of exec, and is no part of the command.
+    const at = optionsLength(args, options)
     return args[at] === "--" ? at + 1 : at
 }
 
