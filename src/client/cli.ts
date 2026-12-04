@@ -2,6 +2,7 @@ import {inspect, parseArgs} from "node:util"
 import type * as declared from "wayuse"
 import {ApiError} from "../api/api-client.ts"
 import {EnvFileError, loadEnvFiles} from "../utils/env-file.ts"
+import {optionsLength} from "../utils/options-length.ts"
 import {runApi} from "./cli-api.ts"
 import {commandAt, runExec} from "./cli-exec.ts"
 import {formatOf} from "./cli-format.ts"
@@ -14,7 +15,14 @@ import {VERSION} from "./version.ts"
 // The commands this package has. Any other belongs to a package of its own, which a project installs by itself.
 const COMMANDS = ["auth", "config", "status", "slot", "clipboard", "chrome", "jwt", "exec", "help"]
 
-// The options of every command. Those of exec end where its command starts.
+// The options before the command. -h and -v take no command, and --env-file may also follow it.
+const GLOBAL = {
+    "env-file": {type: "string", multiple: true},
+    version: {type: "boolean", short: "v"},
+    help: {type: "boolean", short: "h"},
+} as const
+
+// The options after a command of this package. Those of exec end where its command starts.
 const OPTIONS = {
     sub: {type: "string"},
     claim: {type: "string", multiple: true},
@@ -28,48 +36,65 @@ const OPTIONS = {
     button: {type: "string"},
     tty: {type: "boolean", short: "t"},
     "env-file": {type: "string", multiple: true},
-    version: {type: "boolean", short: "v"},
-    help: {type: "boolean", short: "h"},
 } as const
+
+// The command line apart from its errors, which runCLI() reports. help runs it again.
+const runCommand = async (args: string[], io: CLIIO): Promise<number> => {
+    // Read ahead of a package, which is given only what follows its command.
+    const at = optionsLength(args, GLOBAL)
+    const global = parseArgs({args: args.slice(0, at), options: GLOBAL}).values
+    const [command, ...rest] = args.slice(at)
+
+    // A command that has its own -h or -v takes it after itself.
+    if (global.help || global.version) {
+        if (command != null) throw new UsageError(`${global.help ? "--help" : "--version"} takes no command`)
+        io.stdout.write(global.help ? CLIENT_USAGE : `wayuse ${VERSION}\n`)
+        return 0
+    }
+
+    if (command == null) throw new UsageError("")
+    if (command === "help") return await runHelp(rest, io)
+
+    if (!COMMANDS.includes(command)) {
+        const other = packageOf(command)
+        if (!other) throw new UsageError(`unknown command: ${command}`)
+
+        // A package runs on process.env, so the files before its command are read into it.
+        loadEnvFiles(global["env-file"], process.env)
+        return await runPackage(other, rest, io)
+    }
+
+    const end = command === "exec" ? commandAt(rest, OPTIONS) : rest.length
+    const {positionals, values} = parseArgs({args: rest.slice(0, end), allowPositionals: true, options: OPTIONS})
+
+    // A copy of it: whoever calls CLI() with an environment of their own is given no secret back in it.
+    const env = {...io.env}
+    loadEnvFiles([...global["env-file"] ?? [], ...values["env-file"] ?? []], env)
+    if (command === "exec") return await runExec(rest.slice(end), values, {...io, env})
+
+    const words = [command, ...positionals]
+    const format = formatOf(words.slice(0, 2).join(" "), values.format)
+    if (command === "jwt") io.stdout.write(runJwt(words[1], {...values, format}, env))
+    else await runApi(words, {...values, format}, {...io, env})
+    return 0
+}
+
+// help X runs X --help, which X answers if it has its own.
+const runHelp = async (args: string[], io: CLIIO): Promise<number> => {
+    const {positionals} = parseArgs({args, allowPositionals: true, options: {}})
+    if (positionals.length > 1) throw new UsageError("help takes one command at most")
+    if (positionals[0] != null) return await runCommand([positionals[0], "--help"], io)
+
+    io.stdout.write(CLIENT_USAGE)
+    return 0
+}
 
 /**
  * The command line with everything it touches passed in. CLI() below fills in the process's own.
  */
 export const runCLI = async (args: string[], io: CLIIO): Promise<number> => {
     try {
-        // What follows the command is for the other package, whose options the parser below would refuse.
-        const other = COMMANDS.includes(args[0]!) ? undefined : packageOf(args[0])
-        if (other) return await runPackage(other, args.slice(1), io)
-
-        const at = commandAt(args, OPTIONS)
-        const {positionals, values} = parseArgs({args: args.slice(0, at), allowPositionals: true, options: OPTIONS})
-
-        // help X, --help X and X --help all print the usage of X. A command of another package has its own.
-        const help = positionals[0] === "help"
-        if (help || values.help) {
-            const topic = positionals[help ? 1 : 0]
-            if (topic == null || COMMANDS.includes(topic)) {
-                io.stdout.write(CLIENT_USAGE)
-            } else {
-                const other = packageOf(topic)
-                if (!other) throw new UsageError(`unknown command: ${topic}`)
-                return await runPackage(other, ["--help"], io)
-            }
-        } else if (values.version) {
-            io.stdout.write(`wayuse ${VERSION}\n`)
-        } else {
-            // Ahead of every command that reads the environment, and never for --help, which names no file.
-            // A copy of it: whoever calls CLI() with an environment of their own is given no secret back in it.
-            const env = {...io.env}
-            loadEnvFiles(values["env-file"], env)
-            if (positionals[0] === "exec") return await runExec(args.slice(at), values, {...io, env})
-
-            const format = formatOf(positionals.slice(0, 2).join(" "), values.format)
-            if (positionals[0] === "jwt") io.stdout.write(runJwt(positionals[1], {...values, format}, env))
-            else await runApi(positionals, {...values, format}, {...io, env})
-        }
-
-        return 0
+        return await runCommand(args, io)
     } catch (error) {
         // The file is named on the command line, so its own message is the whole story.
         if (error instanceof EnvFileError) {

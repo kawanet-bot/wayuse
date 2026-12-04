@@ -20,19 +20,41 @@ describe(TITLE, () => {
         assert.deepEqual(await run(["help"]), usage)
     })
 
-    // This package has one usage for all its commands.
-    it("prints for help and a command of this package what --help prints", async () => {
-        const usage = await run(["--help"])
-        assert.deepEqual(await run(["help", "exec"]), usage)
-        assert.deepEqual(await run(["help", "chrome"]), usage)
+    it("takes no command after -h or -v, and runs none", async () => {
+        const seen: string[] = []
+        const load = async (name: string) => ({CLI: async () => seen.push(name)})
+
+        const help = await run(["--help", "build"], load)
+        assert.equal(help.code, 95)
+        assert.equal(help.stdout, "")
+        assert.match(help.stderr, /^--help takes no command\nUsage: wayuse <command>/)
+        assert.deepEqual(await run(["-h", "chrome"], load), help)
+
+        const version = await run(["-v", "build"], load)
+        assert.equal(version.code, 95)
+        assert.match(version.stderr, /^--version takes no command\nUsage: wayuse <command>/)
+        assert.deepEqual(seen, [])
     })
 
-    it("hands help or --help and a command of another package to that package as --help", async () => {
+    // This package has one usage for all its commands, and none of them takes -h or -v.
+    it("takes no -h or -v after a command of this package", async () => {
+        const chrome = await run(["chrome", "--help"])
+        assert.equal(chrome.code, 95)
+        assert.equal(chrome.stdout, "")
+        assert.match(chrome.stderr, /^Unknown option '--help'/)
+        assert.match((await run(["exec", "-h"])).stderr, /^Unknown option '-h'/)
+        assert.match((await run(["chrome", "-v"])).stderr, /^Unknown option '-v'/)
+    })
+
+    it("runs help and a command as that command with --help", async () => {
+        assert.deepEqual(await run(["help", "chrome"]), await run(["chrome", "--help"]))
+    })
+
+    it("hands help and a command of another package to that package as --help", async () => {
         const seen: unknown[] = []
         const load = async (name: string) => ({CLI: async ({args}: {args: string[]}) => seen.push(name, args)})
         await run(["help", "build"], load)
-        await run(["--help", "build"], load)
-        assert.deepEqual(seen, ["@wayuse/build", ["--help"], "@wayuse/build", ["--help"]])
+        assert.deepEqual(seen, ["@wayuse/build", ["--help"]])
     })
 
     it("refuses the help of a word that no command has", async () => {
@@ -40,12 +62,13 @@ describe(TITLE, () => {
         assert.equal(help.code, 95)
         assert.equal(help.stdout, "")
         assert.match(help.stderr, /^unknown command: NOSUCH\nUsage: wayuse <command>/)
-        assert.deepEqual(await run(["--help", "NOSUCH"]), help)
         assert.deepEqual(await run(["NOSUCH", "--help"]), help)
     })
 
-    // The words after exec would run in the container.
-    it("prints the usage for help and more than one word, and runs none", async () => {
-        assert.deepEqual(await run(["help", "exec", "ls"]), await run(["--help"]))
+    it("refuses help with more than one command, and runs none", async () => {
+        const {code, stdout, stderr} = await run(["help", "exec", "ls"])
+        assert.equal(code, 95)
+        assert.equal(stdout, "")
+        assert.match(stderr, /^help takes one command at most\nUsage: wayuse <command>/)
     })
 })

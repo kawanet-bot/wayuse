@@ -220,16 +220,15 @@ describe(TITLE, () => {
         }
     })
 
-    it("finds where the command of exec starts, after the options of wayuse", () => {
-        const options = {"env-file": {type: "string"}, help: {type: "boolean", short: "h"}} as const
-        assert.equal(commandAt(["exec", "ls", "-l"], options), 1)
-        assert.equal(commandAt(["--env-file", ".env", "exec", "ls"], options), 3)
-        assert.equal(commandAt(["exec", "--env-file", ".env", "ls", "--env-file", "x"], options), 3)
-        assert.equal(commandAt(["exec", "--", "--help"], options), 2)
+    it("finds where the command starts after exec and its options", () => {
+        const options = {"env-file": {type: "string"}, tty: {type: "boolean", short: "t"}} as const
+        assert.equal(commandAt(["ls", "-l"], options), 0)
+        assert.equal(commandAt(["-t", "ls"], options), 1)
+        assert.equal(commandAt(["--env-file", ".env", "ls", "--env-file", "x"], options), 2)
+        assert.equal(commandAt(["--", "--help"], options), 1)
 
-        // Without a command, every argument is for wayuse, as for any other command.
-        assert.equal(commandAt(["exec", "--help"], options), 2)
-        assert.equal(commandAt(["chrome", "eval", "1", "--tab", "x"], options), 5)
-        assert.equal(commandAt(["--", "exec", "ls"], options), 3)
+        // Without a command, every argument is an option of exec.
+        assert.equal(commandAt(["--help"], options), 1)
+        assert.equal(commandAt([], options), 0)
     })
 })

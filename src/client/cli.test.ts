@@ -184,6 +184,7 @@ describe(TITLE, () => {
             const {code, stdout} = await run(["--env-file", file, "auth", "me"], env)
             assert.equal(code, 0)
             assert.equal(JSON.parse(stdout).sub, "user@example.com")
+            assert.equal(JSON.parse((await run(["auth", "me", "--env-file", file], env)).stdout).sub, "user@example.com")
 
             // The environment it was given is the caller's: the token of the file is not written back into it.
             assert.deepEqual(env, {})
