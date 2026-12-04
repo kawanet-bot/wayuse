@@ -1,9 +1,9 @@
 import type {ParseArgsOptionsConfig} from "node:util"
 
 /**
- * Where the first positional argument is among the arguments, or their length without one. The options are those of parseArgs().
+ * How many of the arguments are options, ahead of the first positional one. The options are those of parseArgs().
  */
-export const positionalAt = (args: string[], options: ParseArgsOptionsConfig): number => {
+export const optionsLength = (args: string[], options: ParseArgsOptionsConfig): number => {
     const takesValue = (name: string) => Object.hasOwn(options, name) && options[name]!.type === "string"
 
     // parseArgs() reads a letter no option has as its short as the name of an option.
