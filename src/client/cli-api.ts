@@ -20,7 +20,7 @@ export const clientOf = (io: CLIIO): Client => createClient({url: io.env.WAYUSE_
 const parseBasic = (group: string, args: string[], io: CLIIO) => {
     const {positionals, values} = parseArgs({args, allowPositionals: true, options: OPTIONS})
     const client = clientOf(withEnvFiles(io, values["env-file"]))
-    formatOf([group, ...positionals].slice(0, 2).join(" "), values.format)
+    formatOf([group, positionals[0]].filter(Boolean).join(" "), values.format)
     return {client, positionals}
 }
 
