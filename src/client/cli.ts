@@ -7,12 +7,20 @@ import {authCommand, configCommand, statusCommand} from "./cli-api.ts"
 import {chromeCommand} from "./cli-chrome.ts"
 import {clipboardCommand} from "./cli-clipboard.ts"
 import {execCommand} from "./cli-exec.ts"
-import {type CLIIO, type CommandHandler, EXIT_FAILURE, UsageError} from "./cli-io.ts"
+import {type CLIIO, type CommandHandler, ENV_FILE_OPTION, EXIT_FAILURE, UsageError} from "./cli-io.ts"
 import {jwtCommand} from "./cli-jwt.ts"
 import {packageOf, runPackage} from "./cli-package.ts"
 import {slotCommand} from "./cli-slot.ts"
 import {CLIENT_USAGE} from "./usage.ts"
 import {VERSION} from "./version.ts"
+
+// help X runs X --help, which X answers if it has its own.
+const runHelp: CommandHandler = async (args, io) => {
+    const {positionals} = parseArgs({args, allowPositionals: true, options: ENV_FILE_OPTION})
+    if (positionals.length > 1) throw new UsageError("help takes one command at most")
+    if (positionals[0] != null) return await dispatch(positionals[0], ["--help"], io)
+    return await runCommand(["--help"], io)
+}
 
 // The commands this package has. Any other belongs to a package of its own, which a project installs by itself.
 const COMMANDS: Record<string, CommandHandler> = {
@@ -24,6 +32,7 @@ const COMMANDS: Record<string, CommandHandler> = {
     chrome: chromeCommand,
     jwt: jwtCommand,
     exec: execCommand,
+    help: runHelp,
 }
 
 // The options before the command. -h and -v take no command, and --env-file may also follow it.
@@ -34,22 +43,11 @@ const GLOBAL = {
 } as const
 
 const dispatch = async (command: string, args: string[], io: CLIIO): Promise<number> => {
-    if (command === "help") return await runHelp(args, io)
     if (Object.hasOwn(COMMANDS, command)) return await COMMANDS[command]!(args, io)
 
     const other = packageOf(command)
     if (!other) throw new UsageError(`unknown command: ${command}`)
     return await runPackage(other, args, io)
-}
-
-// help X runs X --help, which X answers if it has its own.
-const runHelp = async (args: string[], io: CLIIO): Promise<number> => {
-    const {positionals} = parseArgs({args, allowPositionals: true, options: {}})
-    if (positionals.length > 1) throw new UsageError("help takes one command at most")
-    if (positionals[0] != null) return await dispatch(positionals[0], ["--help"], io)
-
-    io.stdout.write(CLIENT_USAGE)
-    return 0
 }
 
 // The command line apart from its errors, which runCLI() reports.
@@ -73,8 +71,6 @@ const runCommand = async (args: string[], io: CLIIO): Promise<number> => {
     }
 
     if (command == null) throw new UsageError("")
-    // help reads no environment, so global --env-file options are not passed to it.
-    if (command === "help") return await runHelp(rest, io)
 
     // Every handler reads them itself, so the last one named wins. With =, a name that starts with - stays a value.
     const envFiles = (global["env-file"] ?? []).map(file => `--env-file=${file}`)
