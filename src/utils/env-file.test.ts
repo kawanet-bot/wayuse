@@ -5,7 +5,7 @@ import {join} from "node:path"
 import {after, before, describe, it} from "node:test"
 import {EnvFileError, type MutableEnv, loadEnvFiles} from "./env-file.ts"
 
-const TITLE = "env/env-file.test.ts"
+const TITLE = "utils/env-file.test.ts"
 
 describe(TITLE, () => {
     let dir: string

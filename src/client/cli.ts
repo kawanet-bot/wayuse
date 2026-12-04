@@ -1,7 +1,7 @@
 import {inspect, parseArgs} from "node:util"
 import type * as declared from "wayuse"
 import {ApiError} from "../api/api-client.ts"
-import {EnvFileError, loadEnvFiles} from "../env/env-file.ts"
+import {EnvFileError, loadEnvFiles} from "../utils/env-file.ts"
 import {runApi} from "./cli-api.ts"
 import {commandAt, runExec} from "./cli-exec.ts"
 import {formatOf} from "./cli-format.ts"
