@@ -46,9 +46,15 @@ const runCommand = async (args: string[], io: CLIIO): Promise<number> => {
     const [command, ...rest] = args.slice(at)
 
     // A command that has its own -h or -v takes it after itself.
-    if (global.help || global.version) {
-        if (command != null) throw new UsageError(`${global.help ? "--help" : "--version"} takes no command`)
-        io.stdout.write(global.help ? CLIENT_USAGE : `wayuse ${VERSION}\n`)
+    if (global.help) {
+        if (command != null) throw new UsageError("--help takes no command")
+        io.stdout.write(CLIENT_USAGE)
+        return 0
+    }
+
+    if (global.version) {
+        if (command != null) throw new UsageError("--version takes no command")
+        io.stdout.write(`wayuse ${VERSION}\n`)
         return 0
     }
 
