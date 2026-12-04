@@ -65,9 +65,9 @@ const runCommand = async (args: string[], io: CLIIO): Promise<number> => {
         const other = packageOf(command)
         if (!other) throw new UsageError(`unknown command: ${command}`)
 
-        // A package runs on process.env, so the files before its command are read into it.
-        loadEnvFiles(global["env-file"], process.env)
-        return await runPackage(other, rest, io)
+        // The package reads all the files itself, so the last one named still wins over those before its command.
+        const envFiles = (global["env-file"] ?? []).flatMap(file => ["--env-file", file])
+        return await runPackage(other, [...envFiles, ...rest], io)
     }
 
     const end = command === "exec" ? commandAt(rest, OPTIONS) : rest.length
