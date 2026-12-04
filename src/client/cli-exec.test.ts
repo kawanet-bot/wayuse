@@ -230,5 +230,6 @@ describe(TITLE, () => {
         // Without a command, every argument is for wayuse, as for any other command.
         assert.equal(commandAt(["exec", "--help"], options), 2)
         assert.equal(commandAt(["chrome", "eval", "1", "--tab", "x"], options), 5)
+        assert.equal(commandAt(["--", "exec", "ls"], options), 3)
     })
 })

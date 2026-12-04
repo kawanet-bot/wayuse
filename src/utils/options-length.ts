@@ -1,7 +1,7 @@
 import type {ParseArgsOptionsConfig} from "node:util"
 
 /**
- * How many of the arguments are options, ahead of the first positional one. The options are those of parseArgs().
+ * How many of the arguments are options, ahead of the first positional one or of --. The options are those of parseArgs().
  */
 export const optionsLength = (args: string[], options: ParseArgsOptionsConfig): number => {
     const takesValue = (name: string) => Object.hasOwn(options, name) && options[name]!.type === "string"
@@ -11,8 +11,7 @@ export const optionsLength = (args: string[], options: ParseArgsOptionsConfig): 
 
     for (let at = 0; at < args.length; at++) {
         const arg = args[at]!
-        if (arg === "--") return at + 1
-        if (arg.length < 2 || arg[0] !== "-") return at
+        if (arg === "--" || arg.length < 2 || arg[0] !== "-") return at
 
         if (arg[1] === "-") {
             // --name=value has its value in itself.

@@ -25,7 +25,6 @@ describe(TITLE, () => {
         assert.equal(optionsLength(["--verbose"], options), 1)
         assert.equal(optionsLength(["--name"], options), 1)
         assert.equal(optionsLength(["--name", "ls"], options), 2)
-        assert.equal(optionsLength(["--"], options), 1)
     })
 
     it("skips the value of an option that takes one", () => {
@@ -65,10 +64,11 @@ describe(TITLE, () => {
         assert.equal(optionsLength(["-n", "x", "ls"], {n: {type: "string"}, name: {type: "boolean", short: "n"}}), 1)
     })
 
-    it("counts -- as the last of the options", () => {
-        assert.equal(optionsLength(["--", "ls"], options), 1)
-        assert.equal(optionsLength(["--", "--verbose"], options), 1)
-        assert.equal(optionsLength(["--verbose", "--", "--", "ls"], options), 2)
+    it("stops at --, which is no option", () => {
+        assert.equal(optionsLength(["--"], options), 0)
+        assert.equal(optionsLength(["--", "ls"], options), 0)
+        assert.equal(optionsLength(["--", "--verbose"], options), 0)
+        assert.equal(optionsLength(["--verbose", "--", "--", "ls"], options), 1)
         assert.equal(optionsLength(["ls", "--", "x"], options), 0)
     })
 

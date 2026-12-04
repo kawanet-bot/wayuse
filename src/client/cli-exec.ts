@@ -26,9 +26,10 @@ export const commandAt = (args: string[], options: ParseArgsOptionsConfig): numb
     const exec = optionsLength(args, options)
     if (args[exec] !== "exec") return args.length
 
-    // The options of wayuse may also follow exec, up to the command.
+    // The options of wayuse may also follow exec, up to the command. A -- there ends them, and is no part of the command.
     const after = exec + 1
-    return after + optionsLength(args.slice(after), options)
+    const at = after + optionsLength(args.slice(after), options)
+    return args[at] === "--" ? at + 1 : at
 }
 
 // Resolves to how the command ended, or to nothing when the upgrade is refused.
