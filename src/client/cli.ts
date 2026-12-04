@@ -37,6 +37,12 @@ const OPTIONS = {
  */
 export const runCLI = async (args: string[], io: CLIIO): Promise<number> => {
     try {
+        // As docker help does, it prints the --help of the one command after it. More words would reach exec as its command.
+        if (args[0] === "help") {
+            if (args.length > 2) throw new UsageError("help takes one command at most")
+            return await runCLI([...args.slice(1), "--help"], io)
+        }
+
         // What follows the command is for the other package, whose options the parser below would refuse.
         const other = COMMANDS.includes(args[0]!) ? undefined : packageOf(args[0])
         if (other) return await runPackage(other, args.slice(1), io)
