@@ -73,6 +73,8 @@ const runCommand = async (args: string[], io: CLIIO): Promise<number> => {
     }
 
     if (command == null) throw new UsageError("")
+    // help reads no environment, so global --env-file options are not passed to it.
+    if (command === "help") return await runHelp(rest, io)
 
     // Every handler reads them itself, so the last one named wins. With =, a name that starts with - stays a value.
     const envFiles = (global["env-file"] ?? []).map(file => `--env-file=${file}`)

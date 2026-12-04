@@ -1,4 +1,6 @@
 import assert from "node:assert/strict"
+import {tmpdir} from "node:os"
+import {join} from "node:path"
 import {describe, it} from "node:test"
 import type {CLIIO} from "./cli-io.ts"
 import {runCLI} from "./cli.ts"
@@ -78,5 +80,16 @@ describe(TITLE, () => {
         assert.equal(code, 95)
         assert.equal(stdout, "")
         assert.match(stderr, /^help takes one command at most\nUsage: wayuse <command>/)
+    })
+
+    it("ignores --env-file before help", async () => {
+        const missing = join(tmpdir(), "wayuse-nosuch", ".env")
+        const usage = await run(["--help"])
+        assert.deepEqual(await run(["--env-file", missing, "help"]), usage)
+
+        const seen: unknown[] = []
+        const load = async (name: string) => ({CLI: async ({args}: {args: string[]}) => seen.push(name, args)})
+        await run(["--env-file", missing, "help", "build"], load)
+        assert.deepEqual(seen, ["@wayuse/build", ["--help"]])
     })
 })
