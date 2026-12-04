@@ -66,11 +66,12 @@ export const generatedFilesOf = (config: Resolved, options: BuildOptions = {}): 
 }
 
 // The packages of others that the console's pages load, each as one file under vendor/. xterm.js is named by its own build for the browser.
-const VENDORS: [string, string][] = [
-    ["@novnc/novnc", "novnc.js"],
-    ["html-ele", "html-ele.js"],
-    ["@xterm/xterm/lib/xterm.mjs", "xterm.js"],
-    ["@xterm/addon-fit/lib/addon-fit.mjs", "xterm-addon-fit.js"],
+const VENDORS: [string, string, boolean][] = [
+    ["@novnc/novnc", "novnc.js", true],
+    ["html-ele", "html-ele.js", true],
+    // The packages build these small for the browser already, so terser is off.
+    ["@xterm/xterm/lib/xterm.mjs", "xterm.js", false],
+    ["@xterm/addon-fit/lib/addon-fit.mjs", "xterm-addon-fit.js", false],
 ]
 
 // The files of others that the pages load as they are.
@@ -111,9 +112,9 @@ const writeConsole = async (outdir: string, options: BuildOptions): Promise<stri
     }
 
     // Made here and never shipped in a wayuse package: each comes from its own package, under its own license.
-    for (const [name, file] of VENDORS) {
+    for (const [name, file, terser] of VENDORS) {
         const vendor = `${CONSOLE}/vendor/${file}`
-        await bundleVendor(name, join(outdir, vendor), small)
+        await bundleVendor(name, join(outdir, vendor), small && terser)
         paths.push(vendor)
     }
 
