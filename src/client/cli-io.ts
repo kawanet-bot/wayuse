@@ -1,9 +1,7 @@
 import {writeFile} from "node:fs/promises"
 import type {Readable} from "node:stream"
 import type {WayuseClient} from "wayuse"
-import {createClient} from "../api/api-client.ts"
 import {loadEnvFiles} from "../utils/env-file.ts"
-import {DEFAULT_URL} from "./defaults.ts"
 
 export type Env = Record<string, string | undefined>
 
@@ -49,16 +47,12 @@ export const ENV_FILE_OPTION = {
     "env-file": {type: "string", multiple: true},
 } as const
 
-// Returns a copy of io whose env includes the given files, leaving the caller's env untouched.
+// A copy of it: whoever calls CLI() with an environment of their own is given no secret back in it.
 export const withEnvFiles = (io: CLIIO, files: string[] | undefined): CLIIO => {
     const env = {...io.env}
     loadEnvFiles(files, env)
     return {...io, env}
 }
-
-/** The client of the server the environment names. */
-export const clientOf = (io: CLIIO): WayuseClient.Client =>
-    createClient({url: io.env.WAYUSE_URL || DEFAULT_URL, token: io.env.WAYUSE_JWT, fetch: io.fetch})
 
 /** Wrong arguments: they end in the reason, the usage and EXIT_FAILURE. */
 export class UsageError extends Error {

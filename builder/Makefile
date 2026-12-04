@@ -96,7 +96,7 @@ $(BUILD_README): ../src/build/usage.ts ./readme-usage.ts
 $(SERVER_README): ../src/server/usage.ts ../src/server/defaults.ts ../src/screen/outputs.ts ./readme-usage.ts
 	node ./readme-usage.ts $< SERVER_USAGE $@
 
-$(CLIENT_README): ../src/client/usage.ts ../src/client/defaults.ts ./readme-usage.ts
+$(CLIENT_README): ../src/client/usage.ts ../src/client/cli-api.ts ./readme-usage.ts
 	node ./readme-usage.ts $< CLIENT_USAGE $@
 
 ####

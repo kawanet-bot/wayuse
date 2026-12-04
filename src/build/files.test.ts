@@ -4,7 +4,7 @@ import {chmod, mkdir, mkdtemp, readFile, rm, stat, writeFile} from "node:fs/prom
 import {tmpdir} from "node:os"
 import {join} from "node:path"
 import {describe, it} from "node:test"
-import {DEFAULT_URL} from "../client/defaults.ts"
+import {DEFAULT_URL} from "../client/cli-api.ts"
 import {DEFAULT_PORT} from "../server/defaults.ts"
 import {resolveConfig} from "./config.ts"
 import {projectOf} from "./docker-scripts.ts"

@@ -1,11 +1,12 @@
 import {type ParseArgsOptionsConfig, parseArgs} from "node:util"
 import type {WayuseClient} from "wayuse"
-import {EXEC_PATH, STDERR, STDOUT} from "../../api/exec-protocol.ts"
-import {createOutputFlow} from "../../terminal/output-flow.ts"
-import {optionsLength} from "../../utils/options-length.ts"
-import {type CLIIO, type CommandHandler, ENV_FILE_OPTION, EXIT_FAILURE, type Output, UsageError, clientOf, withEnvFiles} from "../cli-io.ts"
-import {type ExecInput, sendInput} from "./exec-input.ts"
-import {type ExecTerminal, openTerminal} from "./exec-tty.ts"
+import {EXEC_PATH, STDERR, STDOUT} from "../api/exec-protocol.ts"
+import {createOutputFlow} from "../terminal/output-flow.ts"
+import {optionsLength} from "../utils/options-length.ts"
+import {clientOf} from "./cli-api.ts"
+import {type ExecInput, sendInput} from "./cli-exec-input.ts"
+import {type ExecTerminal, openTerminal} from "./cli-exec-tty.ts"
+import {type CLIIO, type CommandHandler, ENV_FILE_OPTION, EXIT_FAILURE, type Output, UsageError, withEnvFiles} from "./cli-io.ts"
 
 const OPTIONS = {
     ...ENV_FILE_OPTION,
@@ -116,7 +117,6 @@ const execOf = (url: string, protocols: string[], command: string[], tty: boolea
     })
 })
 
-// Runs the command in the container, with its output on this one's, and resolves to its exit code.
 const runExec = async (command: string[], {tty = false}: {tty?: boolean}, io: CLIIO): Promise<number> => {
     if (!command.length) throw new UsageError("exec takes a command")
 

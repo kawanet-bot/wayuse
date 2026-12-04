@@ -1,9 +1,21 @@
 import {parseArgs} from "node:util"
 import type {WayuseClient} from "wayuse"
-import {formatOf} from "../cli-format.ts"
-import {type CommandHandler, ENV_FILE_OPTION, UsageError, clientOf, pointOf, printJson, withEnvFiles, writeOutput} from "../cli-io.ts"
+import {clientOf} from "./cli-api.ts"
+import {type Format, formatOf} from "./cli-format.ts"
+import {type CLIIO, type CommandHandler, ENV_FILE_OPTION, UsageError, pointOf, printJson, withEnvFiles, writeOutput} from "./cli-io.ts"
 
 type Client = WayuseClient.Client
+
+interface ChromeValues {
+    format?: Format
+    output?: string
+    slot?: string
+    size?: string
+    context?: string
+    add?: boolean
+    tab?: string
+    button?: string
+}
 
 const OPTIONS = {
     ...ENV_FILE_OPTION,
@@ -36,62 +48,49 @@ const sizeOf = (size: string | undefined): {width?: number, height?: number} => 
     return {width: Number(width), height: Number(height)}
 }
 
-/** The chrome commands, for an image that has Chrome. */
-export const chromeCommand: CommandHandler = async (args, io) => {
-    const {positionals: [command, ...rest], values} = parseArgs({args, allowPositionals: true, options: OPTIONS})
-    const client = clientOf(withEnvFiles(io, values["env-file"]))
-    const format = formatOf(["chrome", command].filter(Boolean).join(" "), values.format)
-
-    if (command === "list") {
-        printJson(io, await client.getChromeTabs())
-        return 0
-    }
+const runChrome = async (client: Client, command: string | undefined, args: string[], values: ChromeValues, io: CLIIO): Promise<void> => {
+    if (command === "list") return printJson(io, await client.getChromeTabs())
 
     if (command === "open") {
-        const [url] = rest
+        const [url] = args
         if (!url) throw new UsageError("chrome open takes a URL")
         const request = {url, slot: values.slot, ...sizeOf(values.size), context: values.context as WayuseClient.ChromeOpenRequest["context"]}
-        printJson(io, await (values.add ? client.addChromeTab(request) : client.openChromeTab(request)))
-        return 0
+        return printJson(io, await (values.add ? client.addChromeTab(request) : client.openChromeTab(request)))
     }
 
-    if (command === "show") {
-        printJson(io, await client.getChromeTab(await tabIdOf(client, values.tab)))
-        return 0
-    }
+    if (command === "show") return printJson(io, await client.getChromeTab(await tabIdOf(client, values.tab)))
 
-    if (command === "close") {
-        printJson(io, await client.closeChromeTab(await tabIdOf(client, values.tab)))
-        return 0
-    }
+    if (command === "close") return printJson(io, await client.closeChromeTab(await tabIdOf(client, values.tab)))
 
     if (command === "capture") {
         const {jpeg, videoGeometry} = await client.captureChromeTab(await tabIdOf(client, values.tab))
         // Beside the image rather than in it: the standard output may be the image itself.
         if (videoGeometry) io.stderr.write(`video: ${videoGeometry}\n`)
-        await writeOutput(io, values.output, jpeg)
-        return 0
+        return writeOutput(io, values.output, jpeg)
     }
 
-    if (command === "html") {
-        await writeOutput(io, values.output, await client.captureChromeHtml(await tabIdOf(client, values.tab)))
-        return 0
-    }
+    if (command === "html") return writeOutput(io, values.output, await client.captureChromeHtml(await tabIdOf(client, values.tab)))
 
     if (command === "click") {
-        const point = pointOf(rest, "chrome click takes <x> <y>")
-        printJson(io, await client.clickChromeTab(await tabIdOf(client, values.tab), {...point, button: values.button}))
-        return 0
+        const point = pointOf(args, "chrome click takes <x> <y>")
+        return printJson(io, await client.clickChromeTab(await tabIdOf(client, values.tab), {...point, button: values.button}))
     }
 
     if (command === "eval") {
-        const [expression] = rest
+        const [expression] = args
         if (!expression) throw new UsageError("chrome eval takes an expression")
         const result = await client.evaluateChromeTab(await tabIdOf(client, values.tab), expression)
-        if (format === "text") io.stdout.write(`${textOf(result)}\n`)
-        else printJson(io, result)
-        return 0
+        return values.format === "text" ? void io.stdout.write(`${textOf(result)}\n`) : printJson(io, result)
     }
 
     throw new UsageError(`unknown command: chrome ${command ?? ""}`)
+}
+
+/** The chrome commands, for an image that has Chrome. */
+export const chromeCommand: CommandHandler = async (args, io) => {
+    const {positionals: [command, ...rest], values} = parseArgs({args, allowPositionals: true, options: OPTIONS})
+    const client = clientOf(withEnvFiles(io, values["env-file"]))
+    const format = formatOf(["chrome", command].filter(Boolean).join(" "), values.format)
+    await runChrome(client, command, rest, {...values, format}, io)
+    return 0
 }
