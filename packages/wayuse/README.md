@@ -131,7 +131,6 @@ npx wayuse jwt public-key --env-file .env                     # WAYUSE_JWT_PUBLI
 ```
 
 `--env-file <file>` reads the variables of a file, as the option of the same name in Node.js does: the environment wins over it, and of two files the later one.
-It may go before the command or after it.
 Give the container `WAYUSE_JWT_PUBLIC_KEY`, and never the private key.
 `jwt keygen` makes a new pair each time, and tokens signed with an earlier one stop working. Keep `.env` out of version control.
 
