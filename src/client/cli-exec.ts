@@ -1,4 +1,4 @@
-import {type ParseArgsOptionsConfig, parseArgs} from "node:util"
+import type {ParseArgsOptionsConfig} from "node:util"
 import type {WayuseClient} from "wayuse"
 import {EXEC_PATH, STDERR, STDOUT} from "../api/exec-protocol.ts"
 import {createOutputFlow} from "../terminal/output-flow.ts"
@@ -6,6 +6,7 @@ import {clientOf} from "./cli-api.ts"
 import {type ExecInput, sendInput} from "./cli-exec-input.ts"
 import {type ExecTerminal, openTerminal} from "./cli-exec-tty.ts"
 import {type CLIIO, EXIT_FAILURE, type Output, UsageError} from "./cli-io.ts"
+import {positionalAt} from "./positional-at.ts"
 
 type ExecExit = WayuseClient.ExecExit
 type ExecPause = WayuseClient.ExecPause
@@ -22,10 +23,12 @@ const EXIT_SIGPIPE = 141
  * Where the command of exec starts among the arguments, or their length for any other. It takes its own options, which wayuse does not read.
  */
 export const commandAt = (args: string[], options: ParseArgsOptionsConfig): number => {
-    // Not strict, so an option of that command is no error here. The options of wayuse still take their values.
-    const {tokens} = parseArgs({args, options, allowPositionals: true, strict: false, tokens: true})
-    const [first, second] = tokens.filter(token => token.kind === "positional")
-    return first?.value === "exec" && second ? second.index : args.length
+    const exec = positionalAt(args, options)
+    if (args[exec] !== "exec") return args.length
+
+    // The options of wayuse may also follow exec, up to the command.
+    const after = exec + 1
+    return after + positionalAt(args.slice(after), options)
 }
 
 // Resolves to how the command ended, or to nothing when the upgrade is refused.
