@@ -12,7 +12,7 @@ import {CLIENT_USAGE} from "./usage.ts"
 import {VERSION} from "./version.ts"
 
 // The commands this package has. Any other belongs to a package of its own, which a project installs by itself.
-const COMMANDS = ["auth", "config", "status", "slot", "clipboard", "chrome", "jwt", "exec"]
+const COMMANDS = ["auth", "config", "status", "slot", "clipboard", "chrome", "jwt", "exec", "help"]
 
 // The options of every command. Those of exec end where its command starts.
 const OPTIONS = {
@@ -37,12 +37,6 @@ const OPTIONS = {
  */
 export const runCLI = async (args: string[], io: CLIIO): Promise<number> => {
     try {
-        // As docker help does, it prints the --help of the one command after it. More words would reach exec as its command.
-        if (args[0] === "help") {
-            if (args.length > 2) throw new UsageError("help takes one command at most")
-            return await runCLI([...args.slice(1), "--help"], io)
-        }
-
         // What follows the command is for the other package, whose options the parser below would refuse.
         const other = COMMANDS.includes(args[0]!) ? undefined : packageOf(args[0])
         if (other) return await runPackage(other, args.slice(1), io)
@@ -50,8 +44,17 @@ export const runCLI = async (args: string[], io: CLIIO): Promise<number> => {
         const at = commandAt(args, OPTIONS)
         const {positionals, values} = parseArgs({args: args.slice(0, at), allowPositionals: true, options: OPTIONS})
 
-        if (values.help) {
-            io.stdout.write(CLIENT_USAGE)
+        // help X, --help X and X --help all print the usage of X. A command of another package has its own.
+        const help = positionals[0] === "help"
+        if (help || values.help) {
+            const topic = positionals[help ? 1 : 0]
+            if (topic == null || COMMANDS.includes(topic)) {
+                io.stdout.write(CLIENT_USAGE)
+            } else {
+                const other = packageOf(topic)
+                if (!other) throw new UsageError(`unknown command: ${topic}`)
+                return await runPackage(other, ["--help"], io)
+            }
         } else if (values.version) {
             io.stdout.write(`wayuse ${VERSION}\n`)
         } else {
