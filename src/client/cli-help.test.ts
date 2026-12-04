@@ -1,4 +1,6 @@
 import assert from "node:assert/strict"
+import {tmpdir} from "node:os"
+import {join} from "node:path"
 import {describe, it} from "node:test"
 import type {CLIIO} from "./cli-io.ts"
 import {runCLI} from "./cli.ts"
@@ -63,6 +65,14 @@ describe(TITLE, () => {
         assert.equal(help.stdout, "")
         assert.match(help.stderr, /^unknown command: NOSUCH\nUsage: wayuse <command>/)
         assert.deepEqual(await run(["NOSUCH", "--help"]), help)
+
+        const flag = await run(["help", "--", "-v"])
+        assert.equal(flag.code, 95)
+        assert.match(flag.stderr, /^unknown command: -v\nUsage: wayuse <command>/)
+
+        const envFlag = await run(["help", "--", "--env-file"])
+        assert.equal(envFlag.code, 95)
+        assert.match(envFlag.stderr, /^unknown command: --env-file\nUsage: wayuse <command>/)
     })
 
     it("refuses help with more than one command, and runs none", async () => {
@@ -70,5 +80,18 @@ describe(TITLE, () => {
         assert.equal(code, 95)
         assert.equal(stdout, "")
         assert.match(stderr, /^help takes one command at most\nUsage: wayuse <command>/)
+    })
+
+    it("ignores --env-file with help", async () => {
+        const missing = join(tmpdir(), "wayuse-nosuch", ".env")
+        const usage = await run(["--help"])
+        assert.deepEqual(await run(["--help", "--env-file", missing]), usage)
+        assert.deepEqual(await run(["--env-file", missing, "help"]), usage)
+        assert.deepEqual(await run(["help", "--env-file", missing]), usage)
+
+        const seen: unknown[] = []
+        const load = async (name: string) => ({CLI: async ({args}: {args: string[]}) => seen.push(name, args)})
+        await run(["--env-file", missing, "help", "build"], load)
+        assert.deepEqual(seen, ["@wayuse/build", ["--help"]])
     })
 })

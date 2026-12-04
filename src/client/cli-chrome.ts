@@ -1,7 +1,33 @@
+import {parseArgs} from "node:util"
 import type {WayuseClient} from "wayuse"
-import {type ApiValues, type CLIIO, UsageError, pointOf, printJson, writeOutput} from "./cli-io.ts"
+import {clientOf} from "./cli-api.ts"
+import {type Format, formatOf} from "./cli-format.ts"
+import {type CLIIO, type CommandHandler, ENV_FILE_OPTION, UsageError, pointOf, printJson, withEnvFiles, writeOutput} from "./cli-io.ts"
 
 type Client = WayuseClient.Client
+
+interface ChromeValues {
+    format?: Format
+    output?: string
+    slot?: string
+    size?: string
+    context?: string
+    add?: boolean
+    tab?: string
+    button?: string
+}
+
+const OPTIONS = {
+    ...ENV_FILE_OPTION,
+    format: {type: "string"},
+    output: {type: "string", short: "o"},
+    slot: {type: "string"},
+    size: {type: "string"},
+    context: {type: "string"},
+    add: {type: "boolean"},
+    tab: {type: "string"},
+    button: {type: "string"},
+} as const
 
 // Tabs have no order to pick a first by, so only a single one goes unnamed.
 const tabIdOf = async (client: Client, id: string | undefined): Promise<string> => {
@@ -22,10 +48,7 @@ const sizeOf = (size: string | undefined): {width?: number, height?: number} => 
     return {width: Number(width), height: Number(height)}
 }
 
-/**
- * The chrome commands, for an image that has Chrome.
- */
-export const runChrome = async (client: Client, command: string | undefined, args: string[], values: ApiValues, io: CLIIO): Promise<void> => {
+const runChrome = async (client: Client, command: string | undefined, args: string[], values: ChromeValues, io: CLIIO): Promise<void> => {
     if (command === "list") return printJson(io, await client.getChromeTabs())
 
     if (command === "open") {
@@ -61,4 +84,13 @@ export const runChrome = async (client: Client, command: string | undefined, arg
     }
 
     throw new UsageError(`unknown command: chrome ${command ?? ""}`)
+}
+
+/** The chrome commands, for an image that has Chrome. */
+export const chromeCommand: CommandHandler = async (args, io) => {
+    const {positionals: [command, ...rest], values} = parseArgs({args, allowPositionals: true, options: OPTIONS})
+    const client = clientOf(withEnvFiles(io, values["env-file"]))
+    const format = formatOf(["chrome", command].filter(Boolean).join(" "), values.format)
+    await runChrome(client, command, rest, {...values, format}, io)
+    return 0
 }

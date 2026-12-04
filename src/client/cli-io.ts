@@ -1,7 +1,7 @@
 import {writeFile} from "node:fs/promises"
 import type {Readable} from "node:stream"
 import type {WayuseClient} from "wayuse"
-import type {Format} from "./cli-format.ts"
+import {loadEnvFiles} from "../utils/env-file.ts"
 
 export type Env = Record<string, string | undefined>
 
@@ -41,16 +41,17 @@ export interface CommandPackage {
     CLI(options: {args: string[]}): Promise<number>
 }
 
-/** The options of the commands that call the server, as parseArgs gives them. */
-export interface ApiValues {
-    format?: Format
-    output?: string
-    slot?: string
-    size?: string
-    context?: string
-    add?: boolean
-    tab?: string
-    button?: string
+export type CommandHandler = (args: string[], io: CLIIO) => Promise<number> | number
+
+export const ENV_FILE_OPTION = {
+    "env-file": {type: "string", multiple: true},
+} as const
+
+// A copy of it: whoever calls CLI() with an environment of their own is given no secret back in it.
+export const withEnvFiles = (io: CLIIO, files: string[] | undefined): CLIIO => {
+    const env = {...io.env}
+    loadEnvFiles(files, env)
+    return {...io, env}
 }
 
 /** Wrong arguments: they end in the reason, the usage and EXIT_FAILURE. */

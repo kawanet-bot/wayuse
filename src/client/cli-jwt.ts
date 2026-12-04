@@ -1,9 +1,17 @@
+import {parseArgs} from "node:util"
 import {loginUrlOf} from "../console/console-util.ts"
 import {DEFAULT_AUDIENCE} from "../jwt/jwt-format.ts"
 import {generateKeyPair, publicKeyOf, signJwt} from "../jwt/jwt-sign.ts"
 import {DEFAULT_URL} from "./cli-api.ts"
-import type {Format} from "./cli-format.ts"
-import {type Env, UsageError, jsonOf} from "./cli-io.ts"
+import {type Format, formatOf} from "./cli-format.ts"
+import {type CommandHandler, ENV_FILE_OPTION, type Env, UsageError, jsonOf, withEnvFiles} from "./cli-io.ts"
+
+const OPTIONS = {
+    ...ENV_FILE_OPTION,
+    sub: {type: "string"},
+    claim: {type: "string", multiple: true},
+    format: {type: "string"},
+} as const
 
 // The private key comes by the environment alone: an argument would show in `ps` and in the shell's history.
 const privateKeyOf = (env: Env): string => {
@@ -24,10 +32,7 @@ const claimsOf = (items: string[]): Record<string, unknown> => {
     return claims
 }
 
-/**
- * The jwt commands, which need the keys and never the server.
- */
-export const runJwt = (command: string | undefined, {sub, claim, format}: {sub?: string, claim?: string[], format?: Format}, env: Env): string => {
+const runJwt = (command: string | undefined, {sub, claim, format}: {sub?: string, claim?: string[], format?: Format}, env: Env): string => {
     if (command === "keygen") {
         const pair = generateKeyPair()
         if (format === "json") return jsonOf(pair)
@@ -53,4 +58,13 @@ export const runJwt = (command: string | undefined, {sub, claim, format}: {sub?:
     }
 
     throw new UsageError(`unknown command: jwt ${command ?? ""}`)
+}
+
+/** The jwt commands, which need the keys and never the server. */
+export const jwtCommand: CommandHandler = (args, io) => {
+    const {positionals: [command], values} = parseArgs({args, allowPositionals: true, options: OPTIONS})
+    const {env} = withEnvFiles(io, values["env-file"])
+    const format = formatOf(["jwt", command].filter(Boolean).join(" "), values.format)
+    io.stdout.write(runJwt(command, {...values, format}, env))
+    return 0
 }
