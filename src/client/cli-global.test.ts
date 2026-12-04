@@ -30,8 +30,8 @@ describe(TITLE, () => {
         const seen: unknown[] = []
         const missing = join(tmpdir(), "wayuse-nosuch", ".env")
         const load = async (name: string) => ({CLI: async ({args}: {args: string[]}) => seen.push(name, args)})
-        const {code} = await run(["--env-file", missing, "build", "--env-file", "later.env", "-d", "out"], load)
+        const {code} = await run(["--env-file", missing, "--env-file=-x.env", "build", "--env-file", "later.env", "-d", "out"], load)
         assert.equal(code, 2)
-        assert.deepEqual(seen, ["@wayuse/build", ["--env-file", missing, "--env-file", "later.env", "-d", "out"]])
+        assert.deepEqual(seen, ["@wayuse/build", [`--env-file=${missing}`, "--env-file=-x.env", "--env-file", "later.env", "-d", "out"]])
     })
 })
