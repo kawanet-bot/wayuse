@@ -63,6 +63,9 @@ A client that cannot write the output out as fast as it comes asks for a pause, 
 The server asks the client the same, while the command is slow to read its stdin.
 Each side ignores any other message after the first.
 
+The server pings the WebSocket every 30 seconds, so that a load balancer in front of it does not close an idle one.
+A WebSocket answers with a pong by itself. The server closes one that has not answered by the next ping.
+
 ### TTY
 
 A first message with `tty` runs the command in a terminal of that size:

@@ -6,12 +6,15 @@ import {createWebSocketStream} from "ws"
 import {MAX_OUTPUTS} from "../../screen/outputs.ts"
 import type {AuthTickets} from "../auth/auth-ticket.ts"
 import {createTicketWss, refusalOf, refuse} from "../auth/auth-upgrade.ts"
+import {keepAlive} from "../utils/keep-alive.ts"
 
 export interface WayvncProxyOptions {
     tickets: AuthTickets
     /** The port the wayvnc of HEADLESS-n listens on. */
     vncPort(n: number): number
     log(message: string): void
+    /** The milliseconds between the pings of each WebSocket. */
+    keepAliveMsec?: number
 }
 
 // The screen is named here as it is named everywhere else, so HEADLESS-01 is no second name for the first one.
@@ -20,7 +23,7 @@ const SLOT_PATH = /^\/wayvnc\/HEADLESS-([1-9]\d*)$/
 /**
  * The handler of the HTTP server's "upgrade": relays a WebSocket at /wayvnc/HEADLESS-n to the TCP of that wayvnc.
  */
-export const createWayvncProxy = ({tickets, vncPort, log}: WayvncProxyOptions) => {
+export const createWayvncProxy = ({tickets, vncPort, log, keepAliveMsec}: WayvncProxyOptions) => {
     const wss = createTicketWss()
 
     return (req: IncomingMessage, socket: Duplex, head: Buffer): void => {
@@ -53,6 +56,7 @@ export const createWayvncProxy = ({tickets, vncPort, log}: WayvncProxyOptions) =
         tcp.once("connect", () => {
             wss.handleUpgrade(req, socket, head, ws => {
                 upgraded = true
+                keepAlive(ws, keepAliveMsec)
                 const started = Date.now()
                 const stream = createWebSocketStream(ws)
                 const close = () => {
@@ -63,7 +67,8 @@ export const createWayvncProxy = ({tickets, vncPort, log}: WayvncProxyOptions) =
                 // Both ways at once, and when either side closes the other goes too.
                 void Promise.all([
                     pipeline(tcp, stream).catch(close),
-                    pipeline(stream, tcp).catch(close),
+                    // A WebSocket that is terminated ends this way with no error, and the other way would wait for it forever.
+                    pipeline(stream, tcp).then(close, close),
                 ]).finally(() => log(`${name} closed ${tcp.bytesRead} bytes ${Date.now() - started} ms`))
             })
         })

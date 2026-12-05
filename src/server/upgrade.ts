@@ -13,15 +13,17 @@ export interface UpgradeOptions {
     /** The port the wayvnc of HEADLESS-n listens on. */
     vncPort(n: number): number
     log(message: string): void
+    /** The milliseconds between the pings of each WebSocket. */
+    keepAliveMsec?: number
 }
 
 /**
  * The handler of the HTTP server's "upgrade": a WebSocket never reaches the application, and is answered here by its path.
  */
-export const createUpgradeHandler = async ({config, tickets, vncPort, log}: UpgradeOptions) => {
-    const vnc = createWayvncProxy({tickets, vncPort, log})
+export const createUpgradeHandler = async ({config, tickets, vncPort, log, keepAliveMsec}: UpgradeOptions) => {
+    const vnc = createWayvncProxy({tickets, vncPort, log, keepAliveMsec})
     // An image that names no shell has no /exec. The relay of wayvnc answers 404 there, as for any path not its own.
-    const exec = config.terminal && await createExecHandler({shell: config.terminal.shell, tickets, log})
+    const exec = config.terminal && await createExecHandler({shell: config.terminal.shell, tickets, log, keepAliveMsec})
 
     return (req: IncomingMessage, socket: Duplex, head: Buffer): void =>
         (exec && req.url === `/${EXEC_PATH}` ? exec : vnc)(req, socket, head)

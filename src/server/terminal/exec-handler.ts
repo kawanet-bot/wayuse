@@ -4,6 +4,7 @@ import type {WayuseClient} from "wayuse"
 import {sizeOf} from "../../api/exec-protocol.ts"
 import type {AuthTickets} from "../auth/auth-ticket.ts"
 import {createTicketWss, refusalOf, refuse} from "../auth/auth-upgrade.ts"
+import {keepAlive} from "../utils/keep-alive.ts"
 import {runWithPipes} from "./exec-pipes.ts"
 import {type ExecRunOptions, failureOf} from "./exec-run.ts"
 
@@ -11,6 +12,8 @@ type ExecRequest = WayuseClient.ExecRequest
 
 export interface ExecHandlerOptions extends ExecRunOptions {
     tickets: AuthTickets
+    /** The milliseconds between the pings of each WebSocket. */
+    keepAliveMsec?: number
 }
 
 // A NUL would make spawn() throw, and an empty name names no file. A size no terminal can have is refused as well.
@@ -29,7 +32,7 @@ const requestOf = (text: string): ExecRequest | undefined => {
 /**
  * The handler of the HTTP server's "upgrade" at /exec: runs the command the first message names, and sends its output.
  */
-export const createExecHandler = async ({tickets, ...options}: ExecHandlerOptions) => {
+export const createExecHandler = async ({tickets, keepAliveMsec, ...options}: ExecHandlerOptions) => {
     const wss = createTicketWss()
 
     // Imported before any request, so a run is there for the messages that follow the first. A server that cannot load it runs commands with pipes alone.
@@ -45,6 +48,7 @@ export const createExecHandler = async ({tickets, ...options}: ExecHandlerOption
         wss.handleUpgrade(req, socket, head, ws => {
             // A frame that breaks the protocol is an error event. Without a listener, it would end the server.
             ws.on("error", error => options.log(`exec ${error}`))
+            keepAlive(ws, keepAliveMsec)
 
             ws.once("message", (data, isBinary) => {
                 const request = isBinary ? undefined : requestOf(String(data))
