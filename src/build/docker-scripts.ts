@@ -33,6 +33,11 @@ ${shellDefaultsOf({WAYUSE_IMAGE: imageOf(options)})}
 exec docker build -t "$WAYUSE_IMAGE" "$@" "$(dirname "$0")"
 `.trimStart()
 
+const envOptionsOf = (config: Resolved): string => {
+    const lines = Object.keys(passedOf(config)).map(name => `    -e ${name} \\`)
+    return lines.join("\n")
+}
+
 /**
  * docker-run.sh
  */
@@ -49,7 +54,8 @@ exec docker run --rm --name ${containerOf(options)} \\
     --shm-size ${SHM_SIZE} \\
     --add-host ${HOST_GATEWAY} \\
     -p "$WAYUSE_PUBLISH:${PORT}" \\
-${Object.keys(passedOf(config)).map(name => `    -e ${name} \\\n`).join("")}    -v ${volumeOf(options)}:${VOLUME_TARGET} \\
+${envOptionsOf(config)}
+    -v ${volumeOf(options)}:${VOLUME_TARGET} \\
     "$@" \\
     "$WAYUSE_IMAGE"
 `.trimStart()
