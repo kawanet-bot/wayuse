@@ -3,5 +3,5 @@
 // The verifier compares this whole string, which shuts out `alg: none` and any other algorithm.
 export const JWT_HEADER = Buffer.from(JSON.stringify({alg: "EdDSA", typ: "JWT"})).toString("base64url")
 
-/** The audience both sides take when WAYUSE_JWT_AUDIENCE is not set. */
+/** The audience both sides take when none is given. */
 export const DEFAULT_AUDIENCE = "wayuse"

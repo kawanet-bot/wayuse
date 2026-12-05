@@ -1,6 +1,7 @@
 import type * as declared from "@wayuse/build"
 import type {WayuseBuild} from "@wayuse/build"
 import type {WayuseClient} from "wayuse"
+import {DEFAULT_AUDIENCE} from "../jwt/jwt-format.ts"
 import {terminalProblemOf} from "../terminal/terminal-problem.ts"
 import {ConfigError, isRecord, recordOf, stringOf} from "./config/config-check.ts"
 import {chromeOf} from "./config/config-chrome.ts"
@@ -24,6 +25,9 @@ const APT_PACKAGE = /^[a-z0-9][a-z0-9+.-]+$/
 
 // A path of the host that builds. It reaches no Dockerfile and no script, so any that is not empty will do.
 const OUTPUT_DIR = /^[^\0]+$/
+
+// The aud of a token. It reaches no Dockerfile and no script, so any that is not empty will do.
+const AUDIENCE = /^[^\0]+$/
 
 // The entry comes back from there by a path alone, so the address has no scheme and no host of its own.
 const SIGN_IN = /^(?![A-Za-z][A-Za-z0-9+.-]*:|[\/\\]{2})\S+$/
@@ -105,7 +109,8 @@ export const resolveConfig = (input: Input, file: string): Resolved => {
     const redir = apps.redir == null ? undefined : redirOf(apps.redir)
     if (redir && Object.keys(redir.ports).length) installed.redir = redir
 
-    if (config.auth != null && typeof config.auth !== "boolean") throw new ConfigError("config.auth must be false, or left out")
+    // false alone opens the APIs. true checks tokens as a missing item does, and an object says how.
+    const auth = config.auth === false ? undefined : recordOf(config.auth === true ? {} : config.auth, "config.auth", ["audience"])
 
     const given = config.packages ?? []
     if (!Array.isArray(given)) throw new ConfigError("config.packages must be an array")
@@ -125,7 +130,7 @@ export const resolveConfig = (input: Input, file: string): Resolved => {
         screen: screenOf(config.screen),
         packages,
         // Written out either way, so the server opens its APIs for false alone and never for a missing item.
-        auth: config.auth !== false,
+        auth: auth ? {audience: stringOf(auth.audience, "config.auth.audience", AUDIENCE, DEFAULT_AUDIENCE)} : false,
         ...(pages && {console: signIn ? {signIn} : {}}),
         // Present only when given, so an image runs no command unless its owner says so.
         ...(config.terminal != null && {terminal: terminalOf(config.terminal)}),

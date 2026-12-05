@@ -38,7 +38,7 @@ describe(TITLE, () => {
 
     it("passes on to the container the variables it reads, and no key to an image that checks no token", () => {
         const namesOf = (compose: string) => [...compose.matchAll(/^ {6}(\w+): "\$\{\1:-.*\}"$/gm)].map(match => match[1])
-        assert.deepEqual(namesOf(generatedFilesOf(config)["compose.yml"]!), ["WAYUSE_SCREEN_OUTPUTS", "WAYUSE_JWT_PUBLIC_KEY", "WAYUSE_JWT_AUDIENCE"])
+        assert.deepEqual(namesOf(generatedFilesOf(config)["compose.yml"]!), ["WAYUSE_SCREEN_OUTPUTS", "WAYUSE_JWT_PUBLIC_KEY"])
         assert.deepEqual(namesOf(generatedFilesOf(resolveConfig({auth: false}, "wayuse.config.ts"))["compose.yml"]!), ["WAYUSE_SCREEN_OUTPUTS"])
     })
 

@@ -15,7 +15,7 @@ describe(TITLE, () => {
         assert.deepEqual(config.apps, {})
         assert.deepEqual(config.screen, {outputs: 1, width: 1280, height: 960, minWidth: 768, minHeight: 768, maxWidth: 1920, maxHeight: 1920})
         assert.deepEqual(config.packages, [])
-        assert.equal(config.auth, true)
+        assert.deepEqual(config.auth, {audience: "wayuse"})
         assert.deepEqual(config.console, {})
         assert.equal(config.terminal, undefined)
     })
@@ -99,7 +99,13 @@ describe(TITLE, () => {
     it("opens the APIs for false alone", () => {
         assert.equal(resolveConfig({auth: false}, "wayuse.config.ts").auth, false)
         const auth = true as unknown as false
-        assert.equal(resolveConfig({auth}, "wayuse.config.ts").auth, true)
+        assert.deepEqual(resolveConfig({auth}, "wayuse.config.ts").auth, {audience: "wayuse"})
+    })
+
+    it("takes the audience of a token from auth.audience", () => {
+        assert.deepEqual(resolveConfig({}, "wayuse.config.ts").auth, {audience: "wayuse"})
+        assert.deepEqual(resolveConfig({auth: {}}, "wayuse.config.ts").auth, {audience: "wayuse"})
+        assert.deepEqual(resolveConfig({auth: {audience: "https://example.com/"}}, "wayuse.config.ts").auth, {audience: "https://example.com/"})
     })
 
     it("leaves the console out of an image that says false for it", () => {
@@ -179,6 +185,9 @@ describe(TITLE, () => {
         ["a console that is only said to be there", {console: true}],
         ["an auth that is a word", {auth: "off"}],
         ["an auth that is a number", {auth: 0}],
+        ["an empty audience", {auth: {audience: ""}}],
+        ["an audience that is not a string", {auth: {audience: 1}}],
+        ["an unknown item of auth", {auth: {aud: "wayuse"}}],
         ["a sign-in address on another origin", {console: {signIn: "https://example.com/sign-in/?next="}}],
         ["a sign-in address that starts with two slashes", {console: {signIn: "//example.com/sign-in/?next="}}],
         ["a sign-in address that runs a script", {console: {signIn: "javascript:alert(1)//"}}],

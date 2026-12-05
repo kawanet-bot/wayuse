@@ -48,7 +48,6 @@ noVNC is under the MPL 2.0. It comes from its own package and is in none of wayu
 | `--shm-size 256m` | Required. sway dies of a bus error on the 64MB Docker gives by default. |
 | `-e WAYUSE_SCREEN_OUTPUTS=<n>` | The number of screens, `HEADLESS-1` and up, from 1 to 8. Default: `screen.outputs`. Given another number, @wayuse/server answers every request with `503`. |
 | `-e WAYUSE_JWT_PUBLIC_KEY=<key>` | The key @wayuse/server verifies tokens with. Without it, every API that needs a token is refused. |
-| `-e WAYUSE_JWT_AUDIENCE=<string>` | The `aud` a token must carry. Default: `wayuse`. |
 | `-v <volume>:/home/wayuse` | Keeps the home of `wayuse` when the image is rebuilt. Chrome's profile is in it. |
 | `--uts=host` | Optional. `GET /wayuse/status` then reports the host's name in place of the container's id. |
 
@@ -89,7 +88,6 @@ services:
       # A value in .env or the shell wins.
       WAYUSE_SCREEN_OUTPUTS: "${WAYUSE_SCREEN_OUTPUTS:-1}"
       WAYUSE_JWT_PUBLIC_KEY: "${WAYUSE_JWT_PUBLIC_KEY:-}"
-      WAYUSE_JWT_AUDIENCE: "${WAYUSE_JWT_AUDIENCE:-}"
     volumes:
       - "wayuse_home:/home/wayuse"
 ```
@@ -144,7 +142,6 @@ export WAYUSE_IMAGE=${WAYUSE_IMAGE:-"myproject-wayuse"}
 export WAYUSE_PUBLISH=${WAYUSE_PUBLISH:-"127.0.0.1:9580"}
 export WAYUSE_SCREEN_OUTPUTS=${WAYUSE_SCREEN_OUTPUTS:-"1"}
 export WAYUSE_JWT_PUBLIC_KEY=${WAYUSE_JWT_PUBLIC_KEY:-""}
-export WAYUSE_JWT_AUDIENCE=${WAYUSE_JWT_AUDIENCE:-""}
 
 # The container gets the variables named here alone, so the private key of the .env stays out.
 exec docker run --rm --name myproject-wayuse-1 \
@@ -153,7 +150,6 @@ exec docker run --rm --name myproject-wayuse-1 \
     -p "$WAYUSE_PUBLISH:9580" \
     -e WAYUSE_SCREEN_OUTPUTS \
     -e WAYUSE_JWT_PUBLIC_KEY \
-    -e WAYUSE_JWT_AUDIENCE \
     -v myproject_wayuse_home:/home/wayuse \
     "$@" \
     "$WAYUSE_IMAGE"

@@ -31,8 +31,8 @@ const headerOf = (config: Resolved): string =>
  */
 export const passedOf = (config: Resolved): Record<string, string> => ({
     WAYUSE_SCREEN_OUTPUTS: String(config.screen.outputs),
-    // The key is given to each container, and the server has its own default audience. One that checks no token refuses a key.
-    ...(config.auth !== false && {WAYUSE_JWT_PUBLIC_KEY: "", WAYUSE_JWT_AUDIENCE: ""}),
+    // The key is given to each container. One that checks no token refuses a key.
+    ...(config.auth !== false && {WAYUSE_JWT_PUBLIC_KEY: ""}),
 })
 
 const environmentOf = (config: Resolved): string => {

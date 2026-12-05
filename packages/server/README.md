@@ -96,7 +96,6 @@ The private key never goes to the container. [wayuse](../wayuse/README.md) makes
 | Environment variable | Meaning |
 |---|---|
 | `WAYUSE_JWT_PUBLIC_KEY` | The key tokens are verified with. Without it, the server answers every request with `503`, unless the image checks no token. |
-| `WAYUSE_JWT_AUDIENCE` | The `aud` a token must carry. Default: `wayuse`. |
 
 ## HTDOCS
 
@@ -147,7 +146,6 @@ Usage: wayuse-server [options]
   -h, --help           print this usage
 Environment:
   WAYUSE_JWT_PUBLIC_KEY  the key tokens are verified with: without it every request gets 503, unless the image checks no token
-  WAYUSE_JWT_AUDIENCE    the aud a token must carry (default: wayuse)
   WAYUSE_SCREEN_OUTPUTS  the number of screens: other than 1 to 8, every request gets 503
 ```
 
