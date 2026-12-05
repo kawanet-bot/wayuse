@@ -82,6 +82,7 @@ Usage: wayuse <command> [options]
                                   as it is, as a line for an .env file, or as a link that signs in to the console
   --env-file <file>               read variables from the file, as node --env-file does
   --profile <name>                read variables from ~/.config/wayuse/<name>.env, before the command
+                                  (default: default, when there is that file and no --env-file)
   -v, --version                   print this package's version
   -h, --help                      print this usage
 --slot is the first screen when left out. --tab may be left out while Chrome has one tab.
