@@ -106,6 +106,11 @@ exec google-chrome \\
 `.trimStart()
 }
 
+const redirsOf = (config: Resolved): string => {
+    const lines = Object.entries(config.apps.redir?.ports ?? {}).map(([port, target]) => `    "redir -n :${port} ${target}"`)
+    return lines.join(" \\\n")
+}
+
 /**
  * /opt/wayuse/bin/redir-start.sh, for an image with redir.
  */
@@ -117,5 +122,5 @@ set -eu
 
 # A redir that ends is started again alone, and the other ports stay open. Without -n, a redir would look ended at once.
 exec /opt/wayuse/bin/supervise.sh \\
-${Object.entries(config.apps.redir?.ports ?? {}).map(([port, target]) => `    "redir -n :${port} ${target}"`).join(" \\\n")}
+${redirsOf(config)}
 `.trimStart()
