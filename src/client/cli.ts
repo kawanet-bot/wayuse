@@ -10,6 +10,7 @@ import {execCommand} from "./cli-exec.ts"
 import {type CLIIO, type CommandHandler, ENV_FILE_OPTION, EXIT_FAILURE, UsageError} from "./cli-io.ts"
 import {jwtCommand} from "./cli-jwt.ts"
 import {packageOf, runPackage} from "./cli-package.ts"
+import {profileFileOf} from "./cli-profile.ts"
 import {slotCommand} from "./cli-slot.ts"
 import {CLIENT_USAGE} from "./usage.ts"
 import {VERSION} from "./version.ts"
@@ -37,6 +38,7 @@ const COMMANDS: Record<string, CommandHandler> = {
 
 // The options before the command. -h and -v take no command, and --env-file may also follow it.
 const GLOBAL = {
+    profile: {type: "string", multiple: true},
     "env-file": {type: "string", multiple: true},
     version: {type: "boolean", short: "v"},
     help: {type: "boolean", short: "h"},
@@ -74,7 +76,10 @@ const runCommand = async (args: string[], io: CLIIO): Promise<number> => {
 
     // Every handler reads them itself, so the last one named wins. With =, a name that starts with - stays a value.
     const envFiles = (global["env-file"] ?? []).map(file => `--env-file=${file}`)
-    return await dispatch(command, [...envFiles, ...rest], io)
+
+    // A profile is one more file, read ahead of the others. So a file named by --env-file wins over it.
+    const profiles = (global.profile ?? []).map(name => `--env-file=${profileFileOf(name, io.env)}`)
+    return await dispatch(command, [...profiles, ...envFiles, ...rest], io)
 }
 
 /**

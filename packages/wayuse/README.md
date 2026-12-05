@@ -81,6 +81,7 @@ Usage: wayuse <command> [options]
                                   print a JWT signed with WAYUSE_JWT_PRIVATE_KEY, for WAYUSE_JWT_AUDIENCE:
                                   as it is, as a line for an .env file, or as a link that signs in to the console
   --env-file <file>               read variables from the file, as node --env-file does
+  --profile <name>                read variables from ~/.config/wayuse/<name>.env, before the command
   -v, --version                   print this package's version
   -h, --help                      print this usage
 --slot is the first screen when left out. --tab may be left out while Chrome has one tab.
@@ -131,6 +132,7 @@ npx wayuse jwt public-key --env-file .env                     # WAYUSE_JWT_PUBLI
 ```
 
 `--env-file <file>` reads the variables of a file, as the option of the same name in Node.js does: the environment wins over it, and of two files the later one.
+`--profile <name>` reads `~/.config/wayuse/<name>.env` the same way: see [docs/profiles.md](https://github.com/kawanet/wayuse/blob/main/docs/profiles.md).
 Give the container `WAYUSE_JWT_PUBLIC_KEY`, and never the private key.
 `jwt keygen` makes a new pair each time, and tokens signed with an earlier one stop working. Keep `.env` out of version control.
 
