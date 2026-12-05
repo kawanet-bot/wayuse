@@ -1,9 +1,9 @@
 import type {WayuseBuild} from "@wayuse/build"
 import assert from "node:assert/strict"
 import {describe, it} from "node:test"
-import {ConfigError} from "./config-check.ts"
-import {DEFAULT_POLICIES} from "./config-chrome.ts"
 import {consoleTerserOf, consoleVarsOf, outputDirOf, resolveConfig} from "./config.ts"
+import {ConfigError} from "./config/config-check.ts"
+import {DEFAULT_POLICIES} from "./config/config-chrome.ts"
 
 const TITLE = "build/config.test.ts"
 

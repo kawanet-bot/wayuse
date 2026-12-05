@@ -3,7 +3,7 @@ import {describe, it} from "node:test"
 import {ConfigError} from "./config-check.ts"
 import {timezoneOf} from "./config-timezone.ts"
 
-const TITLE = "build/config-timezone.test.ts"
+const TITLE = "build/config/config-timezone.test.ts"
 
 describe(TITLE, () => {
     it("takes the time zone of the host, and Etc/UTC for one unknown", () => {

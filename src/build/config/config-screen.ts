@@ -1,7 +1,7 @@
 // screen of the configuration, which is the size of the screens and the bounds of a resize.
 
 import type {WayuseClient} from "wayuse"
-import {outputsProblemOf} from "../screen/outputs.ts"
+import {outputsProblemOf} from "../../screen/outputs.ts"
 import {ConfigError, recordOf} from "./config-check.ts"
 
 // From 1024x768 to 1920x1080, turned either way. A larger screen takes more of /dev/shm.
