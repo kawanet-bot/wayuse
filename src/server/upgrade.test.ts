@@ -3,7 +3,7 @@ import http from "node:http"
 import net from "node:net"
 import {after, before, describe, it} from "node:test"
 import {resolveConfig} from "../build/config.ts"
-import {socketOf} from "../test-utils/ws-client.ts"
+import {socketOf, statusOf} from "../test-utils/ws-client.ts"
 import {createAuthTickets} from "./auth/auth-ticket.ts"
 import {createUpgradeHandler} from "./upgrade.ts"
 
@@ -31,6 +31,15 @@ describe(TITLE, () => {
         server.closeAllConnections()
         await new Promise(resolve => server.close(resolve))
         await new Promise(resolve => wayvnc.close(resolve))
+    })
+
+    it("answers 404 for a path of neither /exec nor /wayvnc/, and leaves the ticket unused", async () => {
+        const ticket = tickets.issue()
+        for (const path of ["/", "/nosuch", "/exec/", "/wayvnc"]) {
+            assert.equal(await statusOf(`http://${origin}${path}`, `v1.wayuse, ticket.${ticket}`), 404, path)
+        }
+        const socket = await socketOf(`http://${origin}/exec`, `v1.wayuse, ticket.${ticket}`)
+        socket.destroy()
     })
 
     it("pings a WebSocket at /exec that carries nothing", async () => {
