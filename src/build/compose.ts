@@ -35,6 +35,14 @@ export const passedOf = (config: Resolved): Record<string, string> => ({
     ...(config.auth !== false && {WAYUSE_JWT_PUBLIC_KEY: "", WAYUSE_JWT_AUDIENCE: ""}),
 })
 
+const environmentOf = (config: Resolved): string => {
+    const lines = Object.entries(passedOf(config)).map(([name, value]) => {
+        const interpolated = `\${${name}:-${value}}`
+        return `      ${name}: ${JSON.stringify(interpolated)}`
+    })
+    return lines.join("\n")
+}
+
 /**
  * compose.yml
  */
@@ -60,7 +68,7 @@ services:
       - "\${WAYUSE_PUBLISH:-${PUBLISH}}:${PORT}"
     environment:
       # A value in .env or the shell wins.
-${Object.entries(passedOf(config)).map(([name, value]) => `      ${name}: ${JSON.stringify(`\${${name}:-${value}}`)}`).join("\n")}
+${environmentOf(config)}
     volumes:
       - "${VOLUME}:${VOLUME_TARGET}"
 `.trimStart()
