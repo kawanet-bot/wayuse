@@ -3,7 +3,7 @@ import type {WayuseBuild} from "@wayuse/build"
 import type {WayuseClient} from "wayuse"
 import {outputsProblemOf} from "../screen/outputs.ts"
 import {terminalProblemOf} from "../terminal/terminal-problem.ts"
-import {ConfigError, isRecord, recordOf} from "./config-check.ts"
+import {ConfigError, isRecord, recordOf, stringOf} from "./config-check.ts"
 import {chromeOf} from "./config-chrome.ts"
 import {redirOf} from "./config-redir.ts"
 import {VERSION} from "./version.ts"
@@ -51,12 +51,6 @@ const SHELL = /^\/[^\s\0]+$/
 const DEFAULT_SCREEN = {outputs: 1, width: 1280, height: 960, minWidth: 768, minHeight: 768, maxWidth: 1920, maxHeight: 1920}
 
 export const defineConfig: typeof declared.defineConfig = config => config
-
-const stringOf = (value: unknown, path: string, pattern: RegExp, fallback: string): string => {
-    if (value == null) return fallback
-    if (typeof value !== "string" || !pattern.test(value)) throw new ConfigError(`${path} is not valid: ${JSON.stringify(value)}`)
-    return value
-}
 
 // The default is checked like a given value. A bound given alone may leave it outside.
 const integerOf = (value: unknown, path: string, min: number, max: number, fallback: number): number => {
