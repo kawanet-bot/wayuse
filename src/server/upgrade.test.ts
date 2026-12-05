@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import http from "node:http"
-import type net from "node:net"
+import net from "node:net"
 import {after, before, describe, it, mock} from "node:test"
 import {resolveConfig} from "../build/config.ts"
 import {socketOf} from "../test-utils/ws-client.ts"
@@ -14,13 +14,17 @@ const TITLE = "server/upgrade.test.ts"
 describe(TITLE, () => {
     const tickets = createAuthTickets()
     const config = resolveConfig({terminal: {shell: "/bin/sh"}}, "wayuse.config.ts")
+    // A wayvnc that never speaks, so nothing but the pings reaches the WebSocket.
+    const wayvnc = net.createServer()
     let server: http.Server
     let origin: string
 
     before(async () => {
         // Mocked for the whole file: a WebSocket of one test may close during the next, and clears its interval there.
         mock.timers.enable({apis: ["setInterval"]})
-        server = http.createServer().on("upgrade", await createUpgradeHandler({config, tickets, vncPort: () => 9, log: () => 0}))
+        await new Promise<void>(resolve => wayvnc.listen(0, "127.0.0.1", resolve))
+        const vncPort = () => (wayvnc.address() as net.AddressInfo).port
+        server = http.createServer().on("upgrade", await createUpgradeHandler({config, tickets, vncPort, log: () => 0}))
         await new Promise<void>(resolve => server.listen(0, "127.0.0.1", resolve))
         origin = `127.0.0.1:${(server.address() as net.AddressInfo).port}`
     })
@@ -28,6 +32,7 @@ describe(TITLE, () => {
     after(async () => {
         server.closeAllConnections()
         await new Promise(resolve => server.close(resolve))
+        await new Promise(resolve => wayvnc.close(resolve))
         mock.timers.reset()
     })
 
@@ -47,5 +52,13 @@ describe(TITLE, () => {
         mock.timers.tick(KEEPALIVE_MSEC)
         mock.timers.tick(KEEPALIVE_MSEC)
         await closed
+    })
+
+    it("pings a WebSocket to a wayvnc that carries nothing", async () => {
+        const socket = await socketOf(`http://${origin}/wayvnc/HEADLESS-1`, `v1.wayuse, ticket.${tickets.issue()}`)
+        const ping = new Promise<Buffer>(resolve => socket.once("data", resolve))
+        mock.timers.tick(KEEPALIVE_MSEC)
+        assert.deepEqual(await ping, Buffer.from([0x89, 0x00]))
+        socket.destroy()
     })
 })

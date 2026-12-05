@@ -6,6 +6,7 @@ import {createWebSocketStream} from "ws"
 import {MAX_OUTPUTS} from "../../screen/outputs.ts"
 import type {AuthTickets} from "../auth/auth-ticket.ts"
 import {createTicketWss, refusalOf, refuse} from "../auth/auth-upgrade.ts"
+import {keepAlive} from "../utils/keep-alive.ts"
 
 export interface WayvncProxyOptions {
     tickets: AuthTickets
@@ -53,6 +54,7 @@ export const createWayvncProxy = ({tickets, vncPort, log}: WayvncProxyOptions) =
         tcp.once("connect", () => {
             wss.handleUpgrade(req, socket, head, ws => {
                 upgraded = true
+                keepAlive(ws)
                 const started = Date.now()
                 const stream = createWebSocketStream(ws)
                 const close = () => {
