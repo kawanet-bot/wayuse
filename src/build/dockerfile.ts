@@ -84,6 +84,9 @@ export const RUNTIME_ENV = [
     "SWAYSOCK=/run/wayuse/sway.sock",
 ]
 
+// Where a user's own commands go by the XDG Base Directory Specification. ~/.profile adds it for a login shell alone, which the server is not.
+const USER_PATH = "PATH=/home/wayuse/.local/bin:$PATH"
+
 /** The processes the container keeps running, in the order they start. */
 export const commandsOf = (config: Resolved): string[] => [
     "/opt/wayuse/bin/dbus-start.sh",
@@ -99,6 +102,7 @@ EXPOSE ${PORT}
 USER wayuse
 WORKDIR /home/wayuse
 ENV ${RUNTIME_ENV.join(" ")}
+ENV ${USER_PATH}
 ENTRYPOINT ${JSON.stringify(["/usr/bin/tini", "--"])}
 CMD ${JSON.stringify(["/opt/wayuse/bin/container-start.sh", ...commandsOf(config)])}
 `.trim()

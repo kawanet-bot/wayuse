@@ -131,6 +131,11 @@ describe(TITLE, () => {
         assert.ok(dockerfile.indexOf("RUN chmod 755") < dockerfile.indexOf("\nUSER wayuse\n"))
     })
 
+    it("puts the commands of the user's home on the PATH, ahead of the image's own", () => {
+        const dockerfile = generatedFilesOf(config)["Dockerfile"]!
+        assert.match(dockerfile, /^ENV PATH=\/home\/wayuse\/\.local\/bin:\$PATH$/m)
+    })
+
     it("quotes an environment value so that the shell runs none of it", () => {
         assert.equal(shellDefaultsOf({A: "it's \"$(date)\" `id` \\"}), "export A=${A:-\"it's \\\"\\$(date)\\\" \\`id\\` \\\\\"}\n")
     })
