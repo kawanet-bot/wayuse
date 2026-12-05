@@ -1,0 +1,40 @@
+import assert from "node:assert/strict"
+import http from "node:http"
+import type net from "node:net"
+import {after, before, describe, it} from "node:test"
+import {resolveConfig} from "../build/config.ts"
+import {socketOf} from "../test-utils/ws-client.ts"
+import {createAuthTickets} from "./auth/auth-ticket.ts"
+import {createUpgradeHandler} from "./upgrade.ts"
+import {KEEPALIVE_MSEC} from "./utils/keep-alive.ts"
+
+const TITLE = "server/upgrade.test.ts"
+
+// A file apart from the other WebSockets: one that closes while the timers are mocked would leave its real interval behind.
+describe(TITLE, () => {
+    const tickets = createAuthTickets()
+    const config = resolveConfig({terminal: {shell: "/bin/sh"}}, "wayuse.config.ts")
+    let server: http.Server
+    let origin: string
+
+    before(async () => {
+        server = http.createServer().on("upgrade", await createUpgradeHandler({config, tickets, vncPort: () => 9, log: () => 0}))
+        await new Promise<void>(resolve => server.listen(0, "127.0.0.1", resolve))
+        origin = `127.0.0.1:${(server.address() as net.AddressInfo).port}`
+    })
+
+    after(async () => {
+        server.closeAllConnections()
+        await new Promise(resolve => server.close(resolve))
+    })
+
+    it("pings a WebSocket at /exec that carries nothing", async t => {
+        t.mock.timers.enable({apis: ["setInterval"]})
+        const socket = await socketOf(`http://${origin}/exec`, `v1.wayuse, ticket.${tickets.issue()}`)
+        const ping = new Promise<Buffer>(resolve => socket.once("data", resolve))
+        t.mock.timers.tick(KEEPALIVE_MSEC)
+        // A ping with nothing in it, unmasked as the server's frames are.
+        assert.deepEqual(await ping, Buffer.from([0x89, 0x00]))
+        socket.destroy()
+    })
+})

@@ -4,6 +4,7 @@ import type {WayuseClient} from "wayuse"
 import {sizeOf} from "../../api/exec-protocol.ts"
 import type {AuthTickets} from "../auth/auth-ticket.ts"
 import {createTicketWss, refusalOf, refuse} from "../auth/auth-upgrade.ts"
+import {keepAlive} from "../utils/keep-alive.ts"
 import {runWithPipes} from "./exec-pipes.ts"
 import {type ExecRunOptions, failureOf} from "./exec-run.ts"
 
@@ -45,6 +46,7 @@ export const createExecHandler = async ({tickets, ...options}: ExecHandlerOption
         wss.handleUpgrade(req, socket, head, ws => {
             // A frame that breaks the protocol is an error event. Without a listener, it would end the server.
             ws.on("error", error => options.log(`exec ${error}`))
+            keepAlive(ws)
 
             ws.once("message", (data, isBinary) => {
                 const request = isBinary ? undefined : requestOf(String(data))
