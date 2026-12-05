@@ -82,9 +82,15 @@ describe(TITLE, () => {
         assert.match(stderr, /^help takes one command at most\nUsage: wayuse <command>/)
     })
 
-    it("ignores --env-file with help", async () => {
+    it("ignores --env-file and --profile with help", async () => {
         const missing = join(tmpdir(), "wayuse-nosuch", ".env")
         const usage = await run(["--help"])
         assert.deepEqual(await run(["help", "--env-file", missing]), usage)
+        assert.deepEqual(await run(["--profile", "nosuch", "help"]), usage)
+
+        const seen: unknown[] = []
+        const load = async (name: string) => ({CLI: async ({args}: {args: string[]}) => seen.push(name, args)})
+        await run(["--profile", "nosuch", "help", "build"], load)
+        assert.deepEqual(seen, ["@wayuse/build", ["--help"]])
     })
 })
