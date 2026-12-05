@@ -59,26 +59,22 @@ describe(TITLE, () => {
         const prev = process.cwd()
 
         try {
-            await writeFile(first, `WAYUSE_JWT_PRIVATE_KEY=${privateKey}\nWAYUSE_JWT_AUDIENCE=first-aud\n`)
-            await writeFile(join(dir, second), "WAYUSE_JWT_AUDIENCE=second-aud\n")
-            await writeFile(third, "WAYUSE_JWT_AUDIENCE=third-aud\n")
+            await writeFile(first, `WAYUSE_JWT_PRIVATE_KEY=${privateKey}\nWAYUSE_URL=http://first.example/\n`)
+            await writeFile(join(dir, second), "WAYUSE_URL=http://second.example/\n")
+            await writeFile(third, "WAYUSE_URL=http://third.example/\n")
             process.chdir(dir)
 
             const callerEnv: Record<string, string | undefined> = {}
-            const dashFirst = await run(["jwt", "sign", "--env-file", first, `--env-file=${second}`, "--sub", "alice"], callerEnv)
+            const dashFirst = await run(["jwt", "sign", "--env-file", first, `--env-file=${second}`, "--sub", "alice", "--format", "url"], callerEnv)
             assert.equal(dashFirst.code, 0)
             assert.equal(dashFirst.stderr, "")
             assert.equal("WAYUSE_JWT_PRIVATE_KEY" in callerEnv, false)
+            assert.match(dashFirst.stdout, /^http:\/\/second\.example\/console\/#!\?jwt=/)
 
-            const secondPayload = JSON.parse(Buffer.from(dashFirst.stdout.trim().split(".")[1]!, "base64url").toString()) as Record<string, unknown>
-            assert.equal(secondPayload.sub, "alice")
-            assert.equal(secondPayload.aud, "second-aud")
-
-            const afterWins = await run(["jwt", "sign", "--env-file", first, `--env-file=${second}`, "--env-file", third, "--sub", "alice"], callerEnv)
+            const afterWins = await run(["jwt", "sign", "--env-file", first, `--env-file=${second}`, "--env-file", third, "--sub", "alice", "--format", "url"], callerEnv)
             assert.equal(afterWins.code, 0)
             assert.equal(afterWins.stderr, "")
-            const thirdPayload = JSON.parse(Buffer.from(afterWins.stdout.trim().split(".")[1]!, "base64url").toString()) as Record<string, unknown>
-            assert.equal(thirdPayload.aud, "third-aud")
+            assert.match(afterWins.stdout, /^http:\/\/third\.example\/console\/#!\?jwt=/)
         } finally {
             process.chdir(prev)
             await rm(dir, {recursive: true, force: true})

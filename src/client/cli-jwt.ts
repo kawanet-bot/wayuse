@@ -10,6 +10,7 @@ import {withEnvFiles} from "./cli-profile.ts"
 const OPTIONS = {
     ...ENV_FILE_OPTION,
     sub: {type: "string"},
+    aud: {type: "string"},
     claim: {type: "string", multiple: true},
     format: {type: "string"},
 } as const
@@ -33,7 +34,7 @@ const claimsOf = (items: string[]): Record<string, unknown> => {
     return claims
 }
 
-const runJwt = (command: string | undefined, {sub, claim, format}: {sub?: string, claim?: string[], format?: Format}, env: Env): string => {
+const runJwt = (command: string | undefined, {sub, aud, claim, format}: {sub?: string, aud?: string, claim?: string[], format?: Format}, env: Env): string => {
     if (command === "keygen") {
         const pair = generateKeyPair()
         if (format === "json") return jsonOf(pair)
@@ -49,8 +50,9 @@ const runJwt = (command: string | undefined, {sub, claim, format}: {sub?: string
 
     if (command === "sign") {
         if (!sub) throw new UsageError("--sub is required")
-        const aud = env.WAYUSE_JWT_AUDIENCE || DEFAULT_AUDIENCE
-        const jwt = signJwt({...claimsOf(claim ?? []), aud, sub}, privateKeyOf(env))
+        // No server takes an empty audience, so a token for one would be refused everywhere.
+        if (aud === "") throw new UsageError("--aud must not be empty")
+        const jwt = signJwt({...claimsOf(claim ?? []), aud: aud ?? DEFAULT_AUDIENCE, sub}, privateKeyOf(env))
         if (format === "json") return jsonOf(jwt)
         if (format === "env") return `WAYUSE_JWT=${jwt}\n`
         // The server is not asked, so the link is made for an image without the console too.

@@ -15,8 +15,8 @@ export declare namespace WayuseClient {
         /** The size a screen has until a client resizes it, and the bounds of a resize. */
         screen: {outputs: number, width: number, height: number, minWidth: number, minHeight: number, maxWidth: number, maxHeight: number}
         packages: string[]
-        /** Whether the server asks for a token. Only false opens every API. */
-        auth: boolean
+        /** How the server checks a token. Only false opens every API. */
+        auth: AuthConfig | false
         /** Present only in an image that has the console. */
         console?: ConsoleConfig
         /** Present only in an image whose server runs commands. */
@@ -34,6 +34,11 @@ export declare namespace WayuseClient {
 
     interface RedirConfig {
         ports: Record<number, string>
+    }
+
+    interface AuthConfig {
+        /** The `aud` a token must carry. */
+        audience: string
     }
 
     interface ConsoleConfig {
@@ -232,7 +237,7 @@ export declare namespace WayuseClient {
 
     /** The claims @wayuse/server reads. Any other claim passes through to GET /auth/me. */
     interface JwtClaims {
-        /** Must equal the server's WAYUSE_JWT_AUDIENCE. */
+        /** Must equal auth.audience of the image's configuration. */
         aud: string
         /** Who the token was issued to. */
         sub: string

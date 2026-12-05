@@ -6,8 +6,8 @@ const TITLE = "terminal/terminal-problem.test.ts"
 
 describe(TITLE, () => {
     it("lets an image that checks tokens have a terminal", () => {
-        assert.equal(terminalProblemOf({auth: true, terminal: {shell: "/usr/bin/bash"}}), undefined)
-        assert.equal(terminalProblemOf({auth: true}), undefined)
+        assert.equal(terminalProblemOf({auth: {audience: "wayuse"}, terminal: {shell: "/usr/bin/bash"}}), undefined)
+        assert.equal(terminalProblemOf({auth: {audience: "wayuse"}}), undefined)
     })
 
     it("lets an image that checks no token go without a terminal", () => {

@@ -33,12 +33,18 @@ describe(TITLE, () => {
 
         // The compose file publishes the port under its own number, which is where the client's default looks.
         const compose = generatedFilesOf(config)["compose.yml"]!
-        assert.equal(compose.match(/^ +- "\$\{WAYUSE_PUBLISH:-127\.0\.0\.1:(\d+)\}:(\d+)"$/m)?.slice(1).join(), `${port},${port}`)
+        assert.equal(compose.match(/^ +- "127\.0\.0\.1:(\d+):(\d+)"$/m)?.slice(1).join(), `${port},${port}`)
+    })
+
+    it("publishes the port where docker.publish says, without Docker Compose too", () => {
+        const files = generatedFilesOf(config, {publish: "0.0.0.0:19580"})
+        assert.match(files["compose.yml"]!, /^ {6}- "0\.0\.0\.0:19580:9580"$/m)
+        assert.match(files["docker-run.sh"]!, /^ {4}-p "0\.0\.0\.0:19580:9580" \\$/m)
     })
 
     it("passes on to the container the variables it reads, and no key to an image that checks no token", () => {
         const namesOf = (compose: string) => [...compose.matchAll(/^ {6}(\w+): "\$\{\1:-.*\}"$/gm)].map(match => match[1])
-        assert.deepEqual(namesOf(generatedFilesOf(config)["compose.yml"]!), ["WAYUSE_SCREEN_OUTPUTS", "WAYUSE_JWT_PUBLIC_KEY", "WAYUSE_JWT_AUDIENCE"])
+        assert.deepEqual(namesOf(generatedFilesOf(config)["compose.yml"]!), ["WAYUSE_SCREEN_OUTPUTS", "WAYUSE_JWT_PUBLIC_KEY"])
         assert.deepEqual(namesOf(generatedFilesOf(resolveConfig({auth: false}, "wayuse.config.ts"))["compose.yml"]!), ["WAYUSE_SCREEN_OUTPUTS"])
     })
 

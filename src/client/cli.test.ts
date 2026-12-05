@@ -173,6 +173,16 @@ describe(TITLE, () => {
         assert.deepEqual(claims, {admin: true, team: "dev", aud: "wayuse", sub: "alice"})
     })
 
+    it("signs for the audience --aud names", async () => {
+        const env: Env = Object.fromEntries((await run(["jwt", "keygen"], {})).stdout.trim().split("\n").map(line => line.split(/=(.*)/s).slice(0, 2)))
+        const jwt = (await run(["jwt", "sign", "--sub", "alice", "--aud", "other"], env)).stdout.trim()
+        assert.equal(JSON.parse(Buffer.from(jwt.split(".")[1]!, "base64url").toString()).aud, "other")
+
+        const empty = await run(["jwt", "sign", "--sub", "alice", "--aud", ""], env)
+        assert.equal(empty.code, 95)
+        assert.match(empty.stderr, /^--aud must not be empty\n/)
+    })
+
     it("takes what the environment lacks from the file --env-file names", async () => {
         const dir = await mkdtemp(join(tmpdir(), "wayuse-"))
         try {

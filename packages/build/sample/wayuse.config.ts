@@ -4,6 +4,9 @@ export default defineConfig({
     output: {
         dir: "docker/wayuse",
     },
+    docker: {
+        publish: "127.0.0.1:9580",
+    },
     node: {
         version: process.versions.node,
     },

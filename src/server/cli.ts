@@ -95,14 +95,14 @@ export const CLI: typeof declared.CLI = async ({args}) => {
     }
 
     const config = JSON.parse(readFileSync(options.config, "utf8")) as WayuseClient.Config
-    const {WAYUSE_JWT_PUBLIC_KEY, WAYUSE_JWT_AUDIENCE, WAYUSE_SCREEN_OUTPUTS} = process.env
+    const {WAYUSE_JWT_PUBLIC_KEY, WAYUSE_SCREEN_OUTPUTS} = process.env
 
     const listen = (fetch: Parameters<typeof serve>[0]["fetch"]) => serve({fetch, port: options.port}, ({port}) => {
         process.stderr.write(`@wayuse/server ${VERSION} http://localhost:${port}/ok\n`)
     })
 
     // An image has to agree with itself and with the container it runs in. Nothing of the application is built: whoever asks gets the reason.
-    const problem = terminalProblemOf(config) ?? keyProblemOf(config.auth, WAYUSE_JWT_PUBLIC_KEY) ?? screenOutputsProblemOf(WAYUSE_SCREEN_OUTPUTS)
+    const problem = terminalProblemOf(config) ?? keyProblemOf(config.auth !== false, WAYUSE_JWT_PUBLIC_KEY) ?? screenOutputsProblemOf(WAYUSE_SCREEN_OUTPUTS)
     if (problem) {
         process.stderr.write(`${problem}\n`)
         return closed(listen(createUnavailableApp(problem, process.stderr).fetch))
@@ -111,7 +111,8 @@ export const CLI: typeof declared.CLI = async ({args}) => {
     const publicKey = WAYUSE_JWT_PUBLIC_KEY ? parsePublicKey(WAYUSE_JWT_PUBLIC_KEY) : undefined
     if (!publicKey) process.stderr.write("config.auth is false: every API is open, with no token\n")
 
-    const auth = {publicKey, audience: WAYUSE_JWT_AUDIENCE || DEFAULT_AUDIENCE}
+    // auth false has no audience, nor does the configuration of an earlier build.
+    const auth = {publicKey, audience: (config.auth && config.auth.audience) || DEFAULT_AUDIENCE}
     const tickets = createAuthTickets()
     const app = await createApp({config, stderr: process.stderr, auth, runtimeDir: process.env.XDG_RUNTIME_DIR ?? "", tickets, htdocsDir: options.htdocs})
 
