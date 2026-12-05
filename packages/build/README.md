@@ -18,7 +18,7 @@ export default defineConfig({
     apps: {
         chrome: {
             channel: "stable",
-            env: {LANGUAGE: "en"},
+            env: {LANGUAGE: "ja"},
         },
     },
     timezone: "Asia/Tokyo",
