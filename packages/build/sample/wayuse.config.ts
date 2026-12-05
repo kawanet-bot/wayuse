@@ -10,7 +10,7 @@ export default defineConfig({
     apps: {
         chrome: {
             channel: "stable",
-            env: {LANGUAGE: "ja"},
+            env: {LANGUAGE: "en"},
             // The defaults. What is written here replaces them.
             policies: {
                 BrowserGuestModeEnabled: false,
