@@ -12,7 +12,7 @@ export declare namespace WayuseBuild {
         node?: NodeConfig
         /** Applications in the image. One without a key is not installed. */
         apps?: AppsConfig
-        /** IANA time zone of the whole container, such as "Asia/Tokyo". Default: "Etc/UTC". */
+        /** IANA time zone of the whole container, such as "Asia/Tokyo". Default: the one of the host that builds, or "Etc/UTC" for a host with none. */
         timezone?: string
         /** The size a screen has until a client resizes it, and the bounds of a resize. */
         screen?: ScreenConfig
@@ -48,11 +48,13 @@ export declare namespace WayuseBuild {
         env?: Record<string, string>
         /** Chrome's managed policies, under Chrome's own names. Given, they replace the defaults, which keep Chrome to one profile. */
         policies?: Record<string, unknown>
+        /** Chrome's User-Agent. Default: Chrome's own. It is baked into the image, and no variable of the container changes it. */
+        userAgent?: string
     }
 
     interface RedirConfig {
-        /** The ports to listen on, each with where it forwards to. {9223: "127.0.0.1:9222"} forwards port 9223 to Chrome DevTools Protocol. */
-        ports: Record<number, string>
+        /** The ports to listen on, each with where it forwards to. {9223: "127.0.0.1:9222"} forwards port 9223 to Chrome DevTools Protocol. Without one, redir is not installed. */
+        ports?: Record<number, string>
     }
 
     interface ScreenConfig {

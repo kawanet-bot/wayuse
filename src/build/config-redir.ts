@@ -24,8 +24,5 @@ export const redirOf = (value: unknown): WayuseClient.RedirConfig => {
         ports[+port] = target
     }
 
-    // With no port there is no redir to keep running, and the start script would end at once.
-    if (!Object.keys(ports).length) throw new ConfigError("config.apps.redir.ports is required")
-
     return {ports}
 }

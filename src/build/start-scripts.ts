@@ -1,7 +1,7 @@
 // The start scripts that take values of the configuration. The other scripts are copied from assets/ as they are.
 
 import type {WayuseClient} from "wayuse"
-import {shellDefaultsOf} from "./shell-env.ts"
+import {quote, shellDefaultsOf} from "./shell-env.ts"
 import {SWAY_CONFIG} from "./sway-config.ts"
 
 type Resolved = WayuseClient.Config
@@ -63,7 +63,11 @@ const exportsOf = (env: Record<string, string>): string => Object.entries(env).m
 /**
  * /opt/wayuse/bin/chrome-start.sh, for an image with Chrome.
  */
-export const chromeStartOf = (config: Resolved): string => `
+export const chromeStartOf = (config: Resolved): string => {
+    // Without one, the last line is left blank, which ends the command as well.
+    const userAgent = config.apps.chrome?.userAgent == null ? "" : `--user-agent=${quote(config.apps.chrome.userAgent)}`
+
+    return `
 #!/bin/bash
 ${headerOf(config)}
 # Starts Chrome on the sway session, with no window until a client opens one.
@@ -98,8 +102,9 @@ exec google-chrome \\
     --no-startup-window \\
     --no-sandbox \\
     --disable-dev-shm-usage \\
-    \${WAYUSE_USER_AGENT:+"--user-agent=$WAYUSE_USER_AGENT"}
+    ${userAgent}
 `.trimStart()
+}
 
 /**
  * /opt/wayuse/bin/redir-start.sh, for an image with redir.

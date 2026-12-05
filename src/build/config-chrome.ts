@@ -17,7 +17,7 @@ const ENV_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/
 const TAKEN_ENV = [...RUNTIME_ENV.map(line => line.split("=")[0]), ...Object.keys(CHROME_START_ENV), "PATH", "HOME", "HOSTNAME", "PWD", "SHLVL", "_"]
 
 export const chromeOf = (value: unknown): WayuseClient.ChromeConfig => {
-    const chrome = recordOf(value, "config.apps.chrome", ["channel", "env", "policies"])
+    const chrome = recordOf(value, "config.apps.chrome", ["channel", "env", "policies", "userAgent"])
 
     const channel = chrome.channel ?? "stable"
     if (!CHANNELS.includes(channel as typeof CHANNELS[number])) {
@@ -36,5 +36,11 @@ export const chromeOf = (value: unknown): WayuseClient.ChromeConfig => {
     const policies = chrome.policies ?? DEFAULT_POLICIES
     if (!isRecord(policies)) throw new ConfigError("config.apps.chrome.policies must be an object")
 
-    return {channel: channel as typeof CHANNELS[number], env, policies: {...policies}}
+    // Chrome sends it as a header, which a control character would break. An empty one leaves Chrome's own.
+    const userAgent = chrome.userAgent ?? ""
+    if (typeof userAgent !== "string" || /[\0-\x1f\x7f]/.test(userAgent)) {
+        throw new ConfigError(`config.apps.chrome.userAgent must be a string without control characters: ${JSON.stringify(userAgent)}`)
+    }
+
+    return {channel: channel as typeof CHANNELS[number], env, policies: {...policies}, ...(userAgent !== "" && {userAgent})}
 }

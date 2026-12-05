@@ -3,7 +3,7 @@ import assert from "node:assert/strict"
 import {describe, it} from "node:test"
 import {ConfigError} from "./config-check.ts"
 import {DEFAULT_POLICIES} from "./config-chrome.ts"
-import {consoleTerserOf, consoleVarsOf, outputDirOf, resolveConfig} from "./config.ts"
+import {consoleTerserOf, consoleVarsOf, outputDirOf, resolveConfig, timezoneOf} from "./config.ts"
 
 const TITLE = "build/config.test.ts"
 
@@ -13,7 +13,6 @@ describe(TITLE, () => {
         assert.match(config.wayuse.build.version, /^\d+\.\d+\.\d+/)
         assert.equal(config.node.version, process.versions.node)
         assert.deepEqual(config.apps, {})
-        assert.equal(config.timezone, "Etc/UTC")
         assert.deepEqual(config.screen, {outputs: 1, width: 1280, height: 960, minWidth: 768, minHeight: 768, maxWidth: 1920, maxHeight: 1920})
         assert.deepEqual(config.packages, [])
         assert.equal(config.auth, true)
@@ -27,12 +26,19 @@ describe(TITLE, () => {
 
     it("installs Chrome only when its key is present", () => {
         assert.deepEqual(resolveConfig({apps: {chrome: {}}}, "wayuse.config.ts").apps, {chrome: {channel: "stable", env: {}, policies: DEFAULT_POLICIES}})
+        assert.deepEqual(resolveConfig({apps: {chrome: {userAgent: ""}}}, "wayuse.config.ts").apps, {chrome: {channel: "stable", env: {}, policies: DEFAULT_POLICIES}})
+        assert.equal(resolveConfig({apps: {chrome: {userAgent: "Test/1.0"}}}, "wayuse.config.ts").apps.chrome?.userAgent, "Test/1.0")
         assert.deepEqual(resolveConfig({apps: {}}, "wayuse.config.ts").apps, {})
     })
 
     it("installs redir only when its key is present, with the ports as given", () => {
         const ports = {9223: "127.0.0.1:9222", 18081: "host.docker.internal:18081"}
         assert.deepEqual(resolveConfig({apps: {redir: {ports}}}, "wayuse.config.ts").apps, {redir: {ports}})
+    })
+
+    it("leaves redir out without a port", () => {
+        assert.deepEqual(resolveConfig({apps: {redir: {ports: {}}}}, "wayuse.config.ts").apps, {})
+        assert.deepEqual(resolveConfig({apps: {redir: {}}}, "wayuse.config.ts").apps, {})
     })
 
     it("keeps what is given", () => {
@@ -58,6 +64,21 @@ describe(TITLE, () => {
         assert.deepEqual(resolveConfig({apps: {chrome: {policies: {}}}}, "wayuse.config.ts").apps.chrome?.policies, {})
         const policies = null as unknown as undefined
         assert.deepEqual(resolveConfig({apps: {chrome: {policies}}}, "wayuse.config.ts").apps.chrome?.policies, DEFAULT_POLICIES)
+    })
+
+    it("takes the time zone of the host, and Etc/UTC for one unknown", () => {
+        assert.equal(timezoneOf(undefined, "Asia/Calcutta"), "Asia/Calcutta")
+        assert.equal(timezoneOf("Asia/Tokyo", "Asia/Calcutta"), "Asia/Tokyo")
+        // As Node.js names the host's for TZ="", for TZ=GMT and for TZ=UTC+3, given as they are or as the sample gives them.
+        assert.equal(timezoneOf(undefined, "Etc/Unknown"), "Etc/UTC")
+        assert.equal(timezoneOf("Etc/Unknown", "Asia/Calcutta"), "Etc/UTC")
+        assert.equal(timezoneOf(undefined, "+00:00"), "Etc/UTC")
+        assert.equal(timezoneOf("+00:00", "Asia/Calcutta"), "Etc/UTC")
+        assert.equal(timezoneOf(undefined, undefined), "Etc/UTC")
+        // An offset that is no alias is no name of zoneinfo either.
+        assert.equal(timezoneOf(undefined, "+09:00"), "Etc/UTC")
+        assert.throws(() => timezoneOf("+09:00", "Asia/Calcutta"), ConfigError)
+        assert.equal(timezoneOf(undefined, "constructor"), "constructor")
     })
 
     // The sample names the defaults for a reader to change, so it has to name them as they are.
@@ -156,9 +177,9 @@ describe(TITLE, () => {
         ["an environment name with a space", {apps: {chrome: {env: {"A B": "1"}}}}],
         ["an environment value that is not a string", {apps: {chrome: {env: {A: 1}}}}],
         ["policies in a list", {apps: {chrome: {policies: ["AutoplayAllowlist"]}}}],
+        ["a User-Agent that is not a string", {apps: {chrome: {userAgent: 1}}}],
+        ["a User-Agent on two lines", {apps: {chrome: {userAgent: "Test/1.0\nX-Other: 1"}}}],
         ["policies as the name of a file", {apps: {chrome: {policies: "./chrome-policies.json"}}}],
-        ["redir without ports", {apps: {redir: {}}}],
-        ["redir with no port", {apps: {redir: {ports: {}}}}],
         ["a redir port that is not a number", {apps: {redir: {ports: {cdp: "127.0.0.1:9222"}}}}],
         ["a redir port below 1024", {apps: {redir: {ports: {80: "127.0.0.1:8080"}}}}],
         ["a redir target with shell syntax", {apps: {redir: {ports: {9223: "127.0.0.1:9222; id"}}}}],

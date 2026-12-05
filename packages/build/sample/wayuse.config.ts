@@ -5,20 +5,26 @@ export default defineConfig({
         dir: "docker/wayuse",
     },
     node: {
-        version: "26.13.1",
+        version: process.versions.node,
     },
     apps: {
         chrome: {
             channel: "stable",
-            env: {LANGUAGE: "ja"},
+            env: {LANGUAGE: "en"},
             // The defaults. What is written here replaces them.
             policies: {
                 BrowserGuestModeEnabled: false,
                 BrowserAddPersonEnabled: false,
             },
         },
+        redir: {
+            ports: {
+                // 8787: "host.docker.internal:8787",
+                // 9223: "127.0.0.1:9222", // CDP
+            },
+        },
     },
-    timezone: "Asia/Tokyo",
+    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     screen: {
         outputs: 1,
         width: 1280,
