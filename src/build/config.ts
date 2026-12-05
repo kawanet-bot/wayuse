@@ -146,7 +146,9 @@ export const resolveConfig = (input: Input, file: string): Resolved => {
 
     const installed: Resolved["apps"] = {}
     if (apps.chrome != null) installed.chrome = chromeOf(apps.chrome)
-    if (apps.redir != null) installed.redir = redirOf(apps.redir)
+    // A redir with no port would have nothing to run, so each port can be commented out alone.
+    const redir = apps.redir == null ? undefined : redirOf(apps.redir)
+    if (redir && Object.keys(redir.ports).length) installed.redir = redir
 
     if (config.auth != null && typeof config.auth !== "boolean") throw new ConfigError("config.auth must be false, or left out")
 

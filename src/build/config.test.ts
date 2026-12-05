@@ -36,6 +36,11 @@ describe(TITLE, () => {
         assert.deepEqual(resolveConfig({apps: {redir: {ports}}}, "wayuse.config.ts").apps, {redir: {ports}})
     })
 
+    it("leaves redir out without a port", () => {
+        assert.deepEqual(resolveConfig({apps: {redir: {ports: {}}}}, "wayuse.config.ts").apps, {})
+        assert.deepEqual(resolveConfig({apps: {redir: {}}}, "wayuse.config.ts").apps, {})
+    })
+
     it("keeps what is given", () => {
         const config = resolveConfig({
             node: {version: "24.11.1"},
@@ -175,8 +180,6 @@ describe(TITLE, () => {
         ["a User-Agent that is not a string", {apps: {chrome: {userAgent: 1}}}],
         ["a User-Agent on two lines", {apps: {chrome: {userAgent: "Test/1.0\nX-Other: 1"}}}],
         ["policies as the name of a file", {apps: {chrome: {policies: "./chrome-policies.json"}}}],
-        ["redir without ports", {apps: {redir: {}}}],
-        ["redir with no port", {apps: {redir: {ports: {}}}}],
         ["a redir port that is not a number", {apps: {redir: {ports: {cdp: "127.0.0.1:9222"}}}}],
         ["a redir port below 1024", {apps: {redir: {ports: {80: "127.0.0.1:8080"}}}}],
         ["a redir target with shell syntax", {apps: {redir: {ports: {9223: "127.0.0.1:9222; id"}}}}],

@@ -72,7 +72,7 @@ Every item may be left out.
 | `apps.chrome.userAgent` | Chrome's own | Chrome's User-Agent. Baked into the image, and no `-e` changes it. |
 | `apps.chrome.policies` | the two of the [sample](sample/wayuse.config.ts) | Chrome's [managed policies](https://chromeenterprise.google/policies/), under Chrome's own names. Given, they replace the defaults, which keep Chrome to one profile. |
 | `apps.redir` | not installed | Installs [redir](https://github.com/troglobit/redir) and keeps it running. It forwards TCP ports inside the container. |
-| `apps.redir.ports` | required | The ports to listen on, from 1024 up, each with where it forwards to. `{9223: "127.0.0.1:9222"}` forwards port 9223 to Chrome DevTools Protocol. |
+| `apps.redir.ports` | `{}` | The ports to listen on, from 1024 up, each with where it forwards to. `{9223: "127.0.0.1:9222"}` forwards port 9223 to Chrome DevTools Protocol. Without one, redir is not installed. |
 | `timezone` | the time zone of the host that builds | IANA time zone of the whole container. `"Etc/UTC"` for a host with none. |
 | `screen.outputs` | `1` | The number of screens, `HEADLESS-1` and up: 1 to 8. `-e WAYUSE_SCREEN_OUTPUTS` wins, in the same range. |
 | `screen.width`, `screen.height` | `1280`, `960` | The size a screen has until a client resizes it. |
