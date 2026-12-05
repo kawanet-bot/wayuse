@@ -1,7 +1,7 @@
 // The start scripts that take values of the configuration. The other scripts are copied from assets/ as they are.
 
 import type {WayuseClient} from "wayuse"
-import {shellDefaultsOf} from "./shell-env.ts"
+import {quote, shellDefaultsOf} from "./shell-env.ts"
 import {SWAY_CONFIG} from "./sway-config.ts"
 
 type Resolved = WayuseClient.Config
@@ -97,8 +97,7 @@ exec google-chrome \\
     --profile-directory=Default \\
     --no-startup-window \\
     --no-sandbox \\
-    --disable-dev-shm-usage \\
-    \${WAYUSE_USER_AGENT:+"--user-agent=$WAYUSE_USER_AGENT"}
+    --disable-dev-shm-usage${config.apps.chrome?.userAgent != null ? ` \\\n    --user-agent=${quote(config.apps.chrome.userAgent)}` : ""}
 `.trimStart()
 
 /**

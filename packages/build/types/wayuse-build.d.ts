@@ -48,6 +48,8 @@ export declare namespace WayuseBuild {
         env?: Record<string, string>
         /** Chrome's managed policies, under Chrome's own names. Given, they replace the defaults, which keep Chrome to one profile. */
         policies?: Record<string, unknown>
+        /** Chrome's User-Agent. Default: Chrome's own. It is baked into the image, and no variable of the container changes it. */
+        userAgent?: string
     }
 
     interface RedirConfig {

@@ -28,6 +28,8 @@ export declare namespace WayuseClient {
         env: Record<string, string>
         /** Chrome's managed policies, as the image has them. */
         policies: Record<string, unknown>
+        /** Chrome's User-Agent, as the image has it. Present only when the configuration gives one. */
+        userAgent?: string
     }
 
     interface RedirConfig {

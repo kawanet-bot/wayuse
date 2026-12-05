@@ -27,6 +27,8 @@ describe(TITLE, () => {
 
     it("installs Chrome only when its key is present", () => {
         assert.deepEqual(resolveConfig({apps: {chrome: {}}}, "wayuse.config.ts").apps, {chrome: {channel: "stable", env: {}, policies: DEFAULT_POLICIES}})
+        assert.deepEqual(resolveConfig({apps: {chrome: {userAgent: ""}}}, "wayuse.config.ts").apps, {chrome: {channel: "stable", env: {}, policies: DEFAULT_POLICIES}})
+        assert.equal(resolveConfig({apps: {chrome: {userAgent: "Test/1.0"}}}, "wayuse.config.ts").apps.chrome?.userAgent, "Test/1.0")
         assert.deepEqual(resolveConfig({apps: {}}, "wayuse.config.ts").apps, {})
     })
 
@@ -156,6 +158,8 @@ describe(TITLE, () => {
         ["an environment name with a space", {apps: {chrome: {env: {"A B": "1"}}}}],
         ["an environment value that is not a string", {apps: {chrome: {env: {A: 1}}}}],
         ["policies in a list", {apps: {chrome: {policies: ["AutoplayAllowlist"]}}}],
+        ["a User-Agent that is not a string", {apps: {chrome: {userAgent: 1}}}],
+        ["a User-Agent on two lines", {apps: {chrome: {userAgent: "Test/1.0\nX-Other: 1"}}}],
         ["policies as the name of a file", {apps: {chrome: {policies: "./chrome-policies.json"}}}],
         ["redir without ports", {apps: {redir: {}}}],
         ["redir with no port", {apps: {redir: {ports: {}}}}],
