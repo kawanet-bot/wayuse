@@ -82,8 +82,8 @@ services:
       # A server on this host is http://host.docker.internal:<port>/
       - "host.docker.internal:host-gateway"
     ports:
-      # Reached from this host alone, unless .env says otherwise: WAYUSE_PUBLISH=0.0.0.0:9580
-      - "${WAYUSE_PUBLISH:-127.0.0.1:9580}:9580"
+      # Reached from this host alone, unless docker.publish of the configuration says otherwise.
+      - "127.0.0.1:9580:9580"
     environment:
       # A value in .env or the shell wins.
       WAYUSE_SCREEN_OUTPUTS: "${WAYUSE_SCREEN_OUTPUTS:-1}"
@@ -96,17 +96,19 @@ It gives the container what the [`docker run` table](#docker-run) names, `--uts=
 It passes on the `-e` variables there from `.env` or the shell, or else the values the image has.
 A variable the image does not read is left out, such as the key for an image built with `auth: false`.
 
-This `.env` has the two keys of `npx wayuse jwt keygen`, and two more lines:
+This `.env` has the two keys of `npx wayuse jwt keygen`, and one more line:
 
 ```sh
 WAYUSE_JWT_PRIVATE_KEY=...
 WAYUSE_JWT_PUBLIC_KEY=...
 WAYUSE_SCREEN_OUTPUTS=2
-WAYUSE_PUBLISH=0.0.0.0:9580
 ```
 
-The container then has two screens. `WAYUSE_PUBLISH` moves the published port, here to every address of the host.
+The container then has two screens.
 Only the public key reaches the container, as `compose.yml` names no private key.
+
+The port is published where `docker.publish` of the configuration says.
+`"0.0.0.0:9580"` publishes it on every address of the host. A build writes it into `compose.yml` and `docker-run.sh`, and the image stays the same.
 
 The service is `wayuse` and the volume is `wayuse_home`. Docker Compose names the rest after the project:
 
@@ -139,7 +141,6 @@ For the sample in `myproject`, a build writes this `docker-run.sh`. Its header c
 ```sh
 # A value in the environment wins, such as one that EnvironmentFile= of a systemd unit gives.
 export WAYUSE_IMAGE=${WAYUSE_IMAGE:-"myproject-wayuse"}
-export WAYUSE_PUBLISH=${WAYUSE_PUBLISH:-"127.0.0.1:9580"}
 export WAYUSE_SCREEN_OUTPUTS=${WAYUSE_SCREEN_OUTPUTS:-"1"}
 export WAYUSE_JWT_PUBLIC_KEY=${WAYUSE_JWT_PUBLIC_KEY:-""}
 
@@ -147,7 +148,7 @@ export WAYUSE_JWT_PUBLIC_KEY=${WAYUSE_JWT_PUBLIC_KEY:-""}
 exec docker run --rm --name myproject-wayuse-1 \
     --shm-size 256m \
     --add-host host.docker.internal:host-gateway \
-    -p "$WAYUSE_PUBLISH:9580" \
+    -p "127.0.0.1:9580:9580" \
     -e WAYUSE_SCREEN_OUTPUTS \
     -e WAYUSE_JWT_PUBLIC_KEY \
     -v myproject_wayuse_home:/home/wayuse \

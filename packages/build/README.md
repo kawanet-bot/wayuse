@@ -65,6 +65,7 @@ Every item may be left out.
 | Item | Default | Meaning |
 |---|---|---|
 | `output.dir` | none | The build directory to write, from the current directory. Required, unless `--dir` gives it. The sample writes to `docker/wayuse`. |
+| `docker.publish` | `"127.0.0.1:9580"` | The address and the port of the host that `compose.yml` and `docker-run.sh` publish the server on. The default reaches it from this host alone. `"0.0.0.0:9580"` opens it to every network of the host. |
 | `node.version` | the Node.js that runs `@wayuse/build` | Node.js in the image. A full version: ranges are refused. |
 | `apps.chrome` | not installed | Installs Google Chrome. Without it, every API under `/app/chrome/` answers 404. The container has no GPU, so Chrome draws WebGL on the CPU with SwiftShader. |
 | `apps.chrome.channel` | `"stable"` | `"stable"`, `"beta"` or `"unstable"`. The version is the channel's current one when the image is built. |

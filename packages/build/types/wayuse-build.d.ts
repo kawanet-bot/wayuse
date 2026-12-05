@@ -8,6 +8,8 @@ export declare namespace WayuseBuild {
     interface Config {
         /** Where the build directory is written. */
         output?: OutputConfig
+        /** How compose.yml and docker-run.sh run the image. A change rewrites them alone, and not the image. */
+        docker?: DockerConfig
         /** Node.js in the image. */
         node?: NodeConfig
         /** Applications in the image. One without a key is not installed. */
@@ -29,6 +31,11 @@ export declare namespace WayuseBuild {
     interface OutputConfig {
         /** The build directory to write, from the current directory. `--dir` of the command comes ahead of it, and one of the two is required. */
         dir?: string
+    }
+
+    interface DockerConfig {
+        /** The address and the port of the host that the server is published on, such as "0.0.0.0:9580". Default: "127.0.0.1:9580", for this host alone. */
+        publish?: string
     }
 
     interface NodeConfig {

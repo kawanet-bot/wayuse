@@ -40,7 +40,7 @@ const POLICIES = "rootfs/etc/opt/chrome/policies/managed/wayuse.json"
 export const generatedFilesOf = (config: Resolved, options: BuildOptions = {}): Record<string, string> => {
     const files: Record<string, string> = {
         "Dockerfile": dockerfileOf(config),
-        "compose.yml": composeOf(config),
+        "compose.yml": composeOf(config, options),
         "docker-build.sh": dockerBuildOf(config, options),
         "docker-run.sh": dockerRunOf(config, options),
         "rootfs/opt/wayuse/wayuse.config.json": JSON.stringify(config, null, 2) + "\n",

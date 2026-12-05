@@ -96,7 +96,7 @@ export const outputDirOf = (input: Input, given?: string): string => {
  * file is the file name of the configuration, given without its directory.
  */
 export const resolveConfig = (input: Input, file: string): Resolved => {
-    const config = recordOf(input ?? {}, "config", ["output", "node", "apps", "timezone", "screen", "packages", "auth", "console", "terminal"])
+    const config = recordOf(input ?? {}, "config", ["output", "docker", "node", "apps", "timezone", "screen", "packages", "auth", "console", "terminal"])
     const node = recordOf(config.node, "config.node", ["version"])
     const apps = recordOf(config.apps, "config.apps", ["chrome", "redir"])
     // false alone leaves the console out. Its other items say how it is written, and take an object.
