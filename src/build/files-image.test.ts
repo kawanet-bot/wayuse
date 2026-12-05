@@ -143,7 +143,7 @@ describe(TITLE, () => {
         const dockerfile = generatedFilesOf(resolveConfig({terminal: {shell: "/usr/bin/bash", sudo: true}}, "wayuse.config.ts"))["Dockerfile"]!
         assert.match(dockerfile, /^ {8}sudo$/m)
         assert.match(dockerfile, /^RUN echo "wayuse ALL=\(ALL\) NOPASSWD:ALL" > \/etc\/sudoers\.d\/wayuse && \\\n    chmod 440 \/etc\/sudoers\.d\/wayuse$/m)
-        assert.ok(dockerfile.indexOf("useradd") < dockerfile.indexOf("sudoers.d"))
+        assert.match(dockerfile, /useradd[\s\S]*\/etc\/sudoers\.d\/wayuse/)
     })
 
     it("quotes an environment value so that the shell runs none of it", () => {
