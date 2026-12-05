@@ -76,6 +76,11 @@ describe(TITLE, () => {
             assert.equal(Intl.DateTimeFormat().resolvedOptions().timeZone, "Etc/Unknown")
             assert.equal(resolveConfig({}, "wayuse.config.ts").timezone, "Etc/UTC")
             assert.equal(resolveConfig({timezone: Intl.DateTimeFormat().resolvedOptions().timeZone}, "wayuse.config.ts").timezone, "Etc/UTC")
+            // ICU may name these by an offset, or not at all. A build without timezone still gets a name.
+            process.env.TZ = "GMT"
+            assert.equal(typeof resolveConfig({}, "wayuse.config.ts").timezone, "string")
+            process.env.TZ = "UTC+3"
+            assert.equal(typeof resolveConfig({}, "wayuse.config.ts").timezone, "string")
         } finally {
             if (tz == null) delete process.env.TZ
             else process.env.TZ = tz

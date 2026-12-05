@@ -22,9 +22,15 @@ const NODE_VERSION = /^\d+\.\d+\.\d+$/
 const TIMEZONE = /^[A-Za-z0-9_+-]+(\/[A-Za-z0-9_+-]+)*$/
 const APT_PACKAGE = /^[a-z0-9][a-z0-9+.-]+$/
 
-// The host's by default. ICU says Etc/Unknown for a host with none, which no zoneinfo has, so it reads as UTC wherever it comes from.
+// The time zone of the host that builds. Node.js gives an offset such as +00:00 for TZ=GMT, and nothing for TZ=UTC+3.
+const hostTimezone = (): string => {
+    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone
+    return typeof zone === "string" && TIMEZONE.test(zone) ? zone : "Etc/UTC"
+}
+
+// ICU says Etc/Unknown for a host with none, which no zoneinfo has, so it reads as UTC wherever it comes from.
 const timezoneOf = (value: unknown): string => {
-    const zone = stringOf(value ?? Intl.DateTimeFormat().resolvedOptions().timeZone, "config.timezone", TIMEZONE, "Etc/UTC")
+    const zone = stringOf(value, "config.timezone", TIMEZONE, hostTimezone())
     return zone === "Etc/Unknown" ? "Etc/UTC" : zone
 }
 
