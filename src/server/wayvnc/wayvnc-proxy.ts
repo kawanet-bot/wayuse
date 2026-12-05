@@ -67,7 +67,8 @@ export const createWayvncProxy = ({tickets, vncPort, log, keepAliveMsec}: Wayvnc
                 // Both ways at once, and when either side closes the other goes too.
                 void Promise.all([
                     pipeline(tcp, stream).catch(close),
-                    pipeline(stream, tcp).catch(close),
+                    // A WebSocket that is terminated ends this way with no error, and the other way would wait for it forever.
+                    pipeline(stream, tcp).then(close, close),
                 ]).finally(() => log(`${name} closed ${tcp.bytesRead} bytes ${Date.now() - started} ms`))
             })
         })
