@@ -5,7 +5,7 @@ export default defineConfig({
         dir: "docker/wayuse",
     },
     node: {
-        version: "26.13.1",
+        version: process.versions.node,
     },
     apps: {
         chrome: {
@@ -18,7 +18,7 @@ export default defineConfig({
             },
         },
     },
-    timezone: "Asia/Tokyo",
+    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     screen: {
         outputs: 1,
         width: 1280,
