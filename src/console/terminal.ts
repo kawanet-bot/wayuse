@@ -2,7 +2,6 @@
 
 import {FitAddon} from "@xterm/addon-fit"
 import {Terminal} from "@xterm/xterm"
-import {EXEC_PATH} from "../api/exec-protocol.ts"
 import {$, createConsoleClient} from "./console-client.ts"
 import {endLineOf, runInTerminal} from "./terminal-session.ts"
 
@@ -64,7 +63,7 @@ const start = async (): Promise<void> => {
     // A WebSocket carries no token, so the shell takes a ticket of its own.
     const {protocols} = await client.createAuthTicket()
     const exit = await runInTerminal({
-        url: client.wsUrlOf(EXEC_PATH),
+        url: client.wsUrlOf("exec"),
         protocols,
         command: [shell],
         term,
