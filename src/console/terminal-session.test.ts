@@ -2,7 +2,6 @@ import assert from "node:assert/strict"
 import http from "node:http"
 import type net from "node:net"
 import {after, before, describe, it} from "node:test"
-import {EXEC_PATH} from "../api/exec-protocol.ts"
 import {resolveConfig} from "../build/config.ts"
 import {createAuthTickets, ticketProtocolsOf} from "../server/auth/auth-ticket.ts"
 import {createUpgradeHandler} from "../server/upgrade.ts"
@@ -72,7 +71,7 @@ describe(TITLE, () => {
     before(async () => {
         server = http.createServer().on("upgrade", await createUpgradeHandler({config, tickets, vncPort: () => 9, log: () => 0}))
         await new Promise<void>(resolve => server.listen(0, "127.0.0.1", resolve))
-        url = `ws://127.0.0.1:${(server.address() as net.AddressInfo).port}/${EXEC_PATH}`
+        url = `ws://127.0.0.1:${(server.address() as net.AddressInfo).port}/exec`
     })
 
     after(() => new Promise(resolve => server.close(resolve)))

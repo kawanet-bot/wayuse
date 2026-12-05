@@ -1,7 +1,6 @@
 import type {IncomingMessage} from "node:http"
 import type {Duplex} from "node:stream"
 import type {WayuseClient} from "wayuse"
-import {EXEC_PATH} from "../api/exec-protocol.ts"
 import type {AuthTickets} from "./auth/auth-ticket.ts"
 import {refuse} from "./auth/auth-upgrade.ts"
 import {createExecHandler} from "./terminal/exec-handler.ts"
@@ -27,7 +26,7 @@ export const createUpgradeHandler = async ({config, tickets, vncPort, log, keepA
     const exec = config.terminal && await createExecHandler({shell: config.terminal.shell, tickets, log, keepAliveMsec})
 
     return (req: IncomingMessage, socket: Duplex, head: Buffer): void => {
-        if (exec && req.url === `/${EXEC_PATH}`) return exec(req, socket, head)
+        if (exec && req.url === "/exec") return exec(req, socket, head)
         // The relay reads the screen from the rest of the path, and answers 404 for one there is not.
         if (req.url?.startsWith("/wayvnc/")) return vnc(req, socket, head)
         refuse(socket, "404 Not Found")

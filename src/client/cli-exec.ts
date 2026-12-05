@@ -1,6 +1,6 @@
 import {type ParseArgsOptionsConfig, parseArgs} from "node:util"
 import type {WayuseClient} from "wayuse"
-import {EXEC_PATH, STDERR, STDOUT} from "../api/exec-protocol.ts"
+import {STDERR, STDOUT} from "../api/exec-protocol.ts"
 import {createOutputFlow} from "../terminal/output-flow.ts"
 import {optionsLength} from "../utils/options-length.ts"
 import {clientOf} from "./cli-api.ts"
@@ -128,7 +128,7 @@ const runExec = async (command: string[], {tty = false}: {tty?: boolean}, io: CL
 
     const client = clientOf(io)
     const {protocols} = await client.createAuthTicket()
-    const url = client.wsUrlOf(EXEC_PATH)
+    const url = client.wsUrlOf("exec")
     const exit = await execOf(url, protocols, command, tty, io)
     if (exit) {
         if (exit.message) io.stderr.write(`${exit.message}\n`)

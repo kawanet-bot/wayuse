@@ -4,9 +4,6 @@ import type {WayuseClient} from "wayuse"
 
 type ExecTty = WayuseClient.ExecTty
 
-/** Where the WebSocket connects, relative to the server's URL. */
-export const EXEC_PATH = "exec"
-
 /** The first byte of a binary message says whose bytes follow. The channels are numbered as the file descriptors are. */
 export const STDIN = 0
 export const STDOUT = 1
