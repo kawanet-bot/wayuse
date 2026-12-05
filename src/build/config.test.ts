@@ -13,7 +13,6 @@ describe(TITLE, () => {
         assert.match(config.wayuse.build.version, /^\d+\.\d+\.\d+/)
         assert.equal(config.node.version, process.versions.node)
         assert.deepEqual(config.apps, {})
-        assert.equal(config.timezone, "Etc/UTC")
         assert.deepEqual(config.screen, {outputs: 1, width: 1280, height: 960, minWidth: 768, minHeight: 768, maxWidth: 1920, maxHeight: 1920})
         assert.deepEqual(config.packages, [])
         assert.equal(config.auth, true)
@@ -60,6 +59,21 @@ describe(TITLE, () => {
         assert.deepEqual(resolveConfig({apps: {chrome: {policies: {}}}}, "wayuse.config.ts").apps.chrome?.policies, {})
         const policies = null as unknown as undefined
         assert.deepEqual(resolveConfig({apps: {chrome: {policies}}}, "wayuse.config.ts").apps.chrome?.policies, DEFAULT_POLICIES)
+    })
+
+    it("takes the time zone of the host, and Etc/UTC for a host with none", () => {
+        const tz = process.env.TZ
+        try {
+            process.env.TZ = "Asia/Kolkata"
+            assert.equal(resolveConfig({}, "wayuse.config.ts").timezone, Intl.DateTimeFormat().resolvedOptions().timeZone)
+            assert.match(resolveConfig({}, "wayuse.config.ts").timezone, /^Asia\/(Kolkata|Calcutta)$/)
+            process.env.TZ = ""
+            assert.equal(Intl.DateTimeFormat().resolvedOptions().timeZone, "Etc/Unknown")
+            assert.equal(resolveConfig({}, "wayuse.config.ts").timezone, "Etc/UTC")
+        } finally {
+            if (tz == null) delete process.env.TZ
+            else process.env.TZ = tz
+        }
     })
 
     // The sample names the defaults for a reader to change, so it has to name them as they are.
