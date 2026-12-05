@@ -96,6 +96,30 @@ describe(TITLE, () => {
         assert.deepEqual(exit, {code: 127, message: "wayuse-no-such-command: command not found"})
     })
 
+    it("runs the command in the directory asked, with PWD telling it", async () => {
+        const ws = await connect(`ws://${origin}/exec`, ["v1.wayuse", `ticket.${tickets.issue()}`])
+        const received = receive(ws)
+        ws.send(JSON.stringify({command: node(`process.stdout.write(\`\${process.cwd()} \${process.env.PWD}\`)`), cwd: "/"}))
+        assert.deepEqual((await received).channels, {1: "/ /"})
+    })
+
+    it("says a directory it cannot enter, and a command it cannot find in one it can", async () => {
+        const missing = await connect(`ws://${origin}/exec`, ["v1.wayuse", `ticket.${tickets.issue()}`])
+        const fromMissing = receive(missing)
+        missing.send(JSON.stringify({command: node(""), cwd: "/wayuse-no-such-directory"}))
+        assert.deepEqual((await fromMissing).exit, {code: 126, message: "/wayuse-no-such-directory: no such directory"})
+
+        const file = await connect(`ws://${origin}/exec`, ["v1.wayuse", `ticket.${tickets.issue()}`])
+        const fromFile = receive(file)
+        file.send(JSON.stringify({command: node(""), cwd: import.meta.filename}))
+        assert.deepEqual((await fromFile).exit, {code: 126, message: `${import.meta.filename}: no such directory`})
+
+        const root = await connect(`ws://${origin}/exec`, ["v1.wayuse", `ticket.${tickets.issue()}`])
+        const fromRoot = receive(root)
+        root.send(JSON.stringify({command: ["wayuse-no-such-command"], cwd: "/"}))
+        assert.deepEqual((await fromRoot).exit, {code: 127, message: "wayuse-no-such-command: command not found"})
+    })
+
     it("says a command it cannot start, and stays up", async () => {
         const {exit} = await exec(["/bin/echo", "x".repeat(4 * 1024 * 1024)])
         assert.deepEqual(exit, {code: 126, message: "/bin/echo: spawn E2BIG"})
@@ -248,6 +272,17 @@ describe(TITLE, () => {
             const {exit, close} = await exec(command)
             assert.equal(exit, undefined)
             assert.equal(close.code, 1008, JSON.stringify(command))
+        }
+    })
+
+    it("closes with 1008 a directory that is not an absolute path", async () => {
+        for (const cwd of ["tmp", "", 1, ["/"], "/t\0mp"]) {
+            const ws = await connect(`ws://${origin}/exec`, ["v1.wayuse", `ticket.${tickets.issue()}`])
+            const received = receive(ws)
+            ws.send(JSON.stringify({command: node(""), cwd}))
+            const {exit, close} = await received
+            assert.equal(exit, undefined)
+            assert.equal(close.code, 1008, JSON.stringify(cwd))
         }
     })
 

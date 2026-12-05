@@ -9,13 +9,14 @@ import {type ExecRunOptions, controlOf, failureOf} from "./exec-run.ts"
 
 type ExecExit = WayuseClient.ExecExit
 type ExecPause = WayuseClient.ExecPause
+type ExecRequest = WayuseClient.ExecRequest
 
 // As the CLI has for its output. The low mark keeps the pipe busy while the client hears it may go on.
 const HIGH_WATER = 1024 * 1024
 const LOW_WATER = 256 * 1024
 
 /** Runs the command with a pipe for each of its stdin, stdout and stderr. */
-export const runWithPipes = (ws: WebSocket, [file, ...args]: string[], {shell, log}: ExecRunOptions): void => {
+export const runWithPipes = (ws: WebSocket, {command: [file, ...args], cwd}: ExecRequest, {shell, log}: ExecRunOptions): void => {
     const started = Date.now()
 
     // A failure to start comes as an error and then as a close, and only the first is told.
@@ -29,11 +30,12 @@ export const runWithPipes = (ws: WebSocket, [file, ...args]: string[], {shell, l
     }
 
     // Arguments too long for the system are thrown rather than emitted, and would end the server.
+    // PWD tells the cwd, as it does in a terminal.
     let child: ChildProcessByStdio<Writable, Readable, Readable>
     try {
-        child = spawn(file!, args, {stdio: ["pipe", "pipe", "pipe"], detached: true, env: {...process.env, SHELL: shell}})
+        child = spawn(file!, args, {stdio: ["pipe", "pipe", "pipe"], detached: true, cwd, env: {...process.env, SHELL: shell, ...(cwd != null && {PWD: cwd})}})
     } catch (error) {
-        return end(failureOf(file!, error as NodeJS.ErrnoException))
+        return end(failureOf(file!, error as NodeJS.ErrnoException, cwd))
     }
 
     // A chunk waits for the one before it to be written out, so a slow client slows the command rather than fills the memory.
@@ -80,7 +82,7 @@ export const runWithPipes = (ws: WebSocket, [file, ...args]: string[], {shell, l
         held.clear()
     })
 
-    child.on("error", error => end(failureOf(file!, error)))
+    child.on("error", error => end(failureOf(file!, error, cwd)))
     child.on("close", (code, signal) => end(signal ? {code: 128 + constants.signals[signal], signal} : {code: code ?? 0}))
 
     // A client that leaves hangs up on the group the command is started in, and closes its pipes, as a closed terminal does.

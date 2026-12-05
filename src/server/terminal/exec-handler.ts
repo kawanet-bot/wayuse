@@ -19,11 +19,14 @@ export interface ExecHandlerOptions extends ExecRunOptions {
 // A NUL would make spawn() throw, and an empty name names no file. A size no terminal can have is refused as well.
 const requestOf = (text: string): ExecRequest | undefined => {
     try {
-        const {command, tty} = JSON.parse(text) as Partial<ExecRequest>
+        const {command, cwd, tty} = JSON.parse(text) as Partial<ExecRequest>
         if (!Array.isArray(command) || !command[0] || !command.every(arg => typeof arg === "string" && !arg.includes("\0"))) return
-        if (tty == null) return {command}
+        // As docker exec takes its --workdir, the directory is an absolute path.
+        if (cwd != null && (typeof cwd !== "string" || !cwd.startsWith("/") || cwd.includes("\0"))) return
+        const request: ExecRequest = cwd == null ? {command} : {command, cwd}
+        if (tty == null) return request
         const size = sizeOf(tty)
-        if (size) return {command, tty: size}
+        if (size) return {...request, tty: size}
     } catch {
         // not JSON, or not an object
     }
@@ -54,8 +57,8 @@ export const createExecHandler = async ({tickets, keepAliveMsec, ...options}: Ex
                 const request = isBinary ? undefined : requestOf(String(data))
                 if (!request) return ws.close(1008, "Invalid request")
                 const {command, tty} = request
-                if (!tty) return runWithPipes(ws, command, options)
-                if (!(pty instanceof Error)) return pty.runWithPty(ws, command, tty, options)
+                if (!tty) return runWithPipes(ws, request, options)
+                if (!(pty instanceof Error)) return pty.runWithPty(ws, request, tty, options)
                 ws.send(JSON.stringify(failureOf(command[0]!, pty)))
                 ws.close(1000)
             })

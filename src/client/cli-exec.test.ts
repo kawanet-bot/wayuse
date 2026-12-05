@@ -131,6 +131,12 @@ describe(TITLE, () => {
             assert.deepEqual(JSON.parse(stdout), ["--help", "-o", "x", "--", "y"])
         })
 
+        it("runs the command in the directory of -w or --workdir", async () => {
+            const script = node(`process.stdout.write(process.cwd())`)
+            assert.equal((await server.run(["exec", "-w", "/", ...script])).stdout, "/")
+            assert.equal((await server.run(["exec", "--workdir=/", ...script])).stdout, "/")
+        })
+
         it("says a command it cannot find, and exits as a shell does", async () => {
             const {code, stdout, stderr} = await server.run(["exec", "wayuse-no-such-command"])
             assert.equal(code, 127)

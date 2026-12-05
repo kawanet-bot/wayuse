@@ -9,9 +9,11 @@ It runs one only when [@wayuse/build](../packages/build/README.md#configuration)
 npx wayuse exec ps aux                      # run a command in the container
 echo uptime | npx wayuse exec sh            # with its stdin from a pipe or a file
 npx wayuse exec -t top                      # in a terminal, as docker exec -it does
+npx wayuse exec -w /tmp ls                  # in a directory, as docker exec -w does
 ```
 
 `exec` passes its stdin to the command, unless the stdin is a terminal.
+With `-w` or `--workdir`, it runs the command in that directory. It is an absolute path, as with docker.
 With `-t` or `--tty`, it runs the command in a terminal, and passes the keys typed. Its stdin has to be a terminal.
 The terminal in the container takes the size of this one, and follows it when this one is resized.
 Ctrl-C ends the command there, and not `wayuse` here.
@@ -34,6 +36,12 @@ The first message names the command, as text. Its arguments are given as they ar
 {"command": ["ls", "-l", "/tmp"]}
 ```
 
+A first message with `cwd` runs the command in that directory. The server closes the WebSocket with 1008 for one that is not an absolute path:
+
+```json
+{"command": ["ls", "-l"], "cwd": "/tmp"}
+```
+
 The server then sends what the command writes, in binary messages. The first byte of each is the channel: `1` for stdout and `2` for stderr.
 The last message tells how it ended, as text. The server closes the WebSocket after it.
 
@@ -41,6 +49,7 @@ The last message tells how it ended, as text. The server closes the WebSocket af
 {"code": 0}
 {"code": 143, "signal": "SIGTERM"}
 {"code": 127, "message": "nosuch: command not found"}
+{"code": 126, "message": "/nosuch: no such directory"}
 ```
 
 A signal ends a command with 128 and its number, as a shell says it. When the client leaves, the command and what it has started are sent `SIGHUP`, and its pipes are closed.

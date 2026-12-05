@@ -1,5 +1,6 @@
 // What a command run for /exec does alike, with pipes or in a terminal.
 
+import {statSync} from "node:fs"
 import type {WayuseClient} from "wayuse"
 
 type ExecExit = WayuseClient.ExecExit
@@ -19,6 +20,17 @@ export const controlOf = (text: string): {pause?: unknown, eof?: unknown, tty?: 
     }
 }
 
+const isDirectory = (path: string): boolean => {
+    try {
+        return statSync(path).isDirectory()
+    } catch {
+        return false
+    }
+}
+
 // As a shell says it: 127 for a command it cannot find, and 126 for one it finds and cannot run.
-export const failureOf = (file: string, error: NodeJS.ErrnoException): ExecExit =>
-    (error.code === "ENOENT" ? {code: 127, message: `${file}: command not found`} : {code: 126, message: `${file}: ${error.message}`})
+// spawn() fails alike for a cwd it cannot enter, so the cwd is looked at once the command has failed.
+export const failureOf = (file: string, error: NodeJS.ErrnoException, cwd?: string): ExecExit => {
+    if (cwd != null && !isDirectory(cwd)) return {code: 126, message: `${cwd}: no such directory`}
+    return error.code === "ENOENT" ? {code: 127, message: `${file}: command not found`} : {code: 126, message: `${file}: ${error.message}`}
+}

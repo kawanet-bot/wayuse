@@ -105,6 +105,8 @@ export declare namespace WayuseClient {
     interface ExecRequest {
         /** The program and its arguments, run as they are, without a shell. */
         command: string[]
+        /** The directory the command starts in, as an absolute path. Default: that of the server. */
+        cwd?: string
         /** Runs the command in a terminal of this size, rather than with pipes. */
         tty?: ExecTty
     }

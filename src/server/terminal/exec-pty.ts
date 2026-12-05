@@ -3,13 +3,14 @@
 import {type IPty, spawn} from "node-pty"
 import {accessSync, closeSync, constants, openSync, statSync} from "node:fs"
 import {constants as osConstants} from "node:os"
-import {delimiter, join} from "node:path"
+import {delimiter, resolve} from "node:path"
 import type {WayuseClient} from "wayuse"
 import type {WebSocket} from "ws"
 import {STDIN, STDOUT, frameOf, sizeOf} from "../../api/exec-protocol.ts"
 import {type ExecRunOptions, controlOf, failureOf} from "./exec-run.ts"
 
 type ExecExit = WayuseClient.ExecExit
+type ExecRequest = WayuseClient.ExecRequest
 type ExecTty = WayuseClient.ExecTty
 
 // As a terminal emulator of today. The client's own may be one the image has no terminfo for.
@@ -19,8 +20,9 @@ const TERM = "xterm-256color"
 const WATCH_MS = 50
 
 // As execvp(3) would fail, which node-pty tells only in the output: ENOENT for no file of the name, and EACCES for one that cannot run.
-const errnoOf = (file: string): string | undefined => {
-    const paths = file.includes("/") ? [file] : (process.env.PATH ?? "").split(delimiter).map(dir => join(dir, file))
+// A relative path is found from the cwd of the command, as execvp(3) finds it after node-pty has entered there.
+const errnoOf = (file: string, cwd = "."): string | undefined => {
+    const paths = file.includes("/") ? [resolve(cwd, file)] : (process.env.PATH ?? "").split(delimiter).map(dir => resolve(cwd, dir, file))
     let errno = "ENOENT"
     for (const path of paths) {
         try {
@@ -73,7 +75,7 @@ const resize = (pty: IPty, {cols, rows}: ExecTty): void => {
 const signalOf = (signal: number): string | undefined => Object.entries(osConstants.signals).find(([, number]) => number === signal)?.[0]
 
 /** Runs the command in a terminal of the size given. Its stdout and stderr are the terminal, and come on the channel of stdout. */
-export const runWithPty = (ws: WebSocket, [file, ...args]: string[], {cols, rows}: ExecTty, {shell, log}: ExecRunOptions): void => {
+export const runWithPty = (ws: WebSocket, {command: [file, ...args], cwd}: ExecRequest, {cols, rows}: ExecTty, {shell, log}: ExecRunOptions): void => {
     const started = Date.now()
 
     let exit: ExecExit | undefined
@@ -86,14 +88,14 @@ export const runWithPty = (ws: WebSocket, [file, ...args]: string[], {cols, rows
     }
 
     // The error spawn() of node:child_process gives, so the run with pipes tells it alike.
-    const errno = errnoOf(file!)
-    if (errno) return end(failureOf(file!, Object.assign(new Error(`spawn ${file} ${errno}`), {code: errno})))
+    const errno = errnoOf(file!, cwd)
+    if (errno) return end(failureOf(file!, Object.assign(new Error(`spawn ${file} ${errno}`), {code: errno}), cwd))
 
     let pty: UnixPty
     try {
-        pty = spawn(file!, args, {name: TERM, cols, rows, encoding: null, env: {...process.env, SHELL: shell}}) as UnixPty
+        pty = spawn(file!, args, {name: TERM, cols, rows, cwd, encoding: null, env: {...process.env, SHELL: shell}}) as UnixPty
     } catch (error) {
-        return end(failureOf(file!, error as NodeJS.ErrnoException))
+        return end(failureOf(file!, error as NodeJS.ErrnoException, cwd))
     }
 
     let terminal = holdOf(pty)
