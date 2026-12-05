@@ -24,8 +24,8 @@ const APT_PACKAGE = /^[a-z0-9][a-z0-9+.-]+$/
 
 // Names ICU gives that no zoneinfo has: Etc/Unknown for a host with none, and +00:00 for TZ=GMT.
 const TIMEZONE_ALIASES: Record<string, string> = {
-    "Etc/Unknown": "UTC",
-    "+00:00": "UTC",
+    "Etc/Unknown": "Etc/UTC",
+    "+00:00": "Etc/UTC",
 }
 
 const aliasOf = (zone: unknown): unknown => typeof zone === "string" && Object.hasOwn(TIMEZONE_ALIASES, zone) ? TIMEZONE_ALIASES[zone] : zone
