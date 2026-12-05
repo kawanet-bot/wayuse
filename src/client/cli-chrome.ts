@@ -2,7 +2,8 @@ import {parseArgs} from "node:util"
 import type {WayuseClient} from "wayuse"
 import {clientOf} from "./cli-api.ts"
 import {type Format, formatOf} from "./cli-format.ts"
-import {type CLIIO, type CommandHandler, ENV_FILE_OPTION, UsageError, pointOf, printJson, withEnvFiles, writeOutput} from "./cli-io.ts"
+import {type CLIIO, type CommandHandler, ENV_FILE_OPTION, UsageError, pointOf, printJson, writeOutput} from "./cli-io.ts"
+import {withEnvFiles} from "./cli-profile.ts"
 
 type Client = WayuseClient.Client
 

@@ -1,7 +1,6 @@
 import {writeFile} from "node:fs/promises"
 import type {Readable} from "node:stream"
 import type {WayuseClient} from "wayuse"
-import {loadEnvFiles} from "../utils/env-file.ts"
 
 export type Env = Record<string, string | undefined>
 
@@ -46,13 +45,6 @@ export type CommandHandler = (args: string[], io: CLIIO) => Promise<number> | nu
 export const ENV_FILE_OPTION = {
     "env-file": {type: "string", multiple: true},
 } as const
-
-// A copy of it: whoever calls CLI() with an environment of their own is given no secret back in it.
-export const withEnvFiles = (io: CLIIO, files: string[] | undefined): CLIIO => {
-    const env = {...io.env}
-    loadEnvFiles(files, env)
-    return {...io, env}
-}
 
 /** Wrong arguments: they end in the reason, the usage and EXIT_FAILURE. */
 export class UsageError extends Error {
