@@ -17,6 +17,12 @@ export default defineConfig({
                 BrowserAddPersonEnabled: false,
             },
         },
+        redir: {
+            ports: {
+                // 8787: "host.docker.internal:8787",
+                // 9223: "127.0.0.1:9222", // CDP
+            },
+        },
     },
     timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     screen: {
