@@ -1,11 +1,11 @@
 import type * as declared from "@wayuse/build"
 import type {WayuseBuild} from "@wayuse/build"
 import type {WayuseClient} from "wayuse"
-import {outputsProblemOf} from "../screen/outputs.ts"
 import {terminalProblemOf} from "../terminal/terminal-problem.ts"
 import {ConfigError, isRecord, recordOf, stringOf} from "./config-check.ts"
 import {chromeOf} from "./config-chrome.ts"
 import {redirOf} from "./config-redir.ts"
+import {screenOf} from "./config-screen.ts"
 import {timezoneOf} from "./config-timezone.ts"
 import {VERSION} from "./version.ts"
 
@@ -31,40 +31,7 @@ const SIGN_IN = /^(?![A-Za-z][A-Za-z0-9+.-]*:|[\/\\]{2})\S+$/
 // The server runs it as it is. A path of the image, so it does not depend on the PATH of the server.
 const SHELL = /^\/[^\s\0]+$/
 
-// From 1024x768 to 1920x1080, turned either way. A larger screen takes more of /dev/shm.
-const DEFAULT_SCREEN = {outputs: 1, width: 1280, height: 960, minWidth: 768, minHeight: 768, maxWidth: 1920, maxHeight: 1920}
-
 export const defineConfig: typeof declared.defineConfig = config => config
-
-// The default is checked like a given value. A bound given alone may leave it outside.
-const integerOf = (value: unknown, path: string, min: number, max: number, fallback: number): number => {
-    const n = value ?? fallback
-    if (Number.isInteger(n) && (n as number) >= min && (n as number) <= max) return n as number
-    const range = max === Infinity ? `of ${min} or more` : `from ${min} to ${max}`
-    throw new ConfigError(`${path} must be an integer ${range}: ${JSON.stringify(n)}`)
-}
-
-const screenOf = (value: unknown): Resolved["screen"] => {
-    const screen = recordOf(value, "config.screen", Object.keys(DEFAULT_SCREEN))
-    const of = (key: keyof typeof DEFAULT_SCREEN, min: number, max: number): number =>
-        integerOf(screen[key], `config.screen.${key}`, min, max, DEFAULT_SCREEN[key])
-
-    // The server holds WAYUSE_SCREEN_OUTPUTS to the same rule.
-    const outputs = screen.outputs ?? DEFAULT_SCREEN.outputs
-    const problem = outputsProblemOf("config.screen.outputs", outputs)
-    if (problem) throw new ConfigError(problem)
-
-    const minWidth = of("minWidth", 1, Infinity)
-    const minHeight = of("minHeight", 1, Infinity)
-    const maxWidth = of("maxWidth", minWidth, Infinity)
-    const maxHeight = of("maxHeight", minHeight, Infinity)
-    return {
-        outputs: outputs as number,
-        width: of("width", minWidth, maxWidth),
-        height: of("height", minHeight, maxHeight),
-        minWidth, minHeight, maxWidth, maxHeight,
-    }
-}
 
 const terminalOf = (value: unknown): WayuseClient.TerminalConfig => {
     const terminal = recordOf(value, "config.terminal", ["shell", "sudo"])
