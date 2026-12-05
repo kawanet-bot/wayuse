@@ -6,6 +6,7 @@ import {terminalProblemOf} from "../terminal/terminal-problem.ts"
 import {ConfigError, isRecord, recordOf, stringOf} from "./config-check.ts"
 import {chromeOf} from "./config-chrome.ts"
 import {redirOf} from "./config-redir.ts"
+import {timezoneOf} from "./config-timezone.ts"
 import {VERSION} from "./version.ts"
 
 type Input = WayuseBuild.Config
@@ -19,24 +20,7 @@ export const DEFAULT_VARS: Record<string, string> = {icon: "🖥️", title: "wa
 
 // Every value below ends up in a Dockerfile or a shell script, so each takes only what its syntax allows.
 const NODE_VERSION = /^\d+\.\d+\.\d+$/
-const TIMEZONE = /^[A-Za-z0-9_+-]+(\/[A-Za-z0-9_+-]+)*$/
 const APT_PACKAGE = /^[a-z0-9][a-z0-9+.-]+$/
-
-// Names ICU gives that no zoneinfo has: Etc/Unknown for a host with none, and +00:00 for TZ=GMT.
-const TIMEZONE_ALIASES: Record<string, string> = {
-    "Etc/Unknown": "Etc/UTC",
-    "+00:00": "Etc/UTC",
-}
-
-const aliasOf = (zone: unknown): unknown => typeof zone === "string" && Object.hasOwn(TIMEZONE_ALIASES, zone) ? TIMEZONE_ALIASES[zone] : zone
-
-/**
- * The time zone of the configuration, or else the one of the host. Node.js names the host's not at all for TZ=UTC+3.
- */
-export const timezoneOf = (value: unknown, host: string | undefined): string => {
-    const zone = aliasOf(host)
-    return stringOf(aliasOf(value), "config.timezone", TIMEZONE, typeof zone === "string" && TIMEZONE.test(zone) ? zone : "Etc/UTC")
-}
 
 // A path of the host that builds. It reaches no Dockerfile and no script, so any that is not empty will do.
 const OUTPUT_DIR = /^[^\0]+$/
