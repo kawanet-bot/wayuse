@@ -70,21 +70,18 @@ describe(TITLE, () => {
 
     it("gives way to --env-file and to the environment", async () => {
         const other = join(config, "other.env")
-        const before = await run(["--env-file", other, "--profile", "keys/first", "--profile", "first", ...SIGN])
-        assert.match(before.stdout, /^http:\/\/other\.test\/console\//)
-
-        const after = await run(["--profile", "keys/first", "--profile", "first", ...SIGN, "--env-file", other])
-        assert.match(after.stdout, /^http:\/\/other\.test\/console\//)
+        const file = await run(["--profile", "keys/first", "--profile", "first", ...SIGN, "--env-file", other])
+        assert.match(file.stdout, /^http:\/\/other\.test\/console\//)
 
         const env = await run(["--profile", "keys/first", "--profile", "first", ...SIGN], {WAYUSE_URL: "http://env.test/"})
         assert.match(env.stdout, /^http:\/\/env\.test\/console\//)
     })
 
-    it("hands the file to a command of another package as --env-file", async () => {
+    it("hands the file to a command of another package as --env-file, ahead of its own", async () => {
         const seen: unknown[] = []
         const load = async (name: string) => ({CLI: async ({args}: {args: string[]}) => seen.push(name, args)})
-        await run(["--env-file", "x.env", "--profile", "first", "build", "-d", "out"], {}, load)
-        assert.deepEqual(seen, ["@wayuse/build", [`--env-file=${join(config, "wayuse", "first.env")}`, "--env-file=x.env", "-d", "out"]])
+        await run(["--profile", "first", "build", "--env-file", "x.env", "-d", "out"], {}, load)
+        assert.deepEqual(seen, ["@wayuse/build", [`--env-file=${join(config, "wayuse", "first.env")}`, "--env-file", "x.env", "-d", "out"]])
     })
 
     it("ends in the name of the file when there is none, and in the usage for a path or after the command", async () => {
@@ -120,11 +117,8 @@ describe(TITLE, () => {
         assert.match(profile.stdout, /^http:\/\/127\.0\.0\.1:9580\/console\//)
 
         const key = join(home, ".config", "wayuse", "key.env")
-        const before = await run(["--env-file", key, ...SIGN], {HOME: home, XDG_CONFIG_HOME: undefined})
-        assert.match(before.stdout, /^http:\/\/127\.0\.0\.1:9580\/console\//)
-
-        const after = await run([...SIGN, "--env-file", key], {HOME: home, XDG_CONFIG_HOME: undefined})
-        assert.match(after.stdout, /^http:\/\/127\.0\.0\.1:9580\/console\//)
+        const file = await run([...SIGN, "--env-file", key], {HOME: home, XDG_CONFIG_HOME: undefined})
+        assert.match(file.stdout, /^http:\/\/127\.0\.0\.1:9580\/console\//)
     })
 
     it("goes without default.env when there is none, or when the environment names no directory", async () => {

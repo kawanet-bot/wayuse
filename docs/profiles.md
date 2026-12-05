@@ -29,7 +29,7 @@ chmod 600 ~/.config/wayuse/production.env
 
 ## THE OPTION
 
-`--profile` goes before the command. `--env-file` goes before it or after it.
+`--profile` goes before the command, and `--env-file` after it.
 
 | What sets a variable | Wins over |
 |---|---|

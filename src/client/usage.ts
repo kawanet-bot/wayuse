@@ -41,7 +41,7 @@ Usage: wayuse <command> [options]
   jwt sign --sub <subject> [--claim <name>[=<value>]]... [--format env|url]
                                   print a JWT signed with WAYUSE_JWT_PRIVATE_KEY, for WAYUSE_JWT_AUDIENCE:
                                   as it is, as a line for an .env file, or as a link that signs in to the console
-  --env-file <file>               read variables from the file, as node --env-file does
+  --env-file <file>               read variables from the file, as node --env-file does, after the command
   --profile <name>                read variables from ~/.config/wayuse/<name>.env, before the command
                                   (default: default, when there is that file and no --env-file)
   -v, --version                   print this package's version
