@@ -128,6 +128,19 @@ describe(TITLE, () => {
         assert.deepEqual(exit, {code: 0})
     })
 
+    it("finds a command by a relative PATH from the directory asked", async () => {
+        const file = realpathSync(process.execPath)
+        const path = process.env.PATH
+        process.env.PATH = "."
+        try {
+            const {output, exit} = await exec({command: [basename(file), "-e", "process.stdout.write(process.cwd())"], cwd: dirname(file), tty: TTY})
+            assert.equal(output, dirname(file))
+            assert.deepEqual(exit, {code: 0})
+        } finally {
+            process.env.PATH = path
+        }
+    })
+
     it("says the signal that ended the command", async () => {
         const {exit} = await exec({command: node(`process.kill(process.pid, "SIGTERM")`), tty: TTY})
         assert.deepEqual(exit, {code: 143, signal: "SIGTERM"})

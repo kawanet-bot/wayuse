@@ -3,7 +3,7 @@
 import {type IPty, spawn} from "node-pty"
 import {accessSync, closeSync, constants, openSync, statSync} from "node:fs"
 import {constants as osConstants} from "node:os"
-import {delimiter, join, resolve} from "node:path"
+import {delimiter, resolve} from "node:path"
 import type {WayuseClient} from "wayuse"
 import type {WebSocket} from "ws"
 import {STDIN, STDOUT, frameOf, sizeOf} from "../../api/exec-protocol.ts"
@@ -20,9 +20,9 @@ const TERM = "xterm-256color"
 const WATCH_MS = 50
 
 // As execvp(3) would fail, which node-pty tells only in the output: ENOENT for no file of the name, and EACCES for one that cannot run.
-// A path is found from the cwd of the command, as execvp(3) finds it after node-pty has entered there.
+// A relative path is found from the cwd of the command, as execvp(3) finds it after node-pty has entered there.
 const errnoOf = (file: string, cwd = "."): string | undefined => {
-    const paths = file.includes("/") ? [resolve(cwd, file)] : (process.env.PATH ?? "").split(delimiter).map(dir => join(dir, file))
+    const paths = file.includes("/") ? [resolve(cwd, file)] : (process.env.PATH ?? "").split(delimiter).map(dir => resolve(cwd, dir, file))
     let errno = "ENOENT"
     for (const path of paths) {
         try {
