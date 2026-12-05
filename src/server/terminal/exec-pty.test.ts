@@ -1,6 +1,8 @@
 import assert from "node:assert/strict"
+import {realpathSync} from "node:fs"
 import http from "node:http"
 import type net from "node:net"
+import {basename, dirname} from "node:path"
 import {after, before, describe, it} from "node:test"
 import type {WayuseClient} from "wayuse"
 import {STDIN, frameOf} from "../../api/exec-protocol.ts"
@@ -117,6 +119,13 @@ describe(TITLE, () => {
             assert.equal(exit?.code, code, command[0])
             assert.deepEqual(exit, (await exec({command})).exit)
         }
+    })
+
+    it("runs the command in the directory asked, and finds a command there by its path", async () => {
+        const file = realpathSync(process.execPath)
+        const {output, exit} = await exec({command: [`./${basename(file)}`, "-e", "process.stdout.write(process.cwd())"], cwd: dirname(file), tty: TTY})
+        assert.equal(output, dirname(file))
+        assert.deepEqual(exit, {code: 0})
     })
 
     it("says the signal that ended the command", async () => {

@@ -124,7 +124,8 @@ An image lays out 1 to 8 screens. Given another number in `WAYUSE_SCREEN_OUTPUTS
 
 An image built with `terminal.shell` runs commands at `ws://<host>/exec`. In any other image, the path answers 404.
 The WebSocket takes a ticket of `POST /auth/ticket`, as the one of a screen does.
-The command runs as the server's user, in the server's directory and environment, with `terminal.shell` as its `SHELL`.
+The command runs as the server's user, in the server's environment, with `terminal.shell` as its `SHELL`.
+It runs in the server's directory, unless the client names another.
 It runs with pipes, or in a terminal when the client asks for one.
 [docs/terminal.md](https://github.com/kawanet/wayuse/blob/main/docs/terminal.md#protocol) shows the messages on the WebSocket.
 

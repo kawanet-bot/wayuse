@@ -12,6 +12,7 @@ import {withEnvFiles} from "./cli-profile.ts"
 const OPTIONS = {
     ...ENV_FILE_OPTION,
     tty: {type: "boolean", short: "t"},
+    workdir: {type: "string", short: "w"},
 } as const
 
 type ExecExit = WayuseClient.ExecExit
@@ -36,7 +37,7 @@ export const commandAt = (args: string[], options: ParseArgsOptionsConfig): numb
 
 // Resolves to how the command ended, or to nothing when the upgrade is refused.
 // Node.js's WebSocket tells neither the status of a refusal nor closes after it, so the error alone settles it.
-const execOf = (url: string, protocols: string[], command: string[], tty: boolean, io: CLIIO) => new Promise<ExecExit | undefined>(resolve => {
+const execOf = (url: string, protocols: string[], command: string[], cwd: string | undefined, tty: boolean, io: CLIIO) => new Promise<ExecExit | undefined>(resolve => {
     const ws = new WebSocket(url, protocols)
     ws.binaryType = "arraybuffer"
     let opened = false
@@ -48,7 +49,7 @@ const execOf = (url: string, protocols: string[], command: string[], tty: boolea
     ws.addEventListener("open", () => {
         opened = true
         if (tty) terminal = openTerminal(io, size => ws.send(JSON.stringify({tty: size} satisfies ExecResize)))
-        ws.send(JSON.stringify({command, tty: terminal?.size} satisfies WayuseClient.ExecRequest))
+        ws.send(JSON.stringify({command, cwd, tty: terminal?.size} satisfies WayuseClient.ExecRequest))
         input = sendInput(ws, io.stdin, {high: HIGH_WATER, low: LOW_WATER, terminal: tty, fail})
     })
 
@@ -118,7 +119,7 @@ const execOf = (url: string, protocols: string[], command: string[], tty: boolea
     })
 })
 
-const runExec = async (command: string[], {tty = false}: {tty?: boolean}, io: CLIIO): Promise<number> => {
+const runExec = async (command: string[], {tty = false, workdir}: {tty?: boolean, workdir?: string}, io: CLIIO): Promise<number> => {
     if (!command.length) throw new UsageError("exec takes a command")
 
     // The terminal in the container takes its keys from one here. The message is that of docker exec -it.
@@ -130,7 +131,7 @@ const runExec = async (command: string[], {tty = false}: {tty?: boolean}, io: CL
     const client = clientOf(io)
     const {protocols} = await client.createAuthTicket()
     const url = client.wsUrlOf("exec")
-    const exit = await execOf(url, protocols, command, tty, io)
+    const exit = await execOf(url, protocols, command, workdir, tty, io)
     if (exit) {
         if (exit.message) io.stderr.write(`${exit.message}\n`)
         return exit.code
