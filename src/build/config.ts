@@ -22,13 +22,20 @@ const NODE_VERSION = /^\d+\.\d+\.\d+$/
 const TIMEZONE = /^[A-Za-z0-9_+-]+(\/[A-Za-z0-9_+-]+)*$/
 const APT_PACKAGE = /^[a-z0-9][a-z0-9+.-]+$/
 
+// Names ICU gives that no zoneinfo has: Etc/Unknown for a host with none, and +00:00 for TZ=GMT.
+const TIMEZONE_ALIASES: Record<string, string> = {
+    "Etc/Unknown": "UTC",
+    "+00:00": "UTC",
+}
+
+const aliasOf = (zone: unknown): unknown => typeof zone === "string" && Object.hasOwn(TIMEZONE_ALIASES, zone) ? TIMEZONE_ALIASES[zone] : zone
+
 /**
- * The time zone of the configuration, or else the one of the host. Node.js names the host's by an offset for TZ=GMT, and not at all for TZ=UTC+3.
+ * The time zone of the configuration, or else the one of the host. Node.js names the host's not at all for TZ=UTC+3.
  */
 export const timezoneOf = (value: unknown, host: string | undefined): string => {
-    const zone = stringOf(value, "config.timezone", TIMEZONE, host != null && TIMEZONE.test(host) ? host : "Etc/UTC")
-    // ICU says Etc/Unknown for a host with none, which no zoneinfo has, so it reads as UTC wherever it comes from.
-    return zone === "Etc/Unknown" ? "Etc/UTC" : zone
+    const zone = aliasOf(host)
+    return stringOf(aliasOf(value), "config.timezone", TIMEZONE, typeof zone === "string" && TIMEZONE.test(zone) ? zone : "Etc/UTC")
 }
 
 // A path of the host that builds. It reaches no Dockerfile and no script, so any that is not empty will do.

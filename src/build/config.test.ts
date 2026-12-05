@@ -66,14 +66,19 @@ describe(TITLE, () => {
         assert.deepEqual(resolveConfig({apps: {chrome: {policies}}}, "wayuse.config.ts").apps.chrome?.policies, DEFAULT_POLICIES)
     })
 
-    it("takes the time zone of the host, and Etc/UTC for one unknown", () => {
+    it("takes the time zone of the host, and UTC for one unknown", () => {
         assert.equal(timezoneOf(undefined, "Asia/Calcutta"), "Asia/Calcutta")
         assert.equal(timezoneOf("Asia/Tokyo", "Asia/Calcutta"), "Asia/Tokyo")
-        assert.equal(timezoneOf(undefined, "Etc/Unknown"), "Etc/UTC")
-        assert.equal(timezoneOf("Etc/Unknown", "Asia/Calcutta"), "Etc/UTC")
-        // As Node.js names the host's for TZ=GMT and for TZ=UTC+3.
-        assert.equal(timezoneOf(undefined, "+00:00"), "Etc/UTC")
+        // As Node.js names the host's for TZ="", for TZ=GMT and for TZ=UTC+3, given as they are or as the sample gives them.
+        assert.equal(timezoneOf(undefined, "Etc/Unknown"), "UTC")
+        assert.equal(timezoneOf("Etc/Unknown", "Asia/Calcutta"), "UTC")
+        assert.equal(timezoneOf(undefined, "+00:00"), "UTC")
+        assert.equal(timezoneOf("+00:00", "Asia/Calcutta"), "UTC")
         assert.equal(timezoneOf(undefined, undefined), "Etc/UTC")
+        // An offset that is no alias is no name of zoneinfo either.
+        assert.equal(timezoneOf(undefined, "+09:00"), "Etc/UTC")
+        assert.throws(() => timezoneOf("+09:00", "Asia/Calcutta"), ConfigError)
+        assert.equal(timezoneOf(undefined, "constructor"), "constructor")
     })
 
     // The sample names the defaults for a reader to change, so it has to name them as they are.

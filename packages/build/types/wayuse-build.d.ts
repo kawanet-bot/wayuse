@@ -12,7 +12,7 @@ export declare namespace WayuseBuild {
         node?: NodeConfig
         /** Applications in the image. One without a key is not installed. */
         apps?: AppsConfig
-        /** IANA time zone of the whole container, such as "Asia/Tokyo". Default: the one of the host that builds, or "Etc/UTC" for a host with none. */
+        /** IANA time zone of the whole container, such as "Asia/Tokyo". Default: the one of the host that builds, or UTC for a host with none. */
         timezone?: string
         /** The size a screen has until a client resizes it, and the bounds of a resize. */
         screen?: ScreenConfig
