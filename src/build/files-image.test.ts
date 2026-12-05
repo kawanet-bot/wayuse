@@ -83,7 +83,7 @@ describe(TITLE, () => {
         assert.ok(chrome.endsWith("    --disable-dev-shm-usage \\\n    --user-agent=\"Test/1.0 (X11; rv:1.0) +http://a.example/?q=1#top \\$HOME \\\"x\\\" \\`id\\` \\\\\"\n"))
 
         const own = generatedFilesOf(resolveConfig({apps: {chrome: {}}}, "wayuse.config.ts"))["rootfs/opt/wayuse/bin/chrome-start.sh"]!
-        assert.ok(own.endsWith("    --disable-dev-shm-usage\n"))
+        assert.ok(own.endsWith("    --disable-dev-shm-usage \\\n    \n"))
     })
 
     it("names the configuration to edit in the headers", () => {

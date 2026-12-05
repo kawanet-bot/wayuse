@@ -63,7 +63,11 @@ const exportsOf = (env: Record<string, string>): string => Object.entries(env).m
 /**
  * /opt/wayuse/bin/chrome-start.sh, for an image with Chrome.
  */
-export const chromeStartOf = (config: Resolved): string => `
+export const chromeStartOf = (config: Resolved): string => {
+    // Without one, the last line is left blank, which ends the command as well.
+    const userAgent = config.apps.chrome?.userAgent == null ? "" : `--user-agent=${quote(config.apps.chrome.userAgent)}`
+
+    return `
 #!/bin/bash
 ${headerOf(config)}
 # Starts Chrome on the sway session, with no window until a client opens one.
@@ -97,8 +101,10 @@ exec google-chrome \\
     --profile-directory=Default \\
     --no-startup-window \\
     --no-sandbox \\
-    --disable-dev-shm-usage${config.apps.chrome?.userAgent != null ? ` \\\n    --user-agent=${quote(config.apps.chrome.userAgent)}` : ""}
+    --disable-dev-shm-usage \\
+    ${userAgent}
 `.trimStart()
+}
 
 /**
  * /opt/wayuse/bin/redir-start.sh, for an image with redir.
