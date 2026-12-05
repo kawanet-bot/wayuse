@@ -3,7 +3,7 @@ import assert from "node:assert/strict"
 import {describe, it} from "node:test"
 import {ConfigError} from "./config-check.ts"
 import {DEFAULT_POLICIES} from "./config-chrome.ts"
-import {consoleTerserOf, consoleVarsOf, outputDirOf, resolveConfig} from "./config.ts"
+import {consoleTerserOf, consoleVarsOf, outputDirOf, resolveConfig, timezoneOf} from "./config.ts"
 
 const TITLE = "build/config.test.ts"
 
@@ -67,24 +67,13 @@ describe(TITLE, () => {
     })
 
     it("takes the time zone of the host, and Etc/UTC for one unknown", () => {
-        const tz = process.env.TZ
-        try {
-            process.env.TZ = "Asia/Kolkata"
-            assert.equal(resolveConfig({}, "wayuse.config.ts").timezone, Intl.DateTimeFormat().resolvedOptions().timeZone)
-            assert.match(resolveConfig({}, "wayuse.config.ts").timezone, /^Asia\/(Kolkata|Calcutta)$/)
-            process.env.TZ = ""
-            assert.equal(Intl.DateTimeFormat().resolvedOptions().timeZone, "Etc/Unknown")
-            assert.equal(resolveConfig({}, "wayuse.config.ts").timezone, "Etc/UTC")
-            assert.equal(resolveConfig({timezone: Intl.DateTimeFormat().resolvedOptions().timeZone}, "wayuse.config.ts").timezone, "Etc/UTC")
-            // ICU may name these by an offset, or not at all. A build without timezone still gets a name.
-            process.env.TZ = "GMT"
-            assert.equal(typeof resolveConfig({}, "wayuse.config.ts").timezone, "string")
-            process.env.TZ = "UTC+3"
-            assert.equal(typeof resolveConfig({}, "wayuse.config.ts").timezone, "string")
-        } finally {
-            if (tz == null) delete process.env.TZ
-            else process.env.TZ = tz
-        }
+        assert.equal(timezoneOf(undefined, "Asia/Calcutta"), "Asia/Calcutta")
+        assert.equal(timezoneOf("Asia/Tokyo", "Asia/Calcutta"), "Asia/Tokyo")
+        assert.equal(timezoneOf(undefined, "Etc/Unknown"), "Etc/UTC")
+        assert.equal(timezoneOf("Etc/Unknown", "Asia/Calcutta"), "Etc/UTC")
+        // As Node.js names the host's for TZ=GMT and for TZ=UTC+3.
+        assert.equal(timezoneOf(undefined, "+00:00"), "Etc/UTC")
+        assert.equal(timezoneOf(undefined, undefined), "Etc/UTC")
     })
 
     // The sample names the defaults for a reader to change, so it has to name them as they are.

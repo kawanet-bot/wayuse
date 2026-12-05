@@ -22,15 +22,12 @@ const NODE_VERSION = /^\d+\.\d+\.\d+$/
 const TIMEZONE = /^[A-Za-z0-9_+-]+(\/[A-Za-z0-9_+-]+)*$/
 const APT_PACKAGE = /^[a-z0-9][a-z0-9+.-]+$/
 
-// The time zone of the host that builds. Node.js gives an offset such as +00:00 for TZ=GMT, and nothing for TZ=UTC+3.
-const hostTimezone = (): string => {
-    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone
-    return typeof zone === "string" && TIMEZONE.test(zone) ? zone : "Etc/UTC"
-}
-
-// ICU says Etc/Unknown for a host with none, which no zoneinfo has, so it reads as UTC wherever it comes from.
-const timezoneOf = (value: unknown): string => {
-    const zone = stringOf(value, "config.timezone", TIMEZONE, hostTimezone())
+/**
+ * The time zone of the configuration, or else the one of the host. Node.js names the host's by an offset for TZ=GMT, and not at all for TZ=UTC+3.
+ */
+export const timezoneOf = (value: unknown, host: string | undefined): string => {
+    const zone = stringOf(value, "config.timezone", TIMEZONE, host != null && TIMEZONE.test(host) ? host : "Etc/UTC")
+    // ICU says Etc/Unknown for a host with none, which no zoneinfo has, so it reads as UTC wherever it comes from.
     return zone === "Etc/Unknown" ? "Etc/UTC" : zone
 }
 
@@ -172,7 +169,7 @@ export const resolveConfig = (input: Input, file: string): Resolved => {
         // The default is checked like a given value: a nightly build of Node.js has no release to download.
         node: {version: stringOf(node.version ?? DEFAULT_NODE_VERSION, "config.node.version", NODE_VERSION, "")},
         apps: installed,
-        timezone: timezoneOf(config.timezone),
+        timezone: timezoneOf(config.timezone, Intl.DateTimeFormat().resolvedOptions().timeZone),
         screen: screenOf(config.screen),
         packages,
         // Written out either way, so the server opens its APIs for false alone and never for a missing item.
