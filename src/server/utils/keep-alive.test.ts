@@ -17,11 +17,32 @@ describe(TITLE, () => {
         assert.equal(pings, 0)
         t.mock.timers.tick(1)
         assert.equal(pings, 1)
+        ws.emit("pong")
         t.mock.timers.tick(KEEPALIVE_MSEC)
         assert.equal(pings, 2)
+        ws.emit("pong")
 
         ws.emit("close")
         t.mock.timers.tick(KEEPALIVE_MSEC)
         assert.equal(pings, 2)
+    })
+
+    it("terminates a WebSocket that gave no pong for the last ping", t => {
+        t.mock.timers.enable({apis: ["setInterval"]})
+        let pings = 0
+        let terminated = 0
+        const ws = Object.assign(new EventEmitter(), {ping: () => pings++, terminate: () => terminated++})
+        keepAlive(ws as unknown as WebSocket)
+
+        t.mock.timers.tick(KEEPALIVE_MSEC)
+        assert.equal(pings, 1)
+        ws.emit("pong")
+        t.mock.timers.tick(KEEPALIVE_MSEC)
+        assert.equal(pings, 2)
+        assert.equal(terminated, 0)
+
+        t.mock.timers.tick(KEEPALIVE_MSEC)
+        assert.equal(pings, 2)
+        assert.equal(terminated, 1)
     })
 })
