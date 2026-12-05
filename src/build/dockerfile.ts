@@ -55,6 +55,12 @@ RUN userdel -r ubuntu && \\
     install -d -m 700 -o wayuse -g wayuse /run/wayuse
 `.trim()
 
+// With no password: neither a terminal nor wayuse exec has where to ask for one.
+const SUDO_SETUP = `
+RUN echo "wayuse ALL=(ALL) NOPASSWD:ALL" > /etc/sudoers.d/wayuse && \\
+    chmod 440 /etc/sudoers.d/wayuse
+`.trim()
+
 // The build fails on a name tzdata does not have, rather than leaving a dangling link.
 const timezoneSetup = (timezone: string): string => `
 RUN test -f /usr/share/zoneinfo/${timezone} && \\
@@ -112,6 +118,7 @@ CMD ${JSON.stringify(["/opt/wayuse/bin/container-start.sh", ...commandsOf(config
  */
 export const dockerfileOf = (config: Resolved): string => {
     const {chrome, redir} = config.apps
+    const sudo = config.terminal?.sudo
 
     const steps = [
         headerOf(config),
@@ -122,7 +129,9 @@ export const dockerfileOf = (config: Resolved): string => {
         config.packages.length > 0 && aptInstall(config.packages),
         // After the packages, so turning it on or off installs none of them again.
         redir && aptInstall(["redir"]),
+        sudo && aptInstall(["sudo"]),
         USER_SETUP,
+        sudo && SUDO_SETUP,
         timezoneSetup(config.timezone),
         // Last of the installs: the server's range changes with each version of the build.
         NPM_INSTALL,

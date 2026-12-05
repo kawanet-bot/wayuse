@@ -73,9 +73,11 @@ const screenOf = (value: unknown): Resolved["screen"] => {
 }
 
 const terminalOf = (value: unknown): WayuseClient.TerminalConfig => {
-    const terminal = recordOf(value, "config.terminal", ["shell"])
+    const terminal = recordOf(value, "config.terminal", ["shell", "sudo"])
     if (terminal.shell == null) throw new ConfigError("config.terminal.shell is required")
-    return {shell: stringOf(terminal.shell, "config.terminal.shell", SHELL, "")}
+    const sudo = terminal.sudo ?? false
+    if (typeof sudo !== "boolean") throw new ConfigError("config.terminal.sudo must be true or false")
+    return {shell: stringOf(terminal.shell, "config.terminal.shell", SHELL, ""), sudo}
 }
 
 /**

@@ -136,6 +136,16 @@ describe(TITLE, () => {
         assert.match(dockerfile, /^ENV PATH=\/home\/wayuse\/\.local\/bin:\$PATH$/m)
     })
 
+    it("installs sudo and lets wayuse use it with no password, only in an image with terminal.sudo", () => {
+        const without = generatedFilesOf(resolveConfig({terminal: {shell: "/usr/bin/bash"}}, "wayuse.config.ts"))["Dockerfile"]!
+        assert.doesNotMatch(without, /sudo/)
+
+        const dockerfile = generatedFilesOf(resolveConfig({terminal: {shell: "/usr/bin/bash", sudo: true}}, "wayuse.config.ts"))["Dockerfile"]!
+        assert.match(dockerfile, /^ {8}sudo$/m)
+        assert.match(dockerfile, /^RUN echo "wayuse ALL=\(ALL\) NOPASSWD:ALL" > \/etc\/sudoers\.d\/wayuse && \\\n    chmod 440 \/etc\/sudoers\.d\/wayuse$/m)
+        assert.match(dockerfile, /useradd[\s\S]*\/etc\/sudoers\.d\/wayuse/)
+    })
+
     it("quotes an environment value so that the shell runs none of it", () => {
         assert.equal(shellDefaultsOf({A: "it's \"$(date)\" `id` \\"}), "export A=${A:-\"it's \\\"\\$(date)\\\" \\`id\\` \\\\\"}\n")
     })

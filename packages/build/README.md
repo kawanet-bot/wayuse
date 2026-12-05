@@ -85,6 +85,7 @@ Every item may be left out.
 | `console.signIn` | none | Where the [console](https://github.com/kawanet/wayuse/blob/main/docs/console.md)'s entry sends a visitor without a token, on the console's own origin. Without it, the entry asks for a token. |
 | `terminal` | none | Lets the server run commands in the container, as `wayuse exec` asks. Anyone with a token can then run any command there. Without it, the server runs none. It is refused together with `auth: false`. |
 | `terminal.shell` | required | The shell a terminal runs, as a path in the image, such as `"/usr/bin/bash"`. A command of `wayuse exec` has it as its `SHELL`. |
+| `terminal.sudo` | `false` | `true` installs sudo, and lets `wayuse` run any command as root with no password. Anyone with a token is then root in the container. |
 
 ## COMMAND
 
