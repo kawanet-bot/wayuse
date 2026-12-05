@@ -13,6 +13,8 @@ export interface WayvncProxyOptions {
     /** The port the wayvnc of HEADLESS-n listens on. */
     vncPort(n: number): number
     log(message: string): void
+    /** The milliseconds between the pings of each WebSocket. */
+    keepAliveMsec?: number
 }
 
 // The screen is named here as it is named everywhere else, so HEADLESS-01 is no second name for the first one.
@@ -21,7 +23,7 @@ const SLOT_PATH = /^\/wayvnc\/HEADLESS-([1-9]\d*)$/
 /**
  * The handler of the HTTP server's "upgrade": relays a WebSocket at /wayvnc/HEADLESS-n to the TCP of that wayvnc.
  */
-export const createWayvncProxy = ({tickets, vncPort, log}: WayvncProxyOptions) => {
+export const createWayvncProxy = ({tickets, vncPort, log, keepAliveMsec}: WayvncProxyOptions) => {
     const wss = createTicketWss()
 
     return (req: IncomingMessage, socket: Duplex, head: Buffer): void => {
@@ -54,7 +56,7 @@ export const createWayvncProxy = ({tickets, vncPort, log}: WayvncProxyOptions) =
         tcp.once("connect", () => {
             wss.handleUpgrade(req, socket, head, ws => {
                 upgraded = true
-                keepAlive(ws)
+                keepAlive(ws, keepAliveMsec)
                 const started = Date.now()
                 const stream = createWebSocketStream(ws)
                 const close = () => {

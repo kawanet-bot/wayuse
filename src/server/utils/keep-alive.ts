@@ -6,7 +6,7 @@ import type {WebSocket} from "ws"
 export const KEEPALIVE_MSEC = 30_000
 
 /** Pings the client now and then, and closes it once a ping goes unanswered. A WebSocket answers with a pong by itself. */
-export const keepAlive = (ws: WebSocket): void => {
+export const keepAlive = (ws: WebSocket, msec = KEEPALIVE_MSEC): void => {
     let alive = true
     ws.on("pong", () => {
         alive = true
@@ -17,6 +17,6 @@ export const keepAlive = (ws: WebSocket): void => {
         if (!alive) return ws.terminate()
         alive = false
         ws.ping()
-    }, KEEPALIVE_MSEC)
+    }, msec)
     ws.once("close", () => clearInterval(timer))
 }
