@@ -50,7 +50,7 @@ describe(TITLE, () => {
         assert.match(stderr, /^unknown command: toString\nUsage: wayuse <command>/)
     })
 
-    it("applies global and subcommand --env-file in order, including names starting with -", async () => {
+    it("applies --env-file in order, including names starting with -", async () => {
         const dir = await mkdtemp(join(tmpdir(), "wayuse-cli-options-"))
         const {privateKey} = generateKeyPair()
         const first = join(dir, "first.env")
@@ -65,7 +65,7 @@ describe(TITLE, () => {
             process.chdir(dir)
 
             const callerEnv: Record<string, string | undefined> = {}
-            const dashFirst = await run(["--env-file", first, `--env-file=${second}`, "jwt", "sign", "--sub", "alice"], callerEnv)
+            const dashFirst = await run(["jwt", "sign", "--env-file", first, `--env-file=${second}`, "--sub", "alice"], callerEnv)
             assert.equal(dashFirst.code, 0)
             assert.equal(dashFirst.stderr, "")
             assert.equal("WAYUSE_JWT_PRIVATE_KEY" in callerEnv, false)
@@ -74,7 +74,7 @@ describe(TITLE, () => {
             assert.equal(secondPayload.sub, "alice")
             assert.equal(secondPayload.aud, "second-aud")
 
-            const afterWins = await run(["--env-file", first, `--env-file=${second}`, "jwt", "sign", "--env-file", third, "--sub", "alice"], callerEnv)
+            const afterWins = await run(["jwt", "sign", "--env-file", first, `--env-file=${second}`, "--env-file", third, "--sub", "alice"], callerEnv)
             assert.equal(afterWins.code, 0)
             assert.equal(afterWins.stderr, "")
             const thirdPayload = JSON.parse(Buffer.from(afterWins.stdout.trim().split(".")[1]!, "base64url").toString()) as Record<string, unknown>

@@ -36,10 +36,9 @@ const COMMANDS: Record<string, CommandHandler> = {
     help: runHelp,
 }
 
-// The options before the command. -h and -v take no command, and --env-file may also follow it.
+// The options before the command, which are those of wayuse itself. -h and -v take no command.
 const GLOBAL = {
     profile: {type: "string", multiple: true},
-    "env-file": {type: "string", multiple: true},
     version: {type: "boolean", short: "v"},
     help: {type: "boolean", short: "h"},
 } as const
@@ -74,12 +73,9 @@ const runCommand = async (args: string[], io: CLIIO): Promise<number> => {
 
     if (command == null) throw new UsageError("")
 
-    // Every handler reads them itself, so the last one named wins. With =, a name that starts with - stays a value.
-    const envFiles = (global["env-file"] ?? []).map(file => `--env-file=${file}`)
-
-    // A profile is one more file, read ahead of the others. So a file named by --env-file wins over it.
+    // A profile reaches the command as one more --env-file, ahead of its own. So a file named by --env-file wins over it.
     const profiles = (global.profile ?? []).map(name => `--env-file=${profileFileOf(name, io.env)}`)
-    return await dispatch(command, [...profiles, ...envFiles, ...rest], io)
+    return await dispatch(command, [...profiles, ...rest], io)
 }
 
 /**

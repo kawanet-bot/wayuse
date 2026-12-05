@@ -85,13 +85,6 @@ describe(TITLE, () => {
     it("ignores --env-file with help", async () => {
         const missing = join(tmpdir(), "wayuse-nosuch", ".env")
         const usage = await run(["--help"])
-        assert.deepEqual(await run(["--help", "--env-file", missing]), usage)
-        assert.deepEqual(await run(["--env-file", missing, "help"]), usage)
         assert.deepEqual(await run(["help", "--env-file", missing]), usage)
-
-        const seen: unknown[] = []
-        const load = async (name: string) => ({CLI: async ({args}: {args: string[]}) => seen.push(name, args)})
-        await run(["--env-file", missing, "help", "build"], load)
-        assert.deepEqual(seen, ["@wayuse/build", ["--help"]])
     })
 })
