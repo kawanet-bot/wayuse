@@ -78,8 +78,8 @@ Usage: wayuse <command> [options]
                                   or with -t in a terminal, as docker exec -it does
   jwt keygen                      print a new key pair, as lines for an .env file
   jwt public-key                  print the public key of WAYUSE_JWT_PRIVATE_KEY
-  jwt sign --sub <subject> [--claim <name>[=<value>]]... [--format env|url]
-                                  print a JWT signed with WAYUSE_JWT_PRIVATE_KEY, for WAYUSE_JWT_AUDIENCE:
+  jwt sign --sub <subject> [--aud <audience>] [--claim <name>[=<value>]]... [--format env|url]
+                                  print a JWT signed with WAYUSE_JWT_PRIVATE_KEY, for the audience (default: wayuse):
                                   as it is, as a line for an .env file, or as a link that signs in to the console
   --env-file <file>               read variables from the file, as node --env-file does, after the command
   --profile <name>                read variables from ~/.config/wayuse/<name>.env, before the command
@@ -142,9 +142,9 @@ Give the container `WAYUSE_JWT_PUBLIC_KEY`, and never the private key.
 |---|---|---|
 | `WAYUSE_JWT_PRIVATE_KEY` | `wayuse jwt sign`, `wayuse jwt public-key` | The key tokens are signed with. |
 | `WAYUSE_JWT_PUBLIC_KEY` | @wayuse/server | The key tokens are verified with. |
-| `WAYUSE_JWT_AUDIENCE` | both | The `aud` of a token. It must be the same on both sides. Default: `wayuse`. |
 
 A token carries `aud`, `sub` and `iat`. It never expires unless it carries `exp`.
+`aud` is `wayuse` unless `--aud` names another. It must be `auth.audience` of the image's configuration.
 `--claim <name>` adds a claim set to true, and `--claim <name>=<value>` one set to a string.
 
 `--format url` prints `<WAYUSE_URL>console/#!?jwt=<JWT>`, a link that signs in to the [console](https://github.com/kawanet/wayuse/blob/main/docs/console.md).

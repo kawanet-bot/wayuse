@@ -39,8 +39,8 @@ Usage: wayuse <command> [options]
                                   or with -t in a terminal, as docker exec -it does
   jwt keygen                      print a new key pair, as lines for an .env file
   jwt public-key                  print the public key of WAYUSE_JWT_PRIVATE_KEY
-  jwt sign --sub <subject> [--claim <name>[=<value>]]... [--format env|url]
-                                  print a JWT signed with WAYUSE_JWT_PRIVATE_KEY, for WAYUSE_JWT_AUDIENCE:
+  jwt sign --sub <subject> [--aud <audience>] [--claim <name>[=<value>]]... [--format env|url]
+                                  print a JWT signed with WAYUSE_JWT_PRIVATE_KEY, for the audience (default: wayuse):
                                   as it is, as a line for an .env file, or as a link that signs in to the console
   --env-file <file>               read variables from the file, as node --env-file does, after the command
   --profile <name>                read variables from ~/.config/wayuse/<name>.env, before the command

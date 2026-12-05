@@ -237,7 +237,7 @@ export declare namespace WayuseClient {
 
     /** The claims @wayuse/server reads. Any other claim passes through to GET /auth/me. */
     interface JwtClaims {
-        /** Must equal the server's WAYUSE_JWT_AUDIENCE. */
+        /** Must equal auth.audience of the image's configuration. */
         aud: string
         /** Who the token was issued to. */
         sub: string
