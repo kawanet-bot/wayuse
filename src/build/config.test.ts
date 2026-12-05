@@ -103,7 +103,8 @@ describe(TITLE, () => {
     })
 
     it("lets the server run commands only when a shell is given", () => {
-        assert.deepEqual(resolveConfig({terminal: {shell: "/usr/bin/bash"}}, "wayuse.config.ts").terminal, {shell: "/usr/bin/bash"})
+        assert.deepEqual(resolveConfig({terminal: {shell: "/usr/bin/bash"}}, "wayuse.config.ts").terminal, {shell: "/usr/bin/bash", sudo: false})
+        assert.deepEqual(resolveConfig({terminal: {shell: "/usr/bin/bash", sudo: true}}, "wayuse.config.ts").terminal, {shell: "/usr/bin/bash", sudo: true})
         const terminal = null as unknown as undefined
         assert.equal(resolveConfig({terminal}, "wayuse.config.ts").terminal, undefined)
     })
@@ -184,6 +185,7 @@ describe(TITLE, () => {
         ["a shell with an argument", {terminal: {shell: "/usr/bin/bash -l"}}],
         ["a shell with a NUL", {terminal: {shell: "/usr/bin/bash\0"}}],
         ["a shell that is not a string", {terminal: {shell: true}}],
+        ["sudo that is not true or false", {terminal: {shell: "/usr/bin/bash", sudo: "yes"}}],
         ["a terminal in an image that checks no token", {auth: false, terminal: {shell: "/usr/bin/bash"}}],
         ["a Chrome variable that the container sets itself", {apps: {chrome: {env: {PATH: "/usr/bin"}}}}],
         ["a Chrome variable of the image's sway", {apps: {chrome: {env: {WAYLAND_DISPLAY: "wayland-0"}}}}],

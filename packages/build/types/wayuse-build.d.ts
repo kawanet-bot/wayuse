@@ -84,6 +84,8 @@ export declare namespace WayuseBuild {
     interface TerminalConfig {
         /** The shell a terminal runs, as a path in the image: "/usr/bin/bash". */
         shell: string
+        /** Whether a command may run as root with sudo, with no password. Default: false. */
+        sudo?: boolean
     }
 
     interface CLIOptions {

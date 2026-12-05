@@ -41,6 +41,7 @@ export declare namespace WayuseClient {
 
     interface TerminalConfig {
         shell: string
+        sudo?: boolean
     }
 
     /** A screen: one sway output, HEADLESS-1 and up. */

@@ -37,5 +37,6 @@ export default defineConfig({
     ],
     terminal: {
         shell: "/usr/bin/bash",
+        sudo: false,
     },
 })
