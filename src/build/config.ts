@@ -22,10 +22,10 @@ const NODE_VERSION = /^\d+\.\d+\.\d+$/
 const TIMEZONE = /^[A-Za-z0-9_+-]+(\/[A-Za-z0-9_+-]+)*$/
 const APT_PACKAGE = /^[a-z0-9][a-z0-9+.-]+$/
 
-// The time zone of the host that builds, as Node.js names it. ICU says Etc/Unknown for a host with none.
-const defaultTimezone = (): string => {
-    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone
-    return zone != null && zone !== "Etc/Unknown" && TIMEZONE.test(zone) ? zone : "Etc/UTC"
+// The host's by default. ICU says Etc/Unknown for a host with none, which no zoneinfo has, so it reads as UTC wherever it comes from.
+const timezoneOf = (value: unknown): string => {
+    const zone = stringOf(value ?? Intl.DateTimeFormat().resolvedOptions().timeZone, "config.timezone", TIMEZONE, "Etc/UTC")
+    return zone === "Etc/Unknown" ? "Etc/UTC" : zone
 }
 
 // A path of the host that builds. It reaches no Dockerfile and no script, so any that is not empty will do.
@@ -166,7 +166,7 @@ export const resolveConfig = (input: Input, file: string): Resolved => {
         // The default is checked like a given value: a nightly build of Node.js has no release to download.
         node: {version: stringOf(node.version ?? DEFAULT_NODE_VERSION, "config.node.version", NODE_VERSION, "")},
         apps: installed,
-        timezone: stringOf(config.timezone, "config.timezone", TIMEZONE, defaultTimezone()),
+        timezone: timezoneOf(config.timezone),
         screen: screenOf(config.screen),
         packages,
         // Written out either way, so the server opens its APIs for false alone and never for a missing item.

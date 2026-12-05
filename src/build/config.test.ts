@@ -66,7 +66,7 @@ describe(TITLE, () => {
         assert.deepEqual(resolveConfig({apps: {chrome: {policies}}}, "wayuse.config.ts").apps.chrome?.policies, DEFAULT_POLICIES)
     })
 
-    it("takes the time zone of the host, and Etc/UTC for a host with none", () => {
+    it("takes the time zone of the host, and Etc/UTC for one unknown", () => {
         const tz = process.env.TZ
         try {
             process.env.TZ = "Asia/Kolkata"
@@ -75,6 +75,7 @@ describe(TITLE, () => {
             process.env.TZ = ""
             assert.equal(Intl.DateTimeFormat().resolvedOptions().timeZone, "Etc/Unknown")
             assert.equal(resolveConfig({}, "wayuse.config.ts").timezone, "Etc/UTC")
+            assert.equal(resolveConfig({timezone: Intl.DateTimeFormat().resolvedOptions().timeZone}, "wayuse.config.ts").timezone, "Etc/UTC")
         } finally {
             if (tz == null) delete process.env.TZ
             else process.env.TZ = tz
