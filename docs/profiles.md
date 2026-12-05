@@ -42,6 +42,22 @@ A command of another package, such as `build`, gets the file of the profile as i
 A name takes a `/` for a directory under `wayuse`, and may not start with one.
 `--env-file` takes a file anywhere.
 
+## THE DEFAULT
+
+Without `--profile` and `--env-file`, `wayuse` reads `default.env` in the same directory, when there is that file.
+
+```sh
+npx wayuse status                           # reads ~/.config/wayuse/default.env
+npx wayuse --profile production status      # reads production.env alone
+npx wayuse status --env-file .env           # reads .env alone
+```
+
+A file named on the command line stands in the place of `default.env`, and is not read over it.
+The URL and the token are a pair. A token of one server is not sent to the URL of another file.
+
+The environment still wins over `default.env`, as over every file.
+A command of another package, such as `build`, reads no `default.env`.
+
 ## KEYS
 
 The private key signs tokens, and no other command reads it.

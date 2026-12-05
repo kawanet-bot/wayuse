@@ -4,7 +4,8 @@ import {DEFAULT_AUDIENCE} from "../jwt/jwt-format.ts"
 import {generateKeyPair, publicKeyOf, signJwt} from "../jwt/jwt-sign.ts"
 import {DEFAULT_URL} from "./cli-api.ts"
 import {type Format, formatOf} from "./cli-format.ts"
-import {type CommandHandler, ENV_FILE_OPTION, type Env, UsageError, jsonOf, withEnvFiles} from "./cli-io.ts"
+import {type CommandHandler, ENV_FILE_OPTION, type Env, UsageError, jsonOf} from "./cli-io.ts"
+import {withEnvFiles} from "./cli-profile.ts"
 
 const OPTIONS = {
     ...ENV_FILE_OPTION,

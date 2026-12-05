@@ -12,6 +12,9 @@ const TITLE = "client/cli-profile.test.ts"
 describe(TITLE, () => {
     let config: string
 
+    // A home directory whose configuration has a default profile, with the key in it and in a file of its own.
+    let home: string
+
     before(async () => {
         config = await mkdtemp(join(tmpdir(), "wayuse-profile-"))
         await mkdir(join(config, "wayuse", "keys"), {recursive: true})
@@ -21,9 +24,17 @@ describe(TITLE, () => {
 
         const {stdout} = await run(["jwt", "keygen"])
         await writeFile(join(config, "wayuse", "keys", "first.env"), stdout)
+
+        home = await mkdtemp(join(tmpdir(), "wayuse-home-"))
+        await mkdir(join(home, ".config", "wayuse"), {recursive: true})
+        await writeFile(join(home, ".config", "wayuse", "default.env"), `WAYUSE_URL=http://default.test/\n${stdout}`)
+        await writeFile(join(home, ".config", "wayuse", "key.env"), stdout)
     })
 
-    after(() => rm(config, {recursive: true}))
+    after(async () => {
+        await rm(config, {recursive: true})
+        await rm(home, {recursive: true})
+    })
 
     // No server: jwt sign makes its link from WAYUSE_URL and the private key alone.
     const run = async (args: string[], env: Env = {}, load?: CLIIO["load"]) => {
@@ -88,5 +99,41 @@ describe(TITLE, () => {
         const late = await run([...SIGN, "--profile", "first"])
         assert.equal(late.code, 95)
         assert.match(late.stderr, /^Unknown option '--profile'/)
+    })
+
+    it("reads default.env when no file is named", async () => {
+        const xdg = await run(SIGN, {XDG_CONFIG_HOME: join(home, ".config")})
+        assert.equal(xdg.stderr, "")
+        assert.match(xdg.stdout, /^http:\/\/default\.test\/console\//)
+
+        const dotConfig = await run(SIGN, {XDG_CONFIG_HOME: undefined, HOME: home})
+        assert.match(dotConfig.stdout, /^http:\/\/default\.test\/console\//)
+
+        const env = await run(SIGN, {XDG_CONFIG_HOME: undefined, HOME: home, WAYUSE_URL: "http://env.test/"})
+        assert.match(env.stdout, /^http:\/\/env\.test\/console\//)
+    })
+
+    // The URL would be that of default.env, if it were read under the file named.
+    it("reads no default.env with --profile or --env-file", async () => {
+        const profile = await run(["--profile", "key", ...SIGN], {HOME: home, XDG_CONFIG_HOME: undefined})
+        assert.equal(profile.stderr, "")
+        assert.match(profile.stdout, /^http:\/\/127\.0\.0\.1:9580\/console\//)
+
+        const key = join(home, ".config", "wayuse", "key.env")
+        const before = await run(["--env-file", key, ...SIGN], {HOME: home, XDG_CONFIG_HOME: undefined})
+        assert.match(before.stdout, /^http:\/\/127\.0\.0\.1:9580\/console\//)
+
+        const after = await run([...SIGN, "--env-file", key], {HOME: home, XDG_CONFIG_HOME: undefined})
+        assert.match(after.stdout, /^http:\/\/127\.0\.0\.1:9580\/console\//)
+    })
+
+    it("goes without default.env when there is none, or when the environment names no directory", async () => {
+        const none = await run(SIGN)
+        assert.equal(none.code, 95)
+        assert.match(none.stderr, /^WAYUSE_JWT_PRIVATE_KEY is not set\n/)
+
+        const unnamed = await run(SIGN, {XDG_CONFIG_HOME: undefined})
+        assert.equal(unnamed.code, 95)
+        assert.match(unnamed.stderr, /^WAYUSE_JWT_PRIVATE_KEY is not set\n/)
     })
 })

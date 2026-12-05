@@ -6,7 +6,8 @@ import {optionsLength} from "../utils/options-length.ts"
 import {clientOf} from "./cli-api.ts"
 import {type ExecInput, sendInput} from "./cli-exec-input.ts"
 import {type ExecTerminal, openTerminal} from "./cli-exec-tty.ts"
-import {type CLIIO, type CommandHandler, ENV_FILE_OPTION, EXIT_FAILURE, type Output, UsageError, withEnvFiles} from "./cli-io.ts"
+import {type CLIIO, type CommandHandler, ENV_FILE_OPTION, EXIT_FAILURE, type Output, UsageError} from "./cli-io.ts"
+import {withEnvFiles} from "./cli-profile.ts"
 
 const OPTIONS = {
     ...ENV_FILE_OPTION,
