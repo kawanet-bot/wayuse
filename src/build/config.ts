@@ -1,11 +1,12 @@
 import type * as declared from "@wayuse/build"
 import type {WayuseBuild} from "@wayuse/build"
 import type {WayuseClient} from "wayuse"
-import {outputsProblemOf} from "../screen/outputs.ts"
 import {terminalProblemOf} from "../terminal/terminal-problem.ts"
-import {ConfigError, isRecord, recordOf} from "./config-check.ts"
-import {chromeOf} from "./config-chrome.ts"
-import {redirOf} from "./config-redir.ts"
+import {ConfigError, isRecord, recordOf, stringOf} from "./config/config-check.ts"
+import {chromeOf} from "./config/config-chrome.ts"
+import {redirOf} from "./config/config-redir.ts"
+import {screenOf} from "./config/config-screen.ts"
+import {timezoneOf} from "./config/config-timezone.ts"
 import {VERSION} from "./version.ts"
 
 type Input = WayuseBuild.Config
@@ -19,24 +20,7 @@ export const DEFAULT_VARS: Record<string, string> = {icon: "🖥️", title: "wa
 
 // Every value below ends up in a Dockerfile or a shell script, so each takes only what its syntax allows.
 const NODE_VERSION = /^\d+\.\d+\.\d+$/
-const TIMEZONE = /^[A-Za-z0-9_+-]+(\/[A-Za-z0-9_+-]+)*$/
 const APT_PACKAGE = /^[a-z0-9][a-z0-9+.-]+$/
-
-// Names ICU gives that no zoneinfo has: Etc/Unknown for a host with none, and +00:00 for TZ=GMT.
-const TIMEZONE_ALIASES: Record<string, string> = {
-    "Etc/Unknown": "Etc/UTC",
-    "+00:00": "Etc/UTC",
-}
-
-const aliasOf = (zone: unknown): unknown => typeof zone === "string" && Object.hasOwn(TIMEZONE_ALIASES, zone) ? TIMEZONE_ALIASES[zone] : zone
-
-/**
- * The time zone of the configuration, or else the one of the host. Node.js names the host's not at all for TZ=UTC+3.
- */
-export const timezoneOf = (value: unknown, host: string | undefined): string => {
-    const zone = aliasOf(host)
-    return stringOf(aliasOf(value), "config.timezone", TIMEZONE, typeof zone === "string" && TIMEZONE.test(zone) ? zone : "Etc/UTC")
-}
 
 // A path of the host that builds. It reaches no Dockerfile and no script, so any that is not empty will do.
 const OUTPUT_DIR = /^[^\0]+$/
@@ -47,46 +31,7 @@ const SIGN_IN = /^(?![A-Za-z][A-Za-z0-9+.-]*:|[\/\\]{2})\S+$/
 // The server runs it as it is. A path of the image, so it does not depend on the PATH of the server.
 const SHELL = /^\/[^\s\0]+$/
 
-// From 1024x768 to 1920x1080, turned either way. A larger screen takes more of /dev/shm.
-const DEFAULT_SCREEN = {outputs: 1, width: 1280, height: 960, minWidth: 768, minHeight: 768, maxWidth: 1920, maxHeight: 1920}
-
 export const defineConfig: typeof declared.defineConfig = config => config
-
-const stringOf = (value: unknown, path: string, pattern: RegExp, fallback: string): string => {
-    if (value == null) return fallback
-    if (typeof value !== "string" || !pattern.test(value)) throw new ConfigError(`${path} is not valid: ${JSON.stringify(value)}`)
-    return value
-}
-
-// The default is checked like a given value. A bound given alone may leave it outside.
-const integerOf = (value: unknown, path: string, min: number, max: number, fallback: number): number => {
-    const n = value ?? fallback
-    if (Number.isInteger(n) && (n as number) >= min && (n as number) <= max) return n as number
-    const range = max === Infinity ? `of ${min} or more` : `from ${min} to ${max}`
-    throw new ConfigError(`${path} must be an integer ${range}: ${JSON.stringify(n)}`)
-}
-
-const screenOf = (value: unknown): Resolved["screen"] => {
-    const screen = recordOf(value, "config.screen", Object.keys(DEFAULT_SCREEN))
-    const of = (key: keyof typeof DEFAULT_SCREEN, min: number, max: number): number =>
-        integerOf(screen[key], `config.screen.${key}`, min, max, DEFAULT_SCREEN[key])
-
-    // The server holds WAYUSE_SCREEN_OUTPUTS to the same rule.
-    const outputs = screen.outputs ?? DEFAULT_SCREEN.outputs
-    const problem = outputsProblemOf("config.screen.outputs", outputs)
-    if (problem) throw new ConfigError(problem)
-
-    const minWidth = of("minWidth", 1, Infinity)
-    const minHeight = of("minHeight", 1, Infinity)
-    const maxWidth = of("maxWidth", minWidth, Infinity)
-    const maxHeight = of("maxHeight", minHeight, Infinity)
-    return {
-        outputs: outputs as number,
-        width: of("width", minWidth, maxWidth),
-        height: of("height", minHeight, maxHeight),
-        minWidth, minHeight, maxWidth, maxHeight,
-    }
-}
 
 const terminalOf = (value: unknown): WayuseClient.TerminalConfig => {
     const terminal = recordOf(value, "config.terminal", ["shell", "sudo"])

@@ -1,0 +1,38 @@
+// screen of the configuration, which is the size of the screens and the bounds of a resize.
+
+import type {WayuseClient} from "wayuse"
+import {outputsProblemOf} from "../../screen/outputs.ts"
+import {ConfigError, recordOf} from "./config-check.ts"
+
+// From 1024x768 to 1920x1080, turned either way. A larger screen takes more of /dev/shm.
+const DEFAULT_SCREEN = {outputs: 1, width: 1280, height: 960, minWidth: 768, minHeight: 768, maxWidth: 1920, maxHeight: 1920}
+
+// The default is checked like a given value. A bound given alone may leave it outside.
+const integerOf = (value: unknown, path: string, min: number, max: number, fallback: number): number => {
+    const n = value ?? fallback
+    if (Number.isInteger(n) && (n as number) >= min && (n as number) <= max) return n as number
+    const range = max === Infinity ? `of ${min} or more` : `from ${min} to ${max}`
+    throw new ConfigError(`${path} must be an integer ${range}: ${JSON.stringify(n)}`)
+}
+
+export const screenOf = (value: unknown): WayuseClient.Config["screen"] => {
+    const screen = recordOf(value, "config.screen", Object.keys(DEFAULT_SCREEN))
+    const of = (key: keyof typeof DEFAULT_SCREEN, min: number, max: number): number =>
+        integerOf(screen[key], `config.screen.${key}`, min, max, DEFAULT_SCREEN[key])
+
+    // The server holds WAYUSE_SCREEN_OUTPUTS to the same rule.
+    const outputs = screen.outputs ?? DEFAULT_SCREEN.outputs
+    const problem = outputsProblemOf("config.screen.outputs", outputs)
+    if (problem) throw new ConfigError(problem)
+
+    const minWidth = of("minWidth", 1, Infinity)
+    const minHeight = of("minHeight", 1, Infinity)
+    const maxWidth = of("maxWidth", minWidth, Infinity)
+    const maxHeight = of("maxHeight", minHeight, Infinity)
+    return {
+        outputs: outputs as number,
+        width: of("width", minWidth, maxWidth),
+        height: of("height", minHeight, maxHeight),
+        minWidth, minHeight, maxWidth, maxHeight,
+    }
+}

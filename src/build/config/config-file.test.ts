@@ -5,7 +5,7 @@ import {join} from "node:path"
 import {describe, it} from "node:test"
 import {findConfigFile} from "./config-file.ts"
 
-const TITLE = "build/config-file.test.ts"
+const TITLE = "build/config/config-file.test.ts"
 
 describe(TITLE, () => {
     it("finds nothing in a directory without a configuration", async () => {

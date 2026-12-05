@@ -1,9 +1,9 @@
 // apps.chrome of the configuration, which installs Chrome in the image.
 
 import type {WayuseClient} from "wayuse"
+import {RUNTIME_ENV} from "../dockerfile.ts"
+import {CHROME_START_ENV} from "../start-scripts.ts"
 import {ConfigError, isRecord, recordOf} from "./config-check.ts"
-import {RUNTIME_ENV} from "./dockerfile.ts"
-import {CHROME_START_ENV} from "./start-scripts.ts"
 
 const CHANNELS = ["stable", "beta", "unstable"] as const
 

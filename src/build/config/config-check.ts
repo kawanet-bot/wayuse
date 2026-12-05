@@ -15,3 +15,9 @@ export const recordOf = (value: unknown, path: string, keys: readonly string[]):
     }
     return value
 }
+
+export const stringOf = (value: unknown, path: string, pattern: RegExp, fallback: string): string => {
+    if (value == null) return fallback
+    if (typeof value !== "string" || !pattern.test(value)) throw new ConfigError(`${path} is not valid: ${JSON.stringify(value)}`)
+    return value
+}
