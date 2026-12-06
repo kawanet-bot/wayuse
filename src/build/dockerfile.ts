@@ -107,24 +107,15 @@ export const RUNTIME_ENV = [
 // Where a user's own commands go by the XDG Base Directory Specification. ~/.profile adds it for a login shell alone, which the server is not.
 const USER_PATH = "PATH=/home/wayuse/.local/bin:$PATH"
 
-/** The processes the container keeps running, in the order they start. */
-export const commandsOf = (config: Resolved): string[] => [
-    "/opt/wayuse/bin/dbus-start.sh",
-    "/opt/wayuse/bin/sway-start.sh",
-    "/opt/wayuse/bin/wayvnc-start.sh",
-    ...(config.apps.chrome ? ["/opt/wayuse/bin/chrome-start.sh"] : []),
-    ...(config.apps.redir ? ["/opt/wayuse/bin/redir-start.sh"] : []),
-    "/opt/wayuse/bin/server-start.sh",
-]
-
-const runtimeOf = (config: Resolved): string => `
+// container-start.sh reads the directories of the image for what to run, so no setting reaches this.
+const RUNTIME = `
 EXPOSE ${PORT}
 USER wayuse
 WORKDIR /home/wayuse
 ENV ${RUNTIME_ENV.join(" ")}
 ENV ${USER_PATH}
 ENTRYPOINT ${JSON.stringify(["/usr/bin/tini", "--"])}
-CMD ${JSON.stringify(["/opt/wayuse/bin/container-start.sh", ...commandsOf(config)])}
+CMD ${JSON.stringify(["/opt/wayuse/bin/container-start.sh"])}
 `.trim()
 
 /**
@@ -150,7 +141,7 @@ export const dockerfileOf = (config: Resolved): string => {
         // Last of the installs: the server's range changes with each version of the build.
         NPM_INSTALL,
         ROOTFS_COPY,
-        runtimeOf(config),
+        RUNTIME,
     ]
 
     return steps.filter(step => step).join("\n\n") + "\n"

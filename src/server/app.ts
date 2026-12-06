@@ -16,7 +16,7 @@ import {createStaticApp} from "./static.ts"
 import {createSwayLocks} from "./sway/sway-lock.ts"
 import {createWayuseApp} from "./wayuse/wayuse-api.ts"
 
-// The port chrome-start.sh gives Chrome, reachable inside the container alone.
+// The port the Chrome service gives Chrome, reachable inside the container alone.
 const CDP_ORIGIN = "http://127.0.0.1:9222"
 
 export interface AppOptions {
@@ -32,7 +32,7 @@ export interface AppOptions {
     exec?: Exec
     /** Default: Chrome in the same container. */
     cdpOrigin?: string
-    /** Default: 5900 + n, where wayvnc-start.sh puts the wayvnc of HEADLESS-n. */
+    /** Default: 5900 + n, where the wayvnc service puts the wayvnc of HEADLESS-n. */
     vncPort?: (n: number) => number
     /** The tickets the WebSocket relay takes. Default: ones no relay shares. */
     tickets?: AuthTickets
@@ -42,7 +42,7 @@ export interface AppOptions {
 
 const HTDOCS_DIR = "/opt/wayuse/htdocs"
 
-/** Where the wayvnc of HEADLESS-n listens, as wayvnc-start.sh starts it. */
+/** Where the wayvnc of HEADLESS-n listens, as the wayvnc service starts it. */
 export const defaultVncPort = (n: number): number => 5900 + n
 
 /**

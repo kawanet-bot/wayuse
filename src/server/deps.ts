@@ -9,7 +9,7 @@ export interface ServerDeps {
     config: WayuseClient.Config
     /** Runs sway's, wayvnc's and grim's commands. */
     exec: Exec
-    /** XDG_RUNTIME_DIR, where wayvnc-start.sh puts the control socket of each wayvnc. */
+    /** XDG_RUNTIME_DIR, where the wayvnc service puts the control socket of each wayvnc. */
     runtimeDir: string
     /** Where Chrome's DevTools Protocol is reached. */
     cdpOrigin: string

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import {readFileSync} from "node:fs"
-import {mkdtemp, readFile, rm, stat} from "node:fs/promises"
+import {mkdtemp, readFile, readdir, rm, stat} from "node:fs/promises"
 import {tmpdir} from "node:os"
 import {join} from "node:path"
 import {describe, it} from "node:test"
@@ -31,10 +31,11 @@ describe(TITLE, () => {
         assert.match(dockerfile, /google-chrome-beta_current_/)
         assert.match(dockerfile, /zoneinfo\/Asia\/Tokyo \/etc\/localtime/)
         assert.match(dockerfile, /\n {8}fonts-noto-cjk\n/)
-        assert.match(dockerfile, /chrome-start\.sh","\/opt\/wayuse\/bin\/server-start\.sh"\]\n$/)
+        // No setting reaches the command: the container reads its own directories for what to run.
+        assert.match(dockerfile, /^CMD \["\/opt\/wayuse\/bin\/container-start\.sh"\]\n$/m)
         assert.match(files["rootfs/opt/wayuse/config/sway.conf"]!, /^output \* resolution 1920x1080$/m)
         assert.match(files["rootfs/opt/wayuse/config/sway.conf"]!, /^output HEADLESS-2 position 2432 0$/m)
-        assert.match(files["rootfs/opt/wayuse/bin/chrome-start.sh"]!, /^export LANGUAGE=\$\{LANGUAGE:-"ja"\}$/m)
+        assert.match(files["rootfs/opt/wayuse/service.d/40-chrome.sh"]!, /^export LANGUAGE=\$\{LANGUAGE:-"ja"\}$/m)
         assert.deepEqual(JSON.parse(files["rootfs/etc/opt/chrome/policies/managed/wayuse.json"]!), {AutoplayAllowlist: ["https://www.youtube.com"]})
         // Where the server reads it by default.
         assert.deepEqual(JSON.parse(files[`rootfs${DEFAULT_CONFIG}`]!), config)
@@ -45,8 +46,8 @@ describe(TITLE, () => {
     it("leaves Chrome out of an image without it, and what only Chrome needs", () => {
         const files = generatedFilesOf(resolveConfig({}, "wayuse.config.ts"))
         assert.doesNotMatch(files["Dockerfile"]!, /chrome/)
-        assert.equal(files["rootfs/opt/wayuse/bin/chrome-start.sh"], undefined)
-        assert.equal(files["rootfs/opt/wayuse/bin/redir-start.sh"], undefined)
+        assert.equal(files["rootfs/opt/wayuse/service.d/40-chrome.sh"], undefined)
+        assert.equal(files["rootfs/opt/wayuse/service.d/50-redir.sh"], undefined)
         assert.equal(files["rootfs/etc/opt/chrome/policies/managed/wayuse.json"], undefined)
         assert.equal(files["rootfs/opt/wayuse/htdocs/console/config.json"], "{}\n")
         assert.deepEqual(JSON.parse(files["rootfs/opt/wayuse/package.json"]!).dependencies, {"@wayuse/server": `^${VERSION}`})
@@ -60,18 +61,18 @@ describe(TITLE, () => {
 
     it("gives sway and wayvnc the number of screens, below what the container is given", () => {
         const files = generatedFilesOf(resolveConfig({screen: {outputs: 3}}, "wayuse.config.ts"))
-        for (const name of ["sway-start.sh", "wayvnc-start.sh"]) {
-            assert.match(files[`rootfs/opt/wayuse/bin/${name}`]!, /^export WAYUSE_SCREEN_OUTPUTS=\$\{WAYUSE_SCREEN_OUTPUTS:-"3"\}$/m, name)
+        for (const name of ["20-sway.sh", "30-wayvnc.sh"]) {
+            assert.match(files[`rootfs/opt/wayuse/service.d/${name}`]!, /^export WAYUSE_SCREEN_OUTPUTS=\$\{WAYUSE_SCREEN_OUTPUTS:-"3"\}$/m, name)
         }
     })
 
     it("gives Chrome the address of the session bus", () => {
-        const chrome = generatedFilesOf(config)["rootfs/opt/wayuse/bin/chrome-start.sh"]!
+        const chrome = generatedFilesOf(config)["rootfs/opt/wayuse/service.d/40-chrome.sh"]!
         assert.match(chrome, /^export DBUS_SESSION_BUS_ADDRESS="unix:path=\$XDG_RUNTIME_DIR\/bus"$/m)
     })
 
     it("has Chrome draw WebGL on the CPU, without putting the rest of the page through that driver", () => {
-        const chrome = generatedFilesOf(config)["rootfs/opt/wayuse/bin/chrome-start.sh"]!
+        const chrome = generatedFilesOf(config)["rootfs/opt/wayuse/service.d/40-chrome.sh"]!
         assert.match(chrome, /^ {4}--enable-unsafe-swiftshader \\\n {4}--use-angle=swiftshader \\\n {4}--disable-gpu-compositing \\$/m)
         // The space tells the flag that leaves WebGL out from --disable-gpu-compositing, which keeps it.
         assert.doesNotMatch(chrome, /--disable-gpu /)
@@ -79,10 +80,10 @@ describe(TITLE, () => {
 
     it("bakes the User-Agent into Chrome's start script, for no variable to change it", () => {
         const agent = "Test/1.0 (X11; rv:1.0) +http://a.example/?q=1#top $HOME \"x\" `id` \\"
-        const chrome = generatedFilesOf(resolveConfig({apps: {chrome: {userAgent: agent}}}, "wayuse.config.ts"))["rootfs/opt/wayuse/bin/chrome-start.sh"]!
+        const chrome = generatedFilesOf(resolveConfig({apps: {chrome: {userAgent: agent}}}, "wayuse.config.ts"))["rootfs/opt/wayuse/service.d/40-chrome.sh"]!
         assert.ok(chrome.endsWith("    --disable-dev-shm-usage \\\n    --user-agent=\"Test/1.0 (X11; rv:1.0) +http://a.example/?q=1#top \\$HOME \\\"x\\\" \\`id\\` \\\\\"\n"))
 
-        const own = generatedFilesOf(resolveConfig({apps: {chrome: {}}}, "wayuse.config.ts"))["rootfs/opt/wayuse/bin/chrome-start.sh"]!
+        const own = generatedFilesOf(resolveConfig({apps: {chrome: {}}}, "wayuse.config.ts"))["rootfs/opt/wayuse/service.d/40-chrome.sh"]!
         assert.ok(own.endsWith("    --disable-dev-shm-usage \\\n    \n"))
     })
 
@@ -90,7 +91,7 @@ describe(TITLE, () => {
         const files = generatedFilesOf(resolveConfig({}, "chrome.config.ts"))
         assert.match(files["Dockerfile"]!, /^# Generated by .*\. Edit chrome\.config\.ts and build again\.\n/)
         assert.match(files["rootfs/opt/wayuse/config/sway.conf"]!, /^# Generated by .*\. Edit chrome\.config\.ts and build again\.\n/)
-        assert.match(files["rootfs/opt/wayuse/bin/sway-start.sh"]!, /^#!\/bin\/bash\n# Generated by .*\. Edit chrome\.config\.ts and build again\.\n/)
+        assert.match(files["rootfs/opt/wayuse/service.d/20-sway.sh"]!, /^#!\/bin\/bash\n# Generated by .*\. Edit chrome\.config\.ts and build again\.\n/)
     })
 
     // A missing backslash, or one after the last package, makes a Dockerfile that does not build.
@@ -103,8 +104,8 @@ describe(TITLE, () => {
         const files = generatedFilesOf(resolveConfig({apps: {redir: {ports: {9223: "127.0.0.1:9222", 18081: "host.docker.internal:18081"}}}}, "wayuse.config.ts"))
         const dockerfile = files["Dockerfile"]!
         assert.match(dockerfile, /\n {8}redir\n/)
-        assert.match(dockerfile, /"\/opt\/wayuse\/bin\/redir-start\.sh","\/opt\/wayuse\/bin\/server-start\.sh"\]\n$/)
-        const start = files["rootfs/opt/wayuse/bin/redir-start.sh"]!
+        const start = files["rootfs/opt/wayuse/service.d/50-redir.sh"]
+        assert.ok(start, "the service directory holds it")
         assert.match(start, /^exec \/opt\/wayuse\/bin\/supervise\.sh \\\n {4}"redir -n :9223 127\.0\.0\.1:9222" \\\n {4}"redir -n :18081 host\.docker\.internal:18081"\n$/m)
     })
 
@@ -173,12 +174,26 @@ describe(TITLE, () => {
         }
     })
 
+    it("holds one script per service, and writes the directory anew for the settings it is given", async () => {
+        const outdir = await mkdtemp(join(tmpdir(), "wayuse-"))
+        const servicesOf = async () => (await readdir(join(outdir, "rootfs/opt/wayuse/service.d"))).sort()
+        try {
+            await writeBuildDir(config, outdir)
+            assert.deepEqual(await servicesOf(), ["10-dbus.sh", "20-sway.sh", "30-wayvnc.sh", "40-chrome.sh", "60-server.sh"])
+
+            await writeBuildDir(resolveConfig({}, "wayuse.config.ts"), outdir)
+            assert.deepEqual(await servicesOf(), ["10-dbus.sh", "20-sway.sh", "30-wayvnc.sh", "60-server.sh"])
+        } finally {
+            await rm(outdir, {recursive: true, force: true})
+        }
+    })
+
     // A wayvnc that ends is started again alone, by a supervise.sh of its own.
     it("starts each wayvnc by scripts the image has", async () => {
         const outdir = await mkdtemp(join(tmpdir(), "wayuse-"))
         try {
             await writeBuildDir(config, outdir)
-            const start = await readFile(join(outdir, "rootfs/opt/wayuse/bin/wayvnc-start.sh"), "utf8")
+            const start = await readFile(join(outdir, "rootfs/opt/wayuse/service.d/30-wayvnc.sh"), "utf8")
             const scripts = [...new Set(start.match(/\/opt\/wayuse\/bin\/[\w-]+\.sh/g))].sort()
             assert.deepEqual(scripts, ["/opt/wayuse/bin/supervise.sh", "/opt/wayuse/bin/wayvnc-one.sh"])
             for (const script of scripts) {
