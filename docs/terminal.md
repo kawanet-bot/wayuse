@@ -20,6 +20,23 @@ Ctrl-C ends the command there, and not `wayuse` here.
 It exits with the exit code of the command it runs.
 When its output closes first, as in `| head -1`, it exits with `141` and hangs up on the command. That is the code of a command killed by `SIGPIPE`.
 
+## THE COMMAND
+
+A command runs as the user `wayuse`, the user of the server, and with the server's environment.
+It starts in `/home/wayuse`, unless `-w` names another directory. Its `SHELL` is `terminal.shell`.
+
+Its `PATH` starts with `/home/wayuse/.local/bin`.
+The home is a volume, so a command installed there outlives the container and is found the next time.
+
+In an image built with `terminal.sudo`, `sudo` makes the command root, and asks for no password:
+
+```sh
+npx wayuse exec sudo apt-get update
+```
+
+A package that `apt-get` installs this way is in the container alone, and goes with it.
+One to keep belongs in `packages` of the [configuration](configuration.md#the-items).
+
 ## THE CONSOLE
 
 The [console](console.md) runs `terminal.shell` in the browser, at `/console/terminal/`.

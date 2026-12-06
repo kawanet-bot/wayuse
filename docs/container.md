@@ -22,15 +22,16 @@ A build writes `rootfs/opt/wayuse/` anew, and its other files over those of the 
 Outside `rootfs/opt/wayuse/`, a file stays when the option that wrote it is removed. Remove it by hand.
 
 The image installs @wayuse/server from npm, the latest version that `^` of the build's version takes.
-The `package.json` that @wayuse/build 0.1.0 writes with `apps.chrome`:
+The `package.json` that the sample's build writes, with `<version>` for the version of @wayuse/build:
 
 ```json
 {
   "name": "wayuse-image",
   "private": true,
   "dependencies": {
-    "@wayuse/server": "^0.1.0",
-    "html-slim": "^0.5.0"
+    "@wayuse/server": "^<version>",
+    "html-slim": "^0.5.0",
+    "node-pty": "1.2.0-beta.19"
   }
 }
 ```
@@ -51,7 +52,7 @@ noVNC is under the MPL 2.0. It comes from its own package and is in none of wayu
 | `-v <volume>:/home/wayuse` | Keeps the home of `wayuse` when the image is rebuilt. Chrome's profile is in it. |
 | `--uts=host` | Optional. `GET /wayuse/status` then reports the host's name in place of the container's id. |
 
-The container runs as the user `wayuse` (uid 1000).
+The container runs as the user `wayuse` (uid 1000). In an image built with `terminal.sudo`, that user becomes root with `sudo`.
 Its `PATH` starts with `/home/wayuse/.local/bin`. A command installed there is found by `wayuse exec` and by the terminal, and stays in the volume.
 It keeps a session D-Bus, sway, wayvnc, Chrome and @wayuse/server running: one that exits is started again.
 Each screen has a wayvnc of its own. One that exits is started again alone, and the VNC of the other screens stays connected.
@@ -85,7 +86,7 @@ services:
       # Reached from this host alone, unless docker.publish of the configuration says otherwise.
       - "127.0.0.1:9580:9580"
     environment:
-      # A value in .env or the shell wins.
+      # A value from the shell or from the file of --env-file wins.
       WAYUSE_SCREEN_OUTPUTS: "${WAYUSE_SCREEN_OUTPUTS:-1}"
       WAYUSE_JWT_PUBLIC_KEY: "${WAYUSE_JWT_PUBLIC_KEY:-}"
     volumes:
@@ -143,7 +144,7 @@ export WAYUSE_IMAGE=${WAYUSE_IMAGE:-"myproject-wayuse"}
 export WAYUSE_SCREEN_OUTPUTS=${WAYUSE_SCREEN_OUTPUTS:-"1"}
 export WAYUSE_JWT_PUBLIC_KEY=${WAYUSE_JWT_PUBLIC_KEY:-""}
 
-# The container gets the variables named here alone, so the private key of the .env stays out.
+# The container gets the variables named here alone, so a private key in the environment stays out.
 exec docker run --rm --name myproject-wayuse-1 \
     --shm-size 256m \
     --add-host host.docker.internal:host-gateway \

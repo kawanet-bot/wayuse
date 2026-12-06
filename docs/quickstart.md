@@ -59,7 +59,7 @@ npx wayuse exec whoami                        # the same through the server, wit
 npx wayuse chrome open https://example.com/   # a page, filling the screen
 npx wayuse chrome eval 'document.title'       # JavaScript in that page
 npx wayuse slot capture -o screen.png         # a PNG of the whole screen
-npx wayuse status                             # the load and the memory of the container
+npx wayuse status                             # the load and the memory of the host
 ```
 
 `exec` runs a command because the sample is built with `terminal.shell`. An image without it runs none: see [The terminal](terminal.md).
