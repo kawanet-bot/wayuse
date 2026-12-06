@@ -69,6 +69,11 @@ RUN userdel -r ubuntu && \\
     install -d -m 700 -o wayuse -g wayuse /run/wayuse
 `.trim()
 
+// Where a project drops scripts of its own for the container to run. The image leaves them empty.
+const DROP_IN_DIRS = `
+RUN install -d /etc/wayuse/prestart.d /etc/wayuse/poststart.d /etc/wayuse/service.d
+`.trim()
+
 // With no password: neither a terminal nor wayuse exec has where to ask for one.
 const SUDO_SETUP = `
 RUN echo "wayuse ALL=(ALL) NOPASSWD:ALL" > /etc/sudoers.d/wayuse && \\
@@ -136,6 +141,7 @@ export const dockerfileOf = (config: Resolved): string => {
         redir && aptInstall(["redir"]),
         sudo && aptInstall(["sudo"]),
         USER_SETUP,
+        DROP_IN_DIRS,
         sudo && SUDO_SETUP,
         timezoneSetup(config.timezone),
         // Last of the installs: the server's range changes with each version of the build.

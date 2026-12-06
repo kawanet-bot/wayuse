@@ -188,6 +188,14 @@ describe(TITLE, () => {
         }
     })
 
+    // The image leaves the directories empty, so nothing but this test holds the two sides together.
+    it("makes the directories a project drops its own scripts into, and looks in each of them", () => {
+        const start = readFileSync(new URL("../../packages/build/assets/rootfs/opt/wayuse/bin/container-start.sh", import.meta.url), "utf8")
+        const made = generatedFilesOf(config)["Dockerfile"]!.match(/^RUN install -d (.+)$/m)![1]!.split(" ")
+        assert.deepEqual(made, ["/etc/wayuse/prestart.d", "/etc/wayuse/poststart.d", "/etc/wayuse/service.d"])
+        for (const dir of [...made, "/opt/wayuse/service.d"]) assert.ok(start.includes(`${dir}/*.sh`), dir)
+    })
+
     // A wayvnc that ends is started again alone, by a supervise.sh of its own.
     it("starts each wayvnc by scripts the image has", async () => {
         const outdir = await mkdtemp(join(tmpdir(), "wayuse-"))
