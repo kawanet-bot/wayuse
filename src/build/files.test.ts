@@ -48,7 +48,7 @@ describe(TITLE, () => {
         assert.deepEqual(namesOf(generatedFilesOf(resolveConfig({auth: false}, "wayuse.config.ts"))["compose.yml"]!), ["WAYUSE_SCREEN_OUTPUTS"])
     })
 
-    it("gives the container the values the image has, unless .env or the shell has one", () => {
+    it("gives the container the values the image has, unless the shell or the file of --env-file has one", () => {
         const compose = generatedFilesOf(resolveConfig({screen: {outputs: 3}}, "wayuse.config.ts"))["compose.yml"]!
         assert.match(compose, /^ {6}WAYUSE_SCREEN_OUTPUTS: "\$\{WAYUSE_SCREEN_OUTPUTS:-3\}"$/m)
         assert.match(compose, /^ {6}WAYUSE_JWT_PUBLIC_KEY: "\$\{WAYUSE_JWT_PUBLIC_KEY:-\}"$/m)

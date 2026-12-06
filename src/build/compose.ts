@@ -51,7 +51,7 @@ const environmentOf = (config: Resolved): string => {
  */
 export const composeOf = (config: Resolved, options: BuildOptions = {}): string => `
 ${headerOf(config)}
-# Include it from the project's compose file. Run alone, it misses the project's .env.
+# Include it from the project's compose file. Run alone, it takes this directory for the project.
 
 volumes:
   # The home of wayuse outlives the image, with Chrome's profile in it.
@@ -70,7 +70,7 @@ services:
       # Reached from this host alone, unless docker.publish of the configuration says otherwise.
       - "${publishOf(options)}:${PORT}"
     environment:
-      # A value in .env or the shell wins.
+      # A value from the shell or from the file of --env-file wins.
 ${environmentOf(config)}
     volumes:
       - "${VOLUME}:${VOLUME_TARGET}"

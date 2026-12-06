@@ -40,7 +40,7 @@ import {createClient} from "wayuse"
 const client = createClient({url: "http://127.0.0.1:9580/", token: process.env.WAYUSE_JWT})
 const tab = await client.openChromeTab({url: "https://example.com/"})
 const {value} = await client.evaluateChromeTab(tab.id, "document.title")
-const png = await client.captureSlot(tab.sway.output)
+const png = await client.captureSlot("HEADLESS-1")
 ```
 
 ## COMMAND
@@ -48,6 +48,7 @@ const png = await client.captureSlot(tab.sway.output)
 ```
 Usage: wayuse <command> [options]
   build [options]                 write the Docker build directory, with @wayuse/build
+  help [build]                    print this usage, or that of @wayuse/build
   auth me                         print the claims of WAYUSE_JWT, as the server reads them
   auth ticket                     print a ticket that stands in for the token on one WebSocket
   config                          print the configuration the image was built from

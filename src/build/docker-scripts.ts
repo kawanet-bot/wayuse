@@ -49,7 +49,7 @@ set -eu
 
 # A value in the environment wins, such as one that EnvironmentFile= of a systemd unit gives.
 ${shellDefaultsOf({WAYUSE_IMAGE: imageOf(options), ...passedOf(config)})}
-# The container gets the variables named here alone, so the private key of the .env stays out.
+# The container gets the variables named here alone, so a private key in the environment stays out.
 exec docker run --rm --name ${containerOf(options)} \\
     --shm-size ${SHM_SIZE} \\
     --add-host ${HOST_GATEWAY} \\
