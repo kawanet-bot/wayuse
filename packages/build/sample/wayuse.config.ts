@@ -6,7 +6,7 @@ export default defineConfig({
         dir: "docker/wayuse",
     },
     docker: {
-        publish: "127.0.0.1:9580",
+        ports: ["127.0.0.1:9580:9580"],
         hostname: `${os.hostname().split(".")[0]}-wayuse`,
     },
     node: {

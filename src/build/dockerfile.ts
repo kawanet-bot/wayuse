@@ -15,8 +15,8 @@ export interface BuildOptions {
 
 /** How compose.yml and docker-run.sh run the image. */
 export interface DockerOptions {
-    /** The address and the port of the host that the server is published on. */
-    publish: string
+    /** The ports the host publishes, each as `docker run -p` takes it. */
+    ports: string[]
     /** The host name in the container. */
     hostname?: string
     /** "host" for the host name of the host. */

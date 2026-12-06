@@ -7,44 +7,43 @@ import {dockerOf} from "./config-docker.ts"
 const TITLE = "build/config/config-docker.test.ts"
 
 describe(TITLE, () => {
-    it("publishes on this host alone unless docker.publish says otherwise", () => {
-        assert.equal(dockerOf({}).publish, "127.0.0.1:9580")
-        assert.equal(dockerOf({docker: {}}).publish, "127.0.0.1:9580")
-        assert.equal(dockerOf({docker: {publish: "0.0.0.0:9580"}}).publish, "0.0.0.0:9580")
-        assert.equal(dockerOf({docker: {publish: "192.168.1.10:19580"}}).publish, "192.168.1.10:19580")
-        assert.equal(dockerOf({docker: {publish: "[::1]:9580"}}).publish, "[::1]:9580")
+    it("publishes the server on this host alone unless docker.ports says otherwise", () => {
+        assert.deepEqual(dockerOf({}).ports, ["127.0.0.1:9580:9580"])
+        assert.deepEqual(dockerOf({docker: {}}).ports, ["127.0.0.1:9580:9580"])
+        assert.deepEqual(dockerOf({docker: {ports: ["0.0.0.0:19580:9580"]}}).ports, ["0.0.0.0:19580:9580"])
+        assert.deepEqual(dockerOf({docker: {ports: ["127.0.0.1:9580:9580", "127.0.0.1:9222:9223"]}}).ports, ["127.0.0.1:9580:9580", "127.0.0.1:9222:9223"])
+        assert.deepEqual(dockerOf({docker: {ports: []}}).ports, [])
     })
 
-    it("refuses what is not an address and a port", () => {
+    it("leaves the syntax of a port to Docker", () => {
+        const ports = ["9580", "9580:9580", "[::1]:9580:9580", "127.0.0.1:9000-9010:9000-9010", "127.0.0.1:5353:5353/udp", "999.999.999.999:0:65536"]
+        assert.deepEqual(dockerOf({docker: {ports}}).ports, ports)
+    })
+
+    it("refuses a port that would break the files it is written into", () => {
         const refused: [string, unknown][] = [
-            ["a port alone", "9580"],
-            ["an address alone", "127.0.0.1"],
-            ["a host name", "localhost:9580"],
-            ["an IPv6 address without brackets", "::1:9580"],
-            ["an IPv4 address out of range", "999.999.999.999:9580"],
-            ["an IPv4 address of three parts", "127.0.1:9580"],
-            ["an IPv6 address that is none", "[::::]:9580"],
-            ["an IPv4 address in brackets", "[127.0.0.1]:9580"],
-            ["port 0", "127.0.0.1:0"],
-            ["a port too large", "127.0.0.1:65536"],
-            ["shell syntax", "127.0.0.1:9580; id"],
-            ["a quote", "127.0.0.1:9580\""],
+            ["shell syntax", "127.0.0.1:9580:9580; id"],
+            ["a quote", "127.0.0.1:9580:9580\""],
+            ["a space", "127.0.0.1:9580 :9580"],
+            ["a variable", "$PORT:9580"],
+            ["an empty one", ""],
             ["a number", 9580],
         ]
-        for (const [name, publish] of refused) {
-            assert.throws(() => dockerOf({docker: {publish}} as WayuseBuild.Config), ConfigError, name)
+        for (const [name, port] of refused) {
+            assert.throws(() => dockerOf({docker: {ports: [port]}} as WayuseBuild.Config), ConfigError, name)
         }
+        assert.throws(() => dockerOf({docker: {ports: "127.0.0.1:9580:9580"}} as unknown as WayuseBuild.Config), ConfigError)
         assert.throws(() => dockerOf({docker: {port: 9580}} as WayuseBuild.Config), ConfigError)
     })
 
     it("names the host as docker.hostname or docker.uts says, and leaves it to Docker otherwise", () => {
-        assert.deepEqual(dockerOf({}), {publish: "127.0.0.1:9580"})
-        assert.deepEqual(dockerOf({docker: {hostname: "myhost-wayuse"}}), {publish: "127.0.0.1:9580", hostname: "myhost-wayuse"})
+        assert.deepEqual(dockerOf({}), {ports: ["127.0.0.1:9580:9580"]})
+        assert.deepEqual(dockerOf({docker: {hostname: "myhost-wayuse"}}), {ports: ["127.0.0.1:9580:9580"], hostname: "myhost-wayuse"})
         assert.equal(dockerOf({docker: {hostname: "wayuse.example.com"}}).hostname, "wayuse.example.com")
         assert.equal(dockerOf({docker: {hostname: "MyHost-2"}}).hostname, "MyHost-2")
         assert.equal(dockerOf({docker: {hostname: "DESKTOP_01-wayuse"}}).hostname, "DESKTOP_01-wayuse")
         assert.equal(dockerOf({docker: {hostname: "a".repeat(64)}}).hostname, "a".repeat(64))
-        assert.deepEqual(dockerOf({docker: {uts: "host"}}), {publish: "127.0.0.1:9580", uts: "host"})
+        assert.deepEqual(dockerOf({docker: {uts: "host"}}), {ports: ["127.0.0.1:9580:9580"], uts: "host"})
     })
 
     it("refuses a host name that Docker would take but is not one", () => {

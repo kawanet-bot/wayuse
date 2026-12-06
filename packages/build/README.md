@@ -52,7 +52,7 @@ Every item may be left out. [docs/configuration.md](https://github.com/kawanet/w
 | Item | Default | Meaning |
 |---|---|---|
 | `output.dir` | none | The build directory to write. |
-| `docker.publish` | `"127.0.0.1:9580"` | Where the host publishes the server. |
+| `docker.ports` | `["127.0.0.1:9580:9580"]` | The ports the host publishes. |
 | `docker.hostname` | the id of the container | The host name in the container. Not with `docker.uts`. |
 | `docker.uts` | none | `"host"` gives the container the host name of the host. Not with `docker.hostname`. |
 | `docker.shmSize` | enough for the screens | The size of `/dev/shm`. |

@@ -84,7 +84,6 @@ services:
       # A server on this host is http://host.docker.internal:<port>/
       - "host.docker.internal:host-gateway"
     ports:
-      # Reached from this host alone, unless docker.publish of the configuration says otherwise.
       - "127.0.0.1:9580:9580"
     environment:
       # A value from the shell or from the file of --env-file wins.
@@ -109,8 +108,8 @@ The container then has two screens.
 Docker Compose also reads an `.env` beside the project's compose file, or the file that `--env-file` names.
 Only the public key reaches the container, as `compose.yml` names no private key.
 
-The port is published where `docker.publish` of the configuration says.
-`"0.0.0.0:9580"` publishes it on every address of the host. A build writes it into `compose.yml` and `docker-run.sh`, and the image stays the same.
+The ports are published as `docker.ports` of the configuration says, each in the form that `docker run -p` takes.
+`"0.0.0.0:9580:9580"` publishes the server on every address of the host. A build writes them into `compose.yml` and `docker-run.sh`, and the image stays the same.
 `docker.hostname` and `docker.uts` go there the same way.
 
 The service is `wayuse` and the volume is `wayuse_home`. Docker Compose names the rest after the project:
@@ -200,7 +199,12 @@ docker run --rm --shm-size 400m -p 127.0.0.1:9580:9580 -p 127.0.0.1:9222:9223 my
 curl http://127.0.0.1:9222/json/version
 ```
 
-With Docker Compose, the project's compose file publishes it, as in [DOCKER COMPOSE](#docker-compose).
+`docker.ports` of the configuration takes the same two, for `compose.yml` and `docker-run.sh` alike:
+
+```ts
+docker: {ports: ["127.0.0.1:9580:9580", "127.0.0.1:9222:9223"]},
+```
+
 redir listens on every address of the container, one redir for each port.
 
 A client of the protocol, such as Playwright or Puppeteer, connects to `webSocketDebuggerUrl` of the answer:
