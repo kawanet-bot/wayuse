@@ -16,6 +16,8 @@ export declare namespace WayuseBuild {
         apps?: AppsConfig
         /** IANA time zone of the whole container, such as "Asia/Tokyo". Default: the one of the host that builds, or "Etc/UTC" for a host with none. */
         timezone?: string
+        /** The user the container runs as. */
+        user?: UserConfig
         /** The size a screen has until a client resizes it, and the bounds of a resize. */
         screen?: ScreenConfig
         /** Additional apt packages, fonts among them. */
@@ -68,6 +70,11 @@ export declare namespace WayuseBuild {
     interface RedirConfig {
         /** The ports to listen on, each with where it forwards to. {9223: "127.0.0.1:9222"} forwards port 9223 to Chrome DevTools Protocol. Without one, redir is not installed. */
         ports?: Record<number, string>
+    }
+
+    interface UserConfig {
+        /** The uid of the user `wayuse`, to match the owner of a directory the host mounts. Default: the one of the user that builds, or 1000 for one below it. */
+        uid?: number
     }
 
     interface ScreenConfig {

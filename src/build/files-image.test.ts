@@ -19,6 +19,7 @@ describe(TITLE, () => {
         node: {version: "24.11.1"},
         apps: {chrome: {channel: "beta", env: {LANGUAGE: "ja"}, policies: {AutoplayAllowlist: ["https://www.youtube.com"]}}},
         timezone: "Asia/Tokyo",
+        user: {uid: 2000},
         screen: {width: 1920, height: 1080},
         packages: ["fonts-noto-cjk"],
         console: {signIn: "/sign-in/?next="},
@@ -30,6 +31,7 @@ describe(TITLE, () => {
         assert.match(dockerfile, /node-v24\.11\.1-linux-/)
         assert.match(dockerfile, /google-chrome-beta_current_/)
         assert.match(dockerfile, /zoneinfo\/Asia\/Tokyo \/etc\/localtime/)
+        assert.match(dockerfile, / useradd -m -u 2000 -s \/bin\/bash wayuse /)
         assert.match(dockerfile, /\n {8}fonts-noto-cjk\n/)
         // No setting reaches the command: the container reads its own directories for what to run.
         assert.match(dockerfile, /^CMD \["\/opt\/wayuse\/bin\/container-start\.sh"\]\n$/m)

@@ -8,6 +8,7 @@ import {chromeOf} from "./config/config-chrome.ts"
 import {redirOf} from "./config/config-redir.ts"
 import {screenOf} from "./config/config-screen.ts"
 import {timezoneOf} from "./config/config-timezone.ts"
+import {userOf} from "./config/config-user.ts"
 import {VERSION} from "./version.ts"
 
 type Input = WayuseBuild.Config
@@ -96,7 +97,7 @@ export const outputDirOf = (input: Input, given?: string): string => {
  * file is the file name of the configuration, given without its directory.
  */
 export const resolveConfig = (input: Input, file: string): Resolved => {
-    const config = recordOf(input ?? {}, "config", ["output", "docker", "node", "apps", "timezone", "screen", "packages", "auth", "console", "terminal"])
+    const config = recordOf(input ?? {}, "config", ["output", "docker", "node", "apps", "timezone", "user", "screen", "packages", "auth", "console", "terminal"])
     const node = recordOf(config.node, "config.node", ["version"])
     const apps = recordOf(config.apps, "config.apps", ["chrome", "redir"])
     // false alone leaves the console out. Its other items say how it is written, and take an object.
@@ -127,6 +128,7 @@ export const resolveConfig = (input: Input, file: string): Resolved => {
         node: {version: stringOf(node.version ?? DEFAULT_NODE_VERSION, "config.node.version", NODE_VERSION, "")},
         apps: installed,
         timezone: timezoneOf(config.timezone, Intl.DateTimeFormat().resolvedOptions().timeZone),
+        user: userOf(config.user, process.getuid?.()),
         screen: screenOf(config.screen),
         packages,
         // Written out either way, so the server opens its APIs for false alone and never for a missing item.

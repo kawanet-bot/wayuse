@@ -102,7 +102,8 @@ docker/wayuse/docker-run.sh -v "$PWD/poststart.d:/etc/wayuse/poststart.d:ro"
 | `-v <volume>:/home/wayuse` | Keeps the home of `wayuse` when the image is rebuilt. Chrome's profile is in it. |
 | `--hostname <name>` or `--uts=host` | Optional. `GET /wayuse/status` then reports that name, or the host's, in place of the container's id. `docker.hostname` or `docker.uts` of the configuration gives it. |
 
-The container runs as the user `wayuse` (uid 1000). In an image built with `terminal.sudo`, that user becomes root with `sudo`.
+The container runs as the user `wayuse`. In an image built with `terminal.sudo`, that user becomes root with `sudo`.
+Its uid is `user.uid` of the configuration. The default is the uid of the user that builds. On Linux, a directory of that user is then writable in the container when `-v` mounts it. A file the container makes there is that user's on the host.
 Its `PATH` starts with `/home/wayuse/.local/bin`. A command installed there is found by `wayuse exec` and by the terminal, and stays in the volume.
 It keeps a session D-Bus, sway, wayvnc, Chrome and @wayuse/server running: one that exits is started again.
 Each screen has a wayvnc of its own. One that exits is started again alone, and the VNC of the other screens stays connected.
