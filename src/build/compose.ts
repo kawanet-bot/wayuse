@@ -46,13 +46,12 @@ const environmentOf = (config: Resolved): string => {
     return lines.join("\n")
 }
 
-// The comment stays without either item, as the one on the ports does.
-const hostLinesOf = (options: BuildOptions): string => {
+// The newline comes first, so that no blank line is left without either item.
+const hostLineOf = (options: BuildOptions): string => {
     const {hostname, uts} = options.docker ?? {}
-    const lines = ["    # The host name is the id of the container, unless docker.hostname or docker.uts of the configuration says otherwise."]
-    if (hostname) lines.push(`    hostname: "${hostname}"`)
-    if (uts) lines.push(`    uts: "${uts}"`)
-    return lines.join("\n")
+    if (hostname) return `\n    hostname: "${hostname}"`
+    if (uts) return `\n    uts: "${uts}"`
+    return ""
 }
 
 /**
@@ -69,8 +68,7 @@ volumes:
 services:
   ${SERVICE}:
     build:
-      context: "."
-${hostLinesOf(options)}
+      context: "."${hostLineOf(options)}
     # sway dies of a bus error on the 64MB Docker gives by default.
     shm_size: "${SHM_SIZE}"
     extra_hosts:

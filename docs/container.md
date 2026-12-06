@@ -77,7 +77,6 @@ services:
   wayuse:
     build:
       context: "."
-    # The host name is the id of the container, unless docker.hostname or docker.uts of the configuration says otherwise.
     hostname: "myhost-wayuse"
     # sway dies of a bus error on the 64MB Docker gives by default.
     shm_size: "256m"
