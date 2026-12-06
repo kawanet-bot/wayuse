@@ -138,7 +138,7 @@ services:
 
 ## WITHOUT DOCKER COMPOSE
 
-For the sample in `myproject`, a build writes this `docker-run.sh`. Its header comments are left out here:
+For the sample in `myproject`, on a host named `myhost`, a build writes this `docker-run.sh`. Its header comments are left out here:
 
 ```sh
 # A value in the environment wins, such as one that EnvironmentFile= of a systemd unit gives.
@@ -151,6 +151,7 @@ exec docker run --rm --name myproject-wayuse-1 \
     --shm-size 256m \
     --add-host host.docker.internal:host-gateway \
     -p "127.0.0.1:9580:9580" \
+    --hostname "myhost-wayuse" \
     -e WAYUSE_SCREEN_OUTPUTS \
     -e WAYUSE_JWT_PUBLIC_KEY \
     -v myproject_wayuse_home:/home/wayuse \
