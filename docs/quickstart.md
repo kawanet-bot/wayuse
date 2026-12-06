@@ -22,6 +22,10 @@ Every command below runs from that directory.
 The server in the container takes a JWT signed with Ed25519, and holds the public key alone.
 The private key stays on this side, and signs a token for whoever is to reach the server.
 
+The key and the token belong to the user, not to the project, and are made once.
+Skip this step where `~/.config/wayuse/keys/local.env` is there already. `jwt keygen` would write a new pair over it.
+Where `XDG_CONFIG_HOME` is set, write `$XDG_CONFIG_HOME/wayuse` in the place of `~/.config/wayuse`, here and below.
+
 ```sh
 mkdir -p ~/.config/wayuse/keys                           # where wayuse looks for both
 npx wayuse jwt keygen > ~/.config/wayuse/keys/local.env  # the pair, in a file of its own
@@ -33,10 +37,6 @@ chmod -R go-rwx ~/.config/wayuse                         # a key and a token are
 `--profile keys/local` reads `~/.config/wayuse/keys/local.env`, which is where the private key is.
 The commands further down carry no token of their own: they find it in `default.env`.
 [Profiles](profiles.md) has the rest, including a second server and the order the files are read in.
-
-The two files belong to the user, not to the project. A second project uses them as they are, and skips this step.
-`jwt keygen` there would write a new pair over the first one.
-Where `XDG_CONFIG_HOME` is set, the directory is `$XDG_CONFIG_HOME/wayuse` in the place of `~/.config/wayuse`.
 
 ## THE IMAGE AND THE CONTAINER
 
