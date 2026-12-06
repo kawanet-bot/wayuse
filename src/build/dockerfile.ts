@@ -17,6 +17,10 @@ export interface BuildOptions {
 export interface DockerOptions {
     /** The address and the port of the host that the server is published on. */
     publish: string
+    /** The host name in the container. */
+    hostname?: string
+    /** "host" for the host name of the host. */
+    uts?: "host"
 }
 
 const UBUNTU = "ubuntu:26.04"

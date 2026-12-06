@@ -36,4 +36,41 @@ describe(TITLE, () => {
         }
         assert.throws(() => dockerOf({docker: {port: 9580}} as WayuseBuild.Config), ConfigError)
     })
+
+    it("names the host as docker.hostname or docker.uts says, and leaves it to Docker otherwise", () => {
+        assert.deepEqual(dockerOf({}), {publish: "127.0.0.1:9580"})
+        assert.deepEqual(dockerOf({docker: {hostname: "myhost-wayuse"}}), {publish: "127.0.0.1:9580", hostname: "myhost-wayuse"})
+        assert.equal(dockerOf({docker: {hostname: "wayuse.example.com"}}).hostname, "wayuse.example.com")
+        assert.equal(dockerOf({docker: {hostname: "MyHost-2"}}).hostname, "MyHost-2")
+        assert.equal(dockerOf({docker: {hostname: "a".repeat(64)}}).hostname, "a".repeat(64))
+        assert.deepEqual(dockerOf({docker: {uts: "host"}}), {publish: "127.0.0.1:9580", uts: "host"})
+    })
+
+    it("refuses a host name that Docker would take but is not one", () => {
+        const refused: [string, unknown][] = [
+            ["an empty one", ""],
+            ["an underscore", "my_host"],
+            ["a mark", "wayuse!"],
+            ["a space", "my host"],
+            ["a hyphen first", "-wayuse"],
+            ["a hyphen last", "wayuse-"],
+            ["a dot last", "wayuse."],
+            ["two dots", "my..host"],
+            ["65 characters", "a".repeat(65)],
+            ["shell syntax", "wayuse;id"],
+            ["a quote", "wayuse\""],
+            ["a number", 1],
+        ]
+        for (const [name, hostname] of refused) {
+            assert.throws(() => dockerOf({docker: {hostname}} as WayuseBuild.Config), ConfigError, name)
+        }
+    })
+
+    it("takes docker.uts of \"host\" alone, and not with docker.hostname, as Docker does", () => {
+        const refused: unknown[] = ["private", "", "HOST", true]
+        for (const uts of refused) {
+            assert.throws(() => dockerOf({docker: {uts}} as WayuseBuild.Config), ConfigError, String(uts))
+        }
+        assert.throws(() => dockerOf({docker: {hostname: "myhost-wayuse", uts: "host"}}), ConfigError)
+    })
 })

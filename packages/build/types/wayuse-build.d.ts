@@ -36,6 +36,10 @@ export declare namespace WayuseBuild {
     interface DockerConfig {
         /** The address and the port of the host that the server is published on, such as "0.0.0.0:9580". Default: "127.0.0.1:9580", for this host alone. */
         publish?: string
+        /** The host name in the container, such as "myhost-wayuse". Default: the id of the container. Not with uts. */
+        hostname?: string
+        /** "host" gives the container the host name of the host, as `docker run --uts=host` does. Not with hostname. */
+        uts?: "host"
     }
 
     interface NodeConfig {

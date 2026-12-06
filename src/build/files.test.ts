@@ -42,6 +42,15 @@ describe(TITLE, () => {
         assert.match(files["docker-run.sh"]!, /^ {4}-p "0\.0\.0\.0:19580:9580" \\$/m)
     })
 
+    it("names the host as docker.hostname or docker.uts says, without Docker Compose too", () => {
+        const named = generatedFilesOf(config, {docker: {publish: "127.0.0.1:9580", hostname: "myhost-wayuse"}})
+        assert.match(named["compose.yml"]!, /^ {4}hostname: "myhost-wayuse"$/m)
+        assert.match(named["docker-run.sh"]!, /^ {4}--hostname "myhost-wayuse" \\$/m)
+        const shared = generatedFilesOf(config, {docker: {publish: "127.0.0.1:9580", uts: "host"}})
+        assert.match(shared["compose.yml"]!, /^ {4}uts: "host"$/m)
+        assert.match(shared["docker-run.sh"]!, /^ {4}--uts host \\$/m)
+    })
+
     it("passes on to the container the variables it reads, and no key to an image that checks no token", () => {
         const namesOf = (compose: string) => [...compose.matchAll(/^ {6}(\w+): "\$\{\1:-.*\}"$/gm)].map(match => match[1])
         assert.deepEqual(namesOf(generatedFilesOf(config)["compose.yml"]!), ["WAYUSE_SCREEN_OUTPUTS", "WAYUSE_JWT_PUBLIC_KEY"])
