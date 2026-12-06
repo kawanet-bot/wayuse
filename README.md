@@ -2,6 +2,8 @@
 
 A Wayland screen in a Docker container, shared by humans and AI agents.
 
+Start with the [Quickstart](docs/quickstart.md): a project, a key, a container, and a screen that a command drives.
+
 Three packages, one repository:
 
 - [@wayuse/build](packages/build/README.md): Build the wayuse Docker image.

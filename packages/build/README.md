@@ -45,17 +45,8 @@ docker run --rm --shm-size 256m -p 127.0.0.1:9580:9580 -e WAYUSE_SCREEN_OUTPUTS=
 The server in the image needs `WAYUSE_JWT_PUBLIC_KEY`, the public key of the tokens it is to take. Without it, every request gets `503`. [@wayuse/server](../server/README.md#tokens) shows how to make the pair.
 
 The package ships a `wayuse.config.ts` in [sample/](sample/) that writes out the defaults too, with a [docker-compose.yml](sample/docker-compose.yml) that includes the `compose.yml` of its build.
-Copy them, make the keys once, and start the container:
+The [Quickstart](https://github.com/kawanet/wayuse/blob/main/docs/quickstart.md) starts from those two, and makes the key and the token they need.
 
-```sh
-cp node_modules/@wayuse/build/sample/* .
-npx wayuse jwt keygen > .env
-chmod 600 .env
-npx wayuse build && docker compose up --build -d
-```
-
-Docker Compose reads `.env` by itself. Of the two keys in it, only the public key reaches the container.
-The private key is in `.env` too. Keep the file to its owner and out of version control.
 The two files work only as copies. Node.js runs no `.ts` under `node_modules`, and Docker Compose looks for `.env` and `docker/wayuse` beside its file.
 
 ## CONFIGURATION

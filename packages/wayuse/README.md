@@ -5,6 +5,7 @@
 The API client and CLI for a wayuse container.
 
 This package is the client alone. [@wayuse/build](../build/README.md) builds the image of the container, and [@wayuse/server](../server/README.md) runs inside it.
+The [Quickstart](https://github.com/kawanet/wayuse/blob/main/docs/quickstart.md) goes from nothing to a container these commands talk to.
 
 ## SYNOPSIS
 
