@@ -1,7 +1,7 @@
 # The container
 
 What [@wayuse/build](../packages/build/README.md) writes, and how its image runs.
-The examples are of a project in the directory `myproject`, with the [sample](../packages/build/sample/) of @wayuse/build copied into it.
+The examples are of a project in the directory `myproject`, with the [sample](configuration.md#the-sample) of @wayuse/build copied into it.
 
 ## BUILD DIRECTORY
 
@@ -177,9 +177,40 @@ To change an option they already give, write a script of the project's own.
 
 ## CHROME DEVTOOLS PROTOCOL
 
-[The README](../packages/build/README.md#chrome-devtools-protocol-from-the-host) has `apps.redir` forward port 9223 to Chrome, and publishes it with `docker run`.
+Chrome listens on 127.0.0.1 inside the container, so `-p 9222:9222` alone reaches nothing.
+`apps.redir` forwards another port to it:
+
+```ts
+export default defineConfig({
+    apps: {
+        chrome: {},
+        redir: {ports: {9223: "127.0.0.1:9222"}},
+    },
+})
+```
+
+Publish that port to the host's `127.0.0.1` only. The host may give it any number, 9222 included:
+
+```sh
+docker run --rm --shm-size 256m -p 127.0.0.1:9580:9580 -p 127.0.0.1:9222:9223 my-wayuse
+curl http://127.0.0.1:9222/json/version
+```
+
 With Docker Compose, the project's compose file publishes it, as in [DOCKER COMPOSE](#docker-compose).
-redir listens on every address of the container, one redir for each port. Publish the port to the host's `127.0.0.1` only.
+redir listens on every address of the container, one redir for each port.
+
+A client of the protocol, such as Playwright or Puppeteer, connects to `webSocketDebuggerUrl` of the answer:
+
+```json
+{
+  "Browser": "Chrome/...",
+  "Protocol-Version": "1.3",
+  "webSocketDebuggerUrl": "ws://127.0.0.1:9222/devtools/browser/<id>"
+}
+```
+
+Chrome DevTools Protocol has no authentication, and it passes by the token of @wayuse/server.
+Whoever reaches the port drives Chrome, reads its cookies and opens `file://` in the container.
 
 Chrome takes a request whose `Host` header is an IP address or `localhost`, and refuses one with another name:
 
@@ -195,7 +226,25 @@ A host that publishes the port as 9333 gets `ws://127.0.0.1:9333/devtools/browse
 
 ## A SERVER ON THE HOST
 
-[The README](../packages/build/README.md#a-server-on-the-host) has the two things needed. The address the server on the host listens on decides who reaches it:
+A development server on the host, such as `wrangler dev`, is opened in the container as `http://host.docker.internal:<port>/`.
+On Linux a container does not reach the host's `127.0.0.1`, so two things are needed.
+
+1. Give the container the host's name, with `docker run --add-host host.docker.internal:host-gateway`. The `compose.yml` and `docker-run.sh` of a build do it.
+
+2. Make the server listen on more than `127.0.0.1`, which is where `wrangler dev`, like most development servers, listens by default:
+
+   ```sh
+   npx wrangler dev --ip 0.0.0.0 --port 8787
+   ```
+
+Then the page opens and is captured as any other:
+
+```sh
+npx wayuse chrome open http://host.docker.internal:8787/
+npx wayuse slot capture -o screen.png
+```
+
+The address the server on the host listens on decides who reaches it:
 
 | The server on the host listens on | From the container |
 |---|---|
@@ -219,7 +268,6 @@ npx wayuse chrome open http://127.0.0.1:8787/
 ```
 
 redir looks the name up when it starts. Without `--add-host`, it ends at once and the supervisor keeps starting it again. The redirs of the other ports stay.
-The `compose.yml` and `docker-run.sh` of a build give the container `--add-host`.
 
 `docker run --network host` is another way: the container then shares the host's network, `127.0.0.1` included.
 Its own ports are then the host's as well: 9580, on every address of the host, and 9222 and 5900 + n.

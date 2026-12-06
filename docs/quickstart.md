@@ -49,7 +49,7 @@ Docker Compose would read an `.env` beside its own file. `--env-file` sends it t
 `compose.yml` passes on `WAYUSE_JWT_PUBLIC_KEY` and names no private key, so the private one stays out of the container.
 
 [The sample configuration](../packages/build/sample/wayuse.config.ts) is the whole image: Chrome and its policies, the fonts, the size of the screen, the time zone, the shell that `wayuse exec` runs.
-It writes out the defaults, so every line is one to change or to delete, and [@wayuse/build](../packages/build/README.md#configuration) has the table of them.
+It writes out the defaults, so every line is one to change or to delete, and [The configuration](configuration.md#the-items) has the table of them.
 
 ## THE COMMANDS
 

@@ -1,7 +1,7 @@
 # The terminal
 
 How an image runs a command for a client.
-It runs one only when [@wayuse/build](../packages/build/README.md#configuration) has built it with `terminal.shell`.
+It runs one only when [its configuration](configuration.md#the-items) has `terminal.shell`.
 
 ## WAYUSE EXEC
 
