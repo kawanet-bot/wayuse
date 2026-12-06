@@ -24,6 +24,8 @@ done
 # Each service is a script of its own, so the set of them is what the directories hold.
 services=()
 for file in /opt/wayuse/service.d/*.sh /etc/wayuse/service.d/*.sh; do
+    # supervise.sh takes each command as one string and splits it into words, which a name with a space would not survive.
+    case $file in *[[:space:]]*) echo "service: $file is left out, as its name has a space in it" >&2; continue ;; esac
     services+=("bash $file")
 done
 
