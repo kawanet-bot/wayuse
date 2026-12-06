@@ -55,7 +55,8 @@ One script starts one process, and the directories the container looks in are wh
 | `/opt/wayuse/service.d/` | The services of the image itself, which a build writes. | It is started again. |
 
 Each runs on every start of the container, as `wayuse`, with the variables the container was given.
-A file is run as `bash <file>`, so no mode of its own is needed. A name that does not end in `.sh` is left alone, as is one with a space in it, which the log names.
+A file is run as `bash <file>`, so no mode of its own is needed, and a name that does not end in `.sh` is left alone.
+In the two `service.d` directories, a name with a space in it is left alone as well, and the log names it.
 The screen is not there yet while `prestart.d` runs, so what needs the screen goes in one of the others.
 
 `/home/wayuse` is a volume that outlives the container, so what a script puts there is there the next time, and a guard of its own is what keeps it from doing the work twice:
