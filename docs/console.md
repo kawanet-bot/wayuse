@@ -10,6 +10,8 @@ An image that `@wayuse/build` builds has pages for a person, at `/console/` of i
 | `/console/terminal/` | A shell of the container in a terminal over the whole window, in an image with `terminal.shell`. |
 | `/console/api/` | A form that tries each API, and shows its URL and the `wayuse` command that does the same. |
 
+The monitor and the API page have tabs in their header, for each other and for the terminal. The tab of the terminal shows only in an image with `terminal.shell`.
+
 An image leaves the console out with `console: false` in `wayuse.config.ts`. Its `htdocs/` is then empty, and its server answers the API alone.
 
 The pages keep the token in the browser's `localStorage`, as `wayuse:jwt`.
@@ -109,7 +111,10 @@ The image has it as `/opt/wayuse/htdocs/console/`, and [@wayuse/server](../packa
 | `vendor/xterm.js`, `vendor/xterm-addon-fit.js` | [xterm.js](https://github.com/xtermjs/xterm.js) and its fit addon, from the builds for the browser in their packages. They are under the MIT license, and their notices stay in the files. |
 | `vendor/xterm.css` | The style sheet of xterm.js, as its package has it. |
 
-A server that runs outside an image has no such directory, and no console.
+Beside `console/`, the `htdocs/` of an image has [custom/](#custom), and `favicon.ico` and `favicon.png` for the browser.
+The server serves the files of one directory without a token, the one its `--htdocs` names.
+A file answers before the API does, so the directory takes no file at a path of the API, such as `slot/`.
+A server that runs outside an image has no such directory, and no console. It has its API alone.
 
 ## ANOTHER WEB SERVER
 

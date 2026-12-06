@@ -1,7 +1,7 @@
 # The container
 
 What [@wayuse/build](../packages/build/README.md) writes, and how its image runs.
-The examples are of a project in the directory `myproject`, with the [sample](../packages/build/sample/) of @wayuse/build copied into it.
+The examples are of a project in the directory `myproject`, with the [sample](configuration.md#the-sample) of @wayuse/build copied into it.
 
 ## BUILD DIRECTORY
 
@@ -22,15 +22,16 @@ A build writes `rootfs/opt/wayuse/` anew, and its other files over those of the 
 Outside `rootfs/opt/wayuse/`, a file stays when the option that wrote it is removed. Remove it by hand.
 
 The image installs @wayuse/server from npm, the latest version that `^` of the build's version takes.
-The `package.json` that @wayuse/build 0.1.0 writes with `apps.chrome`:
+The `package.json` that the sample's build writes, with `<version>` for the version of @wayuse/build:
 
 ```json
 {
   "name": "wayuse-image",
   "private": true,
   "dependencies": {
-    "@wayuse/server": "^0.1.0",
-    "html-slim": "^0.5.0"
+    "@wayuse/server": "^<version>",
+    "html-slim": "^0.5.0",
+    "node-pty": "1.2.0-beta.19"
   }
 }
 ```
@@ -47,11 +48,11 @@ noVNC is under the MPL 2.0. It comes from its own package and is in none of wayu
 |---|---|
 | `--shm-size 256m` | Required. sway dies of a bus error on the 64MB Docker gives by default. |
 | `-e WAYUSE_SCREEN_OUTPUTS=<n>` | The number of screens, `HEADLESS-1` and up, from 1 to 8. Default: `screen.outputs`. Given another number, @wayuse/server answers every request with `503`. |
-| `-e WAYUSE_JWT_PUBLIC_KEY=<key>` | The key @wayuse/server verifies tokens with. Without it, every API that needs a token is refused. |
+| `-e WAYUSE_JWT_PUBLIC_KEY=<key>` | The key @wayuse/server verifies tokens with. Without it, the server answers every request with `503`, unless the image is built with `auth: false`. |
 | `-v <volume>:/home/wayuse` | Keeps the home of `wayuse` when the image is rebuilt. Chrome's profile is in it. |
 | `--uts=host` | Optional. `GET /wayuse/status` then reports the host's name in place of the container's id. |
 
-The container runs as the user `wayuse` (uid 1000).
+The container runs as the user `wayuse` (uid 1000). In an image built with `terminal.sudo`, that user becomes root with `sudo`.
 Its `PATH` starts with `/home/wayuse/.local/bin`. A command installed there is found by `wayuse exec` and by the terminal, and stays in the volume.
 It keeps a session D-Bus, sway, wayvnc, Chrome and @wayuse/server running: one that exits is started again.
 Each screen has a wayvnc of its own. One that exits is started again alone, and the VNC of the other screens stays connected.
@@ -85,7 +86,7 @@ services:
       # Reached from this host alone, unless docker.publish of the configuration says otherwise.
       - "127.0.0.1:9580:9580"
     environment:
-      # A value in .env or the shell wins.
+      # A value from the shell or from the file of --env-file wins.
       WAYUSE_SCREEN_OUTPUTS: "${WAYUSE_SCREEN_OUTPUTS:-1}"
       WAYUSE_JWT_PUBLIC_KEY: "${WAYUSE_JWT_PUBLIC_KEY:-}"
     volumes:
@@ -93,18 +94,17 @@ services:
 ```
 
 It gives the container what the [`docker run` table](#docker-run) names, `--uts=host` aside.
-It passes on the `-e` variables there from `.env` or the shell, or else the values the image has.
+It passes on the `-e` variables there from the shell or from the file that `--env-file` names, or else the values the image has.
 A variable the image does not read is left out, such as the key for an image built with `auth: false`.
 
-This `.env` has the two keys of `npx wayuse jwt keygen`, and one more line:
+`--env-file` takes the file of the keys as `npx wayuse jwt keygen` writes it, from where [Profiles](profiles.md#keys) keeps it:
 
 ```sh
-WAYUSE_JWT_PRIVATE_KEY=...
-WAYUSE_JWT_PUBLIC_KEY=...
-WAYUSE_SCREEN_OUTPUTS=2
+WAYUSE_SCREEN_OUTPUTS=2 docker compose --env-file ~/.config/wayuse/keys/local.env up -d --build
 ```
 
 The container then has two screens.
+Without `--env-file`, Docker Compose reads an `.env` beside the project's compose file.
 Only the public key reaches the container, as `compose.yml` names no private key.
 
 The port is published where `docker.publish` of the configuration says.
@@ -119,7 +119,7 @@ The service is `wayuse` and the volume is `wayuse_home`. Docker Compose names th
 | Volume | `myproject_wayuse_home` |
 
 A build writes `compose.yml` again, so a setting of the project's own goes in the project's compose file, under `wayuse`.
-Docker Compose merges it into the service of `compose.yml`. A variable written there wins over `.env`, and a port is added.
+Docker Compose merges it into the service of `compose.yml`. A variable written there wins over the shell and the file, and a port is added.
 This one publishes the port of `apps.redir` for [Chrome DevTools Protocol](#chrome-devtools-protocol):
 
 ```yaml
@@ -144,7 +144,7 @@ export WAYUSE_IMAGE=${WAYUSE_IMAGE:-"myproject-wayuse"}
 export WAYUSE_SCREEN_OUTPUTS=${WAYUSE_SCREEN_OUTPUTS:-"1"}
 export WAYUSE_JWT_PUBLIC_KEY=${WAYUSE_JWT_PUBLIC_KEY:-""}
 
-# The container gets the variables named here alone, so the private key of the .env stays out.
+# The container gets the variables named here alone, so a private key in the environment stays out.
 exec docker run --rm --name myproject-wayuse-1 \
     --shm-size 256m \
     --add-host host.docker.internal:host-gateway \
@@ -157,7 +157,7 @@ exec docker run --rm --name myproject-wayuse-1 \
 ```
 
 It gives the container what `compose.yml` gives, under the names Docker Compose gives them.
-The variables come from the environment, such as from `EnvironmentFile=` of a systemd unit, which takes the project's `.env` as it is.
+The variables come from the environment, such as from `EnvironmentFile=` of a systemd unit, which takes the file of the keys as it is.
 
 `WAYUSE_IMAGE` gives the image another name. Give the same one to both scripts:
 
@@ -177,9 +177,40 @@ To change an option they already give, write a script of the project's own.
 
 ## CHROME DEVTOOLS PROTOCOL
 
-[The README](../packages/build/README.md#chrome-devtools-protocol-from-the-host) has `apps.redir` forward port 9223 to Chrome, and publishes it with `docker run`.
+Chrome listens on 127.0.0.1 inside the container, so `-p 9222:9222` alone reaches nothing.
+`apps.redir` forwards another port to it:
+
+```ts
+export default defineConfig({
+    apps: {
+        chrome: {},
+        redir: {ports: {9223: "127.0.0.1:9222"}},
+    },
+})
+```
+
+Publish that port to the host's `127.0.0.1` only. The host may give it any number, 9222 included:
+
+```sh
+docker run --rm --shm-size 256m -p 127.0.0.1:9580:9580 -p 127.0.0.1:9222:9223 my-wayuse
+curl http://127.0.0.1:9222/json/version
+```
+
 With Docker Compose, the project's compose file publishes it, as in [DOCKER COMPOSE](#docker-compose).
-redir listens on every address of the container, one redir for each port. Publish the port to the host's `127.0.0.1` only.
+redir listens on every address of the container, one redir for each port.
+
+A client of the protocol, such as Playwright or Puppeteer, connects to `webSocketDebuggerUrl` of the answer:
+
+```json
+{
+  "Browser": "Chrome/...",
+  "Protocol-Version": "1.3",
+  "webSocketDebuggerUrl": "ws://127.0.0.1:9222/devtools/browser/<id>"
+}
+```
+
+Chrome DevTools Protocol has no authentication, and it passes by the token of @wayuse/server.
+Whoever reaches the port drives Chrome, reads its cookies and opens `file://` in the container.
 
 Chrome takes a request whose `Host` header is an IP address or `localhost`, and refuses one with another name:
 
@@ -195,7 +226,25 @@ A host that publishes the port as 9333 gets `ws://127.0.0.1:9333/devtools/browse
 
 ## A SERVER ON THE HOST
 
-[The README](../packages/build/README.md#a-server-on-the-host) has the two things needed. The address the server on the host listens on decides who reaches it:
+A development server on the host, such as `wrangler dev`, is opened in the container as `http://host.docker.internal:<port>/`.
+On Linux a container does not reach the host's `127.0.0.1`, so two things are needed.
+
+1. Give the container the host's name, with `docker run --add-host host.docker.internal:host-gateway`. The `compose.yml` and `docker-run.sh` of a build do it.
+
+2. Make the server listen on more than `127.0.0.1`, which is where `wrangler dev`, like most development servers, listens by default:
+
+   ```sh
+   npx wrangler dev --ip 0.0.0.0 --port 8787
+   ```
+
+Then the page opens and is captured as any other:
+
+```sh
+npx wayuse chrome open http://host.docker.internal:8787/
+npx wayuse slot capture -o screen.png
+```
+
+The address the server on the host listens on decides who reaches it:
 
 | The server on the host listens on | From the container |
 |---|---|
@@ -219,7 +268,6 @@ npx wayuse chrome open http://127.0.0.1:8787/
 ```
 
 redir looks the name up when it starts. Without `--add-host`, it ends at once and the supervisor keeps starting it again. The redirs of the other ports stay.
-The `compose.yml` and `docker-run.sh` of a build give the container `--add-host`.
 
 `docker run --network host` is another way: the container then shares the host's network, `127.0.0.1` included.
 Its own ports are then the host's as well: 9580, on every address of the host, and 9222 and 5900 + n.
