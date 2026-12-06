@@ -62,10 +62,10 @@ RUN curl -sSfo /tmp/chrome.deb "https://dl.google.com/linux/direct/google-chrome
     rm -f /tmp/chrome.deb
 `.trim()
 
-// The user Ubuntu ships holds uid 1000 and gives way. -l keeps a large uid from growing the files of /var/log.
+// The user Ubuntu ships holds uid 1000 and gives way.
 const userSetup = (uid: number): string => `
 RUN userdel -r ubuntu && \\
-    useradd -l -m -u ${uid} -s /bin/bash wayuse && \\
+    useradd -m -u ${uid} -s /bin/bash wayuse && \\
     install -d -m 700 -o wayuse -g wayuse /run/wayuse
 `.trim()
 

@@ -31,7 +31,7 @@ describe(TITLE, () => {
         assert.match(dockerfile, /node-v24\.11\.1-linux-/)
         assert.match(dockerfile, /google-chrome-beta_current_/)
         assert.match(dockerfile, /zoneinfo\/Asia\/Tokyo \/etc\/localtime/)
-        assert.match(dockerfile, / useradd -l -m -u 2000 -s \/bin\/bash wayuse /)
+        assert.match(dockerfile, / useradd -m -u 2000 -s \/bin\/bash wayuse /)
         assert.match(dockerfile, /\n {8}fonts-noto-cjk\n/)
         // No setting reaches the command: the container reads its own directories for what to run.
         assert.match(dockerfile, /^CMD \["\/opt\/wayuse\/bin\/container-start\.sh"\]\n$/m)
