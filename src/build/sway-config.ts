@@ -4,7 +4,7 @@ import {MAX_OUTPUTS} from "../screen/outputs.ts"
 
 type Resolved = WayuseClient.Config
 
-// Where the image has the sway configuration, for sway-start.sh to give to sway.
+// Where the image has the sway configuration, which the sway service gives to sway.
 export const SWAY_CONFIG = "/opt/wayuse/config/sway.conf"
 
 // Beyond the farthest step of a window, for its shadow.

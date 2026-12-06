@@ -15,7 +15,7 @@ const outputsOf = (config: Resolved): string =>
     "# screen.outputs of the configuration. One given to the container wins.\n" + shellDefaultsOf({WAYUSE_SCREEN_OUTPUTS: String(config.screen.outputs)})
 
 /**
- * /opt/wayuse/bin/sway-start.sh
+ * /opt/wayuse/service.d/sway-start.sh
  */
 export const swayStartOf = (config: Resolved): string => `
 #!/bin/bash
@@ -37,7 +37,7 @@ exec sway -c ${SWAY_CONFIG}
 `.trimStart()
 
 /**
- * /opt/wayuse/bin/wayvnc-start.sh
+ * /opt/wayuse/service.d/wayvnc-start.sh
  */
 export const wayvncStartOf = (config: Resolved): string => `
 #!/bin/bash
@@ -61,7 +61,7 @@ export const CHROME_START_ENV: Record<string, string> = {DBUS_SESSION_BUS_ADDRES
 const exportsOf = (env: Record<string, string>): string => Object.entries(env).map(([name, value]) => `export ${name}="${value}"\n`).join("")
 
 /**
- * /opt/wayuse/bin/chrome-start.sh, for an image with Chrome.
+ * /opt/wayuse/service.d/chrome-start.sh, for an image with Chrome.
  */
 export const chromeStartOf = (config: Resolved): string => {
     // Without one, the last line is left blank, which ends the command as well.
@@ -112,7 +112,7 @@ const redirsOf = (config: Resolved): string => {
 }
 
 /**
- * /opt/wayuse/bin/redir-start.sh, for an image with redir.
+ * /opt/wayuse/service.d/redir-start.sh, for an image with redir.
  */
 export const redirStartOf = (config: Resolved): string => `
 #!/bin/bash

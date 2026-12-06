@@ -108,6 +108,13 @@ docker/wayuse/docker-build.sh
 docker/wayuse/docker-run.sh
 ```
 
+A script a project drops into `/etc/wayuse/poststart.d/` runs on every start of the container, beside the services. `prestart.d` takes what must finish first, and `service.d` what must keep running:
+
+```sh
+# /etc/wayuse/poststart.d/10-claude.sh
+claude --version >/dev/null 2>&1 || curl -fsSL https://claude.ai/install.sh | bash
+```
+
 `apps.redir` opens Chrome DevTools Protocol to a client on the host, such as Playwright or Puppeteer:
 
 ```ts
@@ -132,6 +139,7 @@ npx wayuse slot capture -o screen.png
 - [The options of `docker run`](https://github.com/kawanet/wayuse/blob/main/docs/container.md#docker-run), and the ports of the container.
 - [The `compose.yml` a build writes](https://github.com/kawanet/wayuse/blob/main/docs/container.md#docker-compose), and a setting of the project's own over it.
 - [The two scripts](https://github.com/kawanet/wayuse/blob/main/docs/container.md#without-docker-compose), and how to give them variables and options.
+- [The scripts of the container](https://github.com/kawanet/wayuse/blob/main/docs/container.md#startup), and how a project bakes one into the image or mounts one over it.
 - [Chrome DevTools Protocol](https://github.com/kawanet/wayuse/blob/main/docs/container.md#chrome-devtools-protocol), and who may reach its port.
 - [A server on the host](https://github.com/kawanet/wayuse/blob/main/docs/container.md#a-server-on-the-host), and what the container and the server each need for it.
 

@@ -25,8 +25,8 @@ const consoleScripts = (): string => fileURLToPath(new URL("./console/", import.
 const HTDOCS = "rootfs/opt/wayuse/htdocs"
 const CONSOLE = `${HTDOCS}/console`
 
-// The scripts the container runs.
-const BIN = "rootfs/opt/wayuse/bin"
+// One script per process the container keeps running. container-start.sh starts what it finds here.
+const SERVICE = "rootfs/opt/wayuse/service.d"
 
 // The directory of the image that is this package's alone. A build writes it anew.
 const OWNED = "rootfs/opt/wayuse"
@@ -46,8 +46,8 @@ export const generatedFilesOf = (config: Resolved, options: BuildOptions = {}): 
         "rootfs/opt/wayuse/wayuse.config.json": JSON.stringify(config, null, 2) + "\n",
         [`rootfs${SWAY_CONFIG}`]: swayConfigOf(config),
         "rootfs/opt/wayuse/package.json": npmPackageOf(config),
-        [`${BIN}/sway-start.sh`]: swayStartOf(config),
-        [`${BIN}/wayvnc-start.sh`]: wayvncStartOf(config),
+        [`${SERVICE}/sway-start.sh`]: swayStartOf(config),
+        [`${SERVICE}/wayvnc-start.sh`]: wayvncStartOf(config),
     }
 
     // assets/ cannot hold it. npm pack leaves out a directory with a .gitignore in it.
@@ -57,10 +57,10 @@ export const generatedFilesOf = (config: Resolved, options: BuildOptions = {}): 
     if (config.console) files[`${CONSOLE}/config.json`] = JSON.stringify(config.console, null, 2) + "\n"
 
     const {chrome, redir} = config.apps
-    if (chrome) files[`${BIN}/chrome-start.sh`] = chromeStartOf(config)
+    if (chrome) files[`${SERVICE}/chrome-start.sh`] = chromeStartOf(config)
     // One file holds every policy. Chrome does not say which wins when two files name the same one.
     if (chrome) files[POLICIES] = JSON.stringify(chrome.policies, null, 2) + "\n"
-    if (redir) files[`${BIN}/redir-start.sh`] = redirStartOf(config)
+    if (redir) files[`${SERVICE}/redir-start.sh`] = redirStartOf(config)
 
     return files
 }
