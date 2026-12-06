@@ -46,11 +46,10 @@ const environmentOf = (config: Resolved): string => {
     return lines.join("\n")
 }
 
-// The newline comes first, so that no blank line is left without either item.
 const hostLineOf = (options: BuildOptions): string => {
     const {hostname, uts} = options.docker ?? {}
-    if (hostname) return `\n    hostname: "${hostname}"`
-    if (uts) return `\n    uts: "${uts}"`
+    if (hostname) return `    hostname: "${hostname}"`
+    if (uts) return `    uts: "${uts}"`
     return ""
 }
 
@@ -68,7 +67,8 @@ volumes:
 services:
   ${SERVICE}:
     build:
-      context: "."${hostLineOf(options)}
+      context: "."
+${hostLineOf(options) || "↵"}
     # sway dies of a bus error on the 64MB Docker gives by default.
     shm_size: "${SHM_SIZE}"
     extra_hosts:
@@ -82,4 +82,4 @@ services:
 ${environmentOf(config)}
     volumes:
       - "${VOLUME}:${VOLUME_TARGET}"
-`.trimStart()
+`.trimStart().replace(/^↵\n/gm, "")
