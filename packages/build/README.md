@@ -39,7 +39,7 @@ It writes the build directory, and Docker builds the image from it:
 npm install -D wayuse @wayuse/build
 npx wayuse build -d docker/wayuse
 docker build -t my-wayuse docker/wayuse
-docker run --rm --shm-size 64m -p 127.0.0.1:9580:9580 -e WAYUSE_JWT_PUBLIC_KEY -v my-wayuse-home:/home/wayuse my-wayuse
+docker run --rm --shm-size 400m -p 127.0.0.1:9580:9580 -e WAYUSE_JWT_PUBLIC_KEY -v my-wayuse-home:/home/wayuse my-wayuse
 ```
 
 The [Quickstart](https://github.com/kawanet/wayuse/blob/main/docs/quickstart.md) goes from an empty directory to a running container, with the key and the token it needs.

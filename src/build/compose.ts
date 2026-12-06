@@ -1,6 +1,7 @@
 // The compose file beside the Dockerfile, for the compose file of a project to include.
 
 import type {WayuseClient} from "wayuse"
+import {MAX_OUTPUTS} from "../screen/outputs.ts"
 import {type BuildOptions, PORT} from "./dockerfile.ts"
 
 type Resolved = WayuseClient.Config
@@ -14,17 +15,19 @@ export const VOLUME = "wayuse_home"
 /** Where the container has the volume. A new volume takes what the image has there, once. */
 export const VOLUME_TARGET = "/home/wayuse"
 
-// Two buffers of 4 bytes a pixel for a screen at its largest, and as much again for room.
-const SHM_BYTES_PER_PIXEL = 16
+// Two buffers of 4 bytes a pixel for a screen at its largest, and half as much again for room.
+const SHM_BYTES_PER_PIXEL = 12
 
-const SHM_STEP_MIB = 64
+// A round size reads as the estimate it is.
+const SHM_STEP_MIB = 100
 
 /** The size of /dev/shm, where sway keeps the screens, for compose.yml and docker-run.sh alike. */
 export const shmSizeOf = (config: Resolved, options: BuildOptions): string => {
     if (options.docker?.shmSize) return options.docker.shmSize
-    const {outputs, maxWidth, maxHeight} = config.screen
-    const steps = Math.ceil(maxWidth * maxHeight * SHM_BYTES_PER_PIXEL / (SHM_STEP_MIB * 1024 * 1024))
-    return `${outputs * steps * SHM_STEP_MIB}m`
+    const {maxWidth, maxHeight} = config.screen
+    // WAYUSE_SCREEN_OUTPUTS may start as many as MAX_OUTPUTS screens.
+    const steps = Math.ceil(MAX_OUTPUTS * maxWidth * maxHeight * SHM_BYTES_PER_PIXEL / (SHM_STEP_MIB * 1024 * 1024))
+    return `${steps * SHM_STEP_MIB}m`
 }
 
 /** The host's name, for a server on the host. */
