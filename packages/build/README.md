@@ -112,6 +112,7 @@ docker/wayuse/docker-run.sh
 
 ```ts
 export default defineConfig({
+    docker: {ports: ["127.0.0.1:9580:9580", "127.0.0.1:9222:9223"]},
     apps: {
         chrome: {},
         redir: {ports: {9223: "127.0.0.1:9222"}},
