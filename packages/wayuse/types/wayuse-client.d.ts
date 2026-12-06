@@ -12,6 +12,8 @@ export declare namespace WayuseClient {
         /** The installed applications. A key is present only for an installed one. */
         apps: {chrome?: ChromeConfig, redir?: RedirConfig}
         timezone: string
+        /** The user the container runs as. */
+        user: {uid: number}
         /** The size a screen has until a client resizes it, and the bounds of a resize. */
         screen: {outputs: number, width: number, height: number, minWidth: number, minHeight: number, maxWidth: number, maxHeight: number}
         packages: string[]

@@ -33,6 +33,9 @@ export default defineConfig({
         },
     },
     timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    user: {
+        uid: Math.max(process.getuid?.() ?? 0, 1000),
+    },
     screen: {
         outputs: 1,
         width: 1280,

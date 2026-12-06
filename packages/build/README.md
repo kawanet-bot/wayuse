@@ -64,6 +64,7 @@ Every item may be left out. [docs/configuration.md](https://github.com/kawanet/w
 | `apps.chrome.policies` | the two of the [sample](sample/wayuse.config.ts) | Chrome's [managed policies](https://chromeenterprise.google/policies/). |
 | `apps.redir.ports` | `{}` | TCP ports to forward inside the container, with [redir](https://github.com/troglobit/redir). |
 | `timezone` | the time zone of the host that builds | IANA time zone of the container. |
+| `user.uid` | the uid of the user that builds | The uid of the user `wayuse` in the container. |
 | `screen.outputs` | `1` | The number of screens, 1 to 8. |
 | `screen.width`, `screen.height` | `1280`, `960` | The size of a screen when it starts. |
 | `screen.minWidth`, `screen.minHeight` | `768`, `768` | The smallest size a client may resize a screen to. |

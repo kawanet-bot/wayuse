@@ -57,6 +57,7 @@ Every item may be left out.
 | `apps.redir` | not installed | Installs [redir](https://github.com/troglobit/redir), which forwards TCP ports inside the container. |
 | `apps.redir.ports` | `{}` | The ports to listen on, each with where it forwards to, such as `{9223: "127.0.0.1:9222"}`. |
 | `timezone` | the time zone of the host that builds | IANA time zone of the container. |
+| `user.uid` | the uid of the user that builds, or `1000` for one below it | The uid of the user `wayuse`. A directory the host mounts is then that user's in the container too. |
 | `screen.outputs` | `1` | The number of screens, from 1 to 8. |
 | `screen.width`, `screen.height` | `1280`, `960` | The size a screen has until a client resizes it. |
 | `screen.minWidth`, `screen.minHeight` | `768`, `768` | The smallest size a client may resize a screen to. |

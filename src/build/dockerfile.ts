@@ -62,10 +62,10 @@ RUN curl -sSfo /tmp/chrome.deb "https://dl.google.com/linux/direct/google-chrome
     rm -f /tmp/chrome.deb
 `.trim()
 
-// The user Ubuntu ships holds uid 1000 and gives way: a fixed uid lets a host match the owner of a volume.
-const USER_SETUP = `
+// The user Ubuntu ships holds uid 1000 and gives way. -l keeps a large uid from growing the files of /var/log.
+const userSetup = (uid: number): string => `
 RUN userdel -r ubuntu && \\
-    useradd -m -u 1000 -s /bin/bash wayuse && \\
+    useradd -l -m -u ${uid} -s /bin/bash wayuse && \\
     install -d -m 700 -o wayuse -g wayuse /run/wayuse
 `.trim()
 
@@ -140,7 +140,7 @@ export const dockerfileOf = (config: Resolved): string => {
         // After the packages, so turning it on or off installs none of them again.
         redir && aptInstall(["redir"]),
         sudo && aptInstall(["sudo"]),
-        USER_SETUP,
+        userSetup(config.user.uid),
         DROP_IN_DIRS,
         sudo && SUDO_SETUP,
         timezoneSetup(config.timezone),
