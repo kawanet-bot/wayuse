@@ -124,7 +124,7 @@ Usage: wayuse-server [options]
   -v, --version        print this package's version
   -h, --help           print this usage
 Environment:
-  WAYUSE_JWT_PUBLIC_KEY  the key tokens are verified with (required)
+  WAYUSE_JWT_PUBLIC_KEY  the key tokens are verified with (required, unless the image is built with auth: false)
   WAYUSE_SCREEN_OUTPUTS  the number of screens, from 1 to 8 (default: screen.outputs of the configuration)
 ```
 

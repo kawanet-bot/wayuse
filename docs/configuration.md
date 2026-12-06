@@ -19,7 +19,7 @@ export default defineConfig({
 
 `npx wayuse build` reads the first of `wayuse.config.ts`, `wayuse.config.mjs` and `wayuse.config.js` in the current directory.
 `-c` names another file. Without any of them, it prints the usage.
-Node.js reads a `.ts` as the `type` of the nearest `package.json` says, so a project that is not `"type": "module"` takes `wayuse.config.mjs` instead.
+Node.js reads a `.ts` as the `type` of the nearest `package.json` says. With no `type`, it reparses the file as an ES module and prints a warning. A project of `"type": "commonjs"` takes `wayuse.config.mjs` instead.
 
 `--env-file <file>` is read before the configuration, whose module may take values from the environment.
 

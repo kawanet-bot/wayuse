@@ -35,7 +35,7 @@ chmod -R go-rwx ~/.config/wayuse                         # a key and a token are
 ```
 
 `--profile keys/local` reads `~/.config/wayuse/keys/local.env`, which is where the private key is.
-The commands further down carry no token of their own: they find it in `default.env`.
+The commands further down carry no token of their own. They find it in `default.env`.
 [Profiles](profiles.md) has the rest, including a second server and the order the files are read in.
 
 ## THE IMAGE AND THE CONTAINER
@@ -66,7 +66,7 @@ npx wayuse slot capture -o screen.png         # a PNG of the whole screen
 npx wayuse status                             # the load and the memory of the host
 ```
 
-`exec` runs a command because the sample is built with `terminal.shell`. An image without it runs none: see [The terminal](terminal.md).
+`exec` runs a command because the sample is built with `terminal.shell`. An image without it runs none. [The terminal](terminal.md) has the rest.
 [wayuse](../packages/wayuse/README.md#command) has every command, and the same calls from a program.
 
 ## THE CONSOLE
