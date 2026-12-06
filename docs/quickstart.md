@@ -86,7 +86,8 @@ docker compose down -v  # the same, and the home goes with it, Chrome's profile 
 ```
 
 The home of `wayuse` is a Docker volume, so Chrome's profile and whatever is signed in there outlive the container.
-A build writes `docker/wayuse/` again each time, so the way to change the image is to change the configuration and run `npx wayuse build` and `docker compose up --build` again.
+A build writes `docker/wayuse/` again each time. To change the image, change the configuration and run the two commands of [THE IMAGE AND THE CONTAINER](#the-image-and-the-container) again.
+`docker compose up` takes that `--env-file` every time. A container started without it has no key, and its server answers every request with `503`.
 
 ## WHERE TO GO NEXT
 
