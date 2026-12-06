@@ -46,7 +46,7 @@ noVNC is under the MPL 2.0. It comes from its own package and is in none of wayu
 
 | `docker run` | Meaning |
 |---|---|
-| `--shm-size 256m` | Required. sway dies of a bus error on the 64MB Docker gives by default. |
+| `--shm-size <size>` | sway keeps the screens in `/dev/shm`. The build writes the size they need into `compose.yml` and `docker-run.sh`. |
 | `-e WAYUSE_SCREEN_OUTPUTS=<n>` | The number of screens, `HEADLESS-1` and up, from 1 to 8. Default: `screen.outputs`. Given another number, @wayuse/server answers every request with `503`. |
 | `-e WAYUSE_JWT_PUBLIC_KEY=<key>` | The key @wayuse/server verifies tokens with. Without it, the server answers every request with `503`, unless the image is built with `auth: false`. |
 | `-v <volume>:/home/wayuse` | Keeps the home of `wayuse` when the image is rebuilt. Chrome's profile is in it. |
@@ -78,8 +78,8 @@ services:
     build:
       context: "."
     hostname: "myhost-wayuse"
-    # sway dies of a bus error on the 64MB Docker gives by default.
-    shm_size: "256m"
+    # sway keeps the screens in /dev/shm.
+    shm_size: "64m"
     extra_hosts:
       # A server on this host is http://host.docker.internal:<port>/
       - "host.docker.internal:host-gateway"
@@ -148,7 +148,7 @@ export WAYUSE_JWT_PUBLIC_KEY=${WAYUSE_JWT_PUBLIC_KEY:-""}
 
 # The container gets the variables named here alone, so a private key in the environment stays out.
 exec docker run --rm --name myproject-wayuse-1 \
-    --shm-size 256m \
+    --shm-size 64m \
     --add-host host.docker.internal:host-gateway \
     -p "127.0.0.1:9580:9580" \
     --hostname "myhost-wayuse" \
@@ -195,7 +195,7 @@ export default defineConfig({
 Publish that port to the host's `127.0.0.1` only. The host may give it any number, 9222 included:
 
 ```sh
-docker run --rm --shm-size 256m -p 127.0.0.1:9580:9580 -p 127.0.0.1:9222:9223 my-wayuse
+docker run --rm --shm-size 64m -p 127.0.0.1:9580:9580 -p 127.0.0.1:9222:9223 my-wayuse
 curl http://127.0.0.1:9222/json/version
 ```
 
@@ -276,6 +276,6 @@ redir looks the name up when it starts. Without `--add-host`, it ends at once an
 Its own ports are then the host's as well: 9580, on every address of the host, and 9222 and 5900 + n.
 
 ```sh
-docker run --rm --shm-size 256m --network host -e WAYUSE_JWT_PUBLIC_KEY my-wayuse
+docker run --rm --shm-size 64m --network host -e WAYUSE_JWT_PUBLIC_KEY my-wayuse
 npx wayuse chrome open http://127.0.0.1:8787/
 ```

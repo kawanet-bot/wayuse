@@ -47,6 +47,7 @@ Every item may be left out.
 | `docker.publish` | `"127.0.0.1:9580"` | The address and the port of the host that the server is published on, as `docker run -p` gives them. |
 | `docker.hostname` | the id of the container | The host name in the container, as `docker run --hostname` gives it. Not with `docker.uts`. |
 | `docker.uts` | none | `"host"` gives the container the host name of the host, as `docker run --uts=host` does. Not with `docker.hostname`. |
+| `docker.shmSize` | enough for the screens | The size of `/dev/shm`, as `docker run --shm-size` gives it. |
 | `node.version` | the Node.js that runs `@wayuse/build` | Node.js in the image, as a full version. |
 | `apps.chrome` | not installed | Installs Google Chrome. |
 | `apps.chrome.channel` | `"stable"` | `"stable"`, `"beta"` or `"unstable"`. |
