@@ -34,7 +34,7 @@ const setState = (name: State, {message = STATES[name].message ?? "", reload = "
     $("reload").hidden = !reload
     // The terminal takes no more keys, so its cursor goes still.
     if (name === "ended") {
-        term.blur()
+        // term.blur()
         term.options.cursorBlink = false
     }
 }
