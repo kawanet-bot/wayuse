@@ -94,6 +94,7 @@ Usage: wayuse-build [options]
 
 Without `-c`, it reads the first of `wayuse.config.ts`, `wayuse.config.mjs` and `wayuse.config.js` in the current directory.
 Without any of them, it prints the usage.
+Node.js reads a `.ts` as the `type` of the nearest `package.json` says, so a project that is not `"type": "module"` takes `wayuse.config.mjs` instead.
 Without `-d`, it writes to `output.dir` of the configuration. With neither, it stops and writes nothing.
 It prints the path of every file it writes.
 `npx wayuse build` takes the same options and passes them on, and `--env-file <file>` is read before the configuration, whose module may take values from the environment.
