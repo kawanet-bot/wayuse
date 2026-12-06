@@ -32,6 +32,11 @@ const setState = (name: State, {message = STATES[name].message ?? "", reload = "
     $("message").hidden = !message
     $("reload").textContent = reload
     $("reload").hidden = !reload
+    // The terminal takes no more keys, so its cursor goes still.
+    if (name === "ended") {
+        // term.blur()
+        term.options.cursorBlink = false
+    }
 }
 
 // The default colors of xterm.js, on black. A font of the system, as the page loads none of its own.
