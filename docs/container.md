@@ -15,6 +15,7 @@ The examples are of a project in the directory `myproject`, with the [sample](co
 | `rootfs/` | What the image has, laid out as its file system. |
 | `rootfs/opt/wayuse/wayuse.config.json` | The resolved configuration. The server reads it, and `GET /wayuse/config` answers with it. |
 | `rootfs/opt/wayuse/package.json` | What npm installs into the image. |
+| `rootfs/opt/wayuse/service.d/` | One script per process the container keeps running: see [STARTUP](#startup). |
 | `rootfs/opt/wayuse/htdocs/console/` | The [console](console.md#files). The server serves `htdocs/` without a token. |
 
 A build writes `rootfs/opt/wayuse/` anew, and its other files over those of the build before.
@@ -41,6 +42,54 @@ The `package.json` that the sample's build writes, with `<version>` for the vers
 @wayuse/build bundles [noVNC](https://github.com/novnc/noVNC) into the console, as `console/vendor/novnc.js`, for the console's vnc page.
 noVNC is under the MPL 2.0. It comes from its own package and is in none of wayuse's, and its notices stay in the bundle.
 [xterm.js](https://github.com/xtermjs/xterm.js) goes there the same way, as `console/vendor/xterm.js`, for the console's terminal page. It is under the MIT license.
+
+## STARTUP
+
+One script starts one process, and the directories the container looks in are what it runs:
+
+| Directory | When its `*.sh` run | If one fails |
+|---|---|---|
+| `/etc/wayuse/prestart.d/` | Before the services, in name order, each to its end. | The container ends. |
+| `/etc/wayuse/poststart.d/` | Beside the services, each left to end on its own. | The log names it. |
+| `/etc/wayuse/service.d/` | Beside the services, and started again whenever one ends. | It is started again. |
+| `/opt/wayuse/service.d/` | The services of the image itself, which a build writes. | It is started again. |
+
+Each runs on every start of the container, as `wayuse`, with the variables the container was given.
+A file is run as `bash <file>`, so no mode of its own is needed, and a name that does not end in `.sh` is left alone.
+The screen is not there yet while `prestart.d` runs, so what needs the screen goes in one of the others.
+
+`/home/wayuse` is a volume that outlives the container, so what a script puts there is there the next time, and a guard of its own is what keeps it from doing the work twice:
+
+```sh
+# /etc/wayuse/poststart.d/10-claude.sh
+claude --version >/dev/null 2>&1 || curl -fsSL https://claude.ai/install.sh | bash
+```
+
+`~/.local/bin` is on the `PATH` of the server and of every command it runs, so what lands there is what `wayuse exec` finds.
+
+A project bakes a script into the image by writing it under the build directory, outside `rootfs/opt/wayuse/`:
+
+```sh
+mkdir -p docker/wayuse/rootfs/etc/wayuse/poststart.d
+cp 10-claude.sh docker/wayuse/rootfs/etc/wayuse/poststart.d/
+npx wayuse build
+docker compose up -d --build
+```
+
+Or it mounts a directory of its own over one of the three, and builds nothing:
+
+```yaml
+services:
+  wayuse:
+    volumes:
+      - "./poststart.d:/etc/wayuse/poststart.d:ro"
+```
+
+`docker-run.sh` takes the same as options of `docker run`:
+
+```sh
+docker/wayuse/docker-run.sh -v "$PWD/poststart.d:/etc/wayuse/poststart.d:ro"
+```
 
 ## DOCKER RUN
 
