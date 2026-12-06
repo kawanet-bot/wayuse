@@ -2,17 +2,17 @@ import type {WayuseBuild} from "@wayuse/build"
 import assert from "node:assert/strict"
 import {describe, it} from "node:test"
 import {ConfigError} from "./config-check.ts"
-import {dockerPublishOf} from "./config-docker.ts"
+import {dockerOf} from "./config-docker.ts"
 
 const TITLE = "build/config/config-docker.test.ts"
 
 describe(TITLE, () => {
     it("publishes on this host alone unless docker.publish says otherwise", () => {
-        assert.equal(dockerPublishOf({}), "127.0.0.1:9580")
-        assert.equal(dockerPublishOf({docker: {}}), "127.0.0.1:9580")
-        assert.equal(dockerPublishOf({docker: {publish: "0.0.0.0:9580"}}), "0.0.0.0:9580")
-        assert.equal(dockerPublishOf({docker: {publish: "192.168.1.10:19580"}}), "192.168.1.10:19580")
-        assert.equal(dockerPublishOf({docker: {publish: "[::1]:9580"}}), "[::1]:9580")
+        assert.equal(dockerOf({}).publish, "127.0.0.1:9580")
+        assert.equal(dockerOf({docker: {}}).publish, "127.0.0.1:9580")
+        assert.equal(dockerOf({docker: {publish: "0.0.0.0:9580"}}).publish, "0.0.0.0:9580")
+        assert.equal(dockerOf({docker: {publish: "192.168.1.10:19580"}}).publish, "192.168.1.10:19580")
+        assert.equal(dockerOf({docker: {publish: "[::1]:9580"}}).publish, "[::1]:9580")
     })
 
     it("refuses what is not an address and a port", () => {
@@ -32,8 +32,8 @@ describe(TITLE, () => {
             ["a number", 9580],
         ]
         for (const [name, publish] of refused) {
-            assert.throws(() => dockerPublishOf({docker: {publish}} as WayuseBuild.Config), ConfigError, name)
+            assert.throws(() => dockerOf({docker: {publish}} as WayuseBuild.Config), ConfigError, name)
         }
-        assert.throws(() => dockerPublishOf({docker: {port: 9580}} as WayuseBuild.Config), ConfigError)
+        assert.throws(() => dockerOf({docker: {port: 9580}} as WayuseBuild.Config), ConfigError)
     })
 })

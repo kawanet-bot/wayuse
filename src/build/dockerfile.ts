@@ -9,8 +9,14 @@ export interface BuildOptions {
     terser?: boolean
     /** The directory of the configuration, as Docker Compose names its project after it. The scripts name the image and the volume the same way. Default: "wayuse". */
     project?: string
-    /** Where the host publishes the port of the server, as docker.publish gives it. Default: "127.0.0.1:9580". */
-    publish?: string
+    /** docker of the configuration, as dockerOf checks it. Default: the port published on this host alone. */
+    docker?: DockerOptions
+}
+
+/** How compose.yml and docker-run.sh run the image. */
+export interface DockerOptions {
+    /** The address and the port of the host that the server is published on. */
+    publish: string
 }
 
 const UBUNTU = "ubuntu:26.04"

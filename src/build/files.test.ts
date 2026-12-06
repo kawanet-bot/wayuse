@@ -37,7 +37,7 @@ describe(TITLE, () => {
     })
 
     it("publishes the port where docker.publish says, without Docker Compose too", () => {
-        const files = generatedFilesOf(config, {publish: "0.0.0.0:19580"})
+        const files = generatedFilesOf(config, {docker: {publish: "0.0.0.0:19580"}})
         assert.match(files["compose.yml"]!, /^ {6}- "0\.0\.0\.0:19580:9580"$/m)
         assert.match(files["docker-run.sh"]!, /^ {4}-p "0\.0\.0\.0:19580:9580" \\$/m)
     })

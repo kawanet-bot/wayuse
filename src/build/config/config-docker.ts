@@ -3,17 +3,22 @@
 import type {WayuseBuild} from "@wayuse/build"
 import {isIPv4, isIPv6} from "node:net"
 import {PUBLISH} from "../compose.ts"
+import type {DockerOptions} from "../dockerfile.ts"
 import {ConfigError, isRecord, recordOf} from "./config-check.ts"
 
 // An IPv4 address, or an IPv6 one in brackets, then a port. A port alone would publish on every address of the host.
 const ADDRESS_PORT = /^(?:([\d.]+)|\[([0-9A-Fa-f:.]+)\]):(\d{1,5})$/
 
 /**
- * Where the host publishes the port of the server. It is the host's, and the resolved configuration does not have it.
+ * How the host runs the image. It is the host's, and the resolved configuration does not have it.
  */
-export const dockerPublishOf = (input: WayuseBuild.Config): string => {
+export const dockerOf = (input: WayuseBuild.Config): DockerOptions => {
     const docker = recordOf(isRecord(input) ? input.docker : undefined, "config.docker", ["publish"])
-    const publish = docker.publish ?? PUBLISH
+    return {publish: publishOf(docker.publish)}
+}
+
+const publishOf = (input: unknown): string => {
+    const publish = input ?? PUBLISH
     const match = typeof publish === "string" ? ADDRESS_PORT.exec(publish) : null
     // Docker refuses an address of the right characters that is none, such as 999.999.999.999.
     const address = match && (match[1] != null ? isIPv4(match[1]) : isIPv6(match[2]!))
