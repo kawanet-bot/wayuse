@@ -42,6 +42,7 @@ describe(TITLE, () => {
         assert.deepEqual(dockerOf({docker: {hostname: "myhost-wayuse"}}), {publish: "127.0.0.1:9580", hostname: "myhost-wayuse"})
         assert.equal(dockerOf({docker: {hostname: "wayuse.example.com"}}).hostname, "wayuse.example.com")
         assert.equal(dockerOf({docker: {hostname: "MyHost-2"}}).hostname, "MyHost-2")
+        assert.equal(dockerOf({docker: {hostname: "DESKTOP_01-wayuse"}}).hostname, "DESKTOP_01-wayuse")
         assert.equal(dockerOf({docker: {hostname: "a".repeat(64)}}).hostname, "a".repeat(64))
         assert.deepEqual(dockerOf({docker: {uts: "host"}}), {publish: "127.0.0.1:9580", uts: "host"})
     })
@@ -49,7 +50,6 @@ describe(TITLE, () => {
     it("refuses a host name that Docker would take but is not one", () => {
         const refused: [string, unknown][] = [
             ["an empty one", ""],
-            ["an underscore", "my_host"],
             ["a mark", "wayuse!"],
             ["a space", "my host"],
             ["a hyphen first", "-wayuse"],

@@ -10,7 +10,7 @@ import {ConfigError, isRecord, recordOf} from "./config-check.ts"
 const ADDRESS_PORT = /^(?:([\d.]+)|\[([0-9A-Fa-f:.]+)\]):(\d{1,5})$/
 
 // Docker itself checks the length alone.
-const HOSTNAME = /^(?=.{1,64}$)[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)*$/
+const HOSTNAME = /^(?=.{1,64}$)[A-Za-z0-9_](?:[A-Za-z0-9_-]*[A-Za-z0-9_])?(?:\.[A-Za-z0-9_](?:[A-Za-z0-9_-]*[A-Za-z0-9_])?)*$/
 
 /**
  * How the host runs the image. It is the host's, and the resolved configuration does not have it.
@@ -38,7 +38,7 @@ const publishOf = (input: unknown): string => {
 
 const hostnameOf = (input: unknown): string => {
     if (typeof input === "string" && HOSTNAME.test(input)) return input
-    throw new ConfigError(`config.docker.hostname takes letters, digits and hyphens, joined by dots, up to 64 of them: ${JSON.stringify(input)}`)
+    throw new ConfigError(`config.docker.hostname takes letters, digits, underscores and hyphens, joined by dots, up to 64 of them: ${JSON.stringify(input)}`)
 }
 
 const utsOf = (input: unknown): "host" => {
