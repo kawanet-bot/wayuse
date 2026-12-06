@@ -10,9 +10,12 @@ The [Quickstart](https://github.com/kawanet/wayuse/blob/main/docs/quickstart.md)
 ## SYNOPSIS
 
 ```sh
-export WAYUSE_URL=http://127.0.0.1:9580/    # where @wayuse/server is reached
-export WAYUSE_JWT=...                       # see TOKENS below
+# ~/.config/wayuse/default.env
+WAYUSE_URL=http://127.0.0.1:9580/           # where @wayuse/server is reached
+WAYUSE_JWT=...                              # see TOKENS below
+```
 
+```sh
 npx wayuse chrome open https://example.com/ # open the URL in Chrome, filling the screen
 npx wayuse slot capture -o screen.png       # a PNG of the screen
 npx wayuse chrome eval 'document.title'     # run JavaScript in the page
@@ -125,16 +128,18 @@ A command of another package, such as `build`, exits with the code that package 
 The private key stays with whoever issues the tokens, outside the container.
 
 ```sh
-npx wayuse jwt keygen > .env                                  # WAYUSE_JWT_PRIVATE_KEY= and WAYUSE_JWT_PUBLIC_KEY=
-chmod 600 .env                                                # the private key is for its owner alone
-npx wayuse jwt sign --sub alice --env-file .env               # a JWT for "alice"
-npx wayuse jwt sign --sub alice --env-file .env --format env  # the same as a line for an .env file: WAYUSE_JWT=
-npx wayuse jwt sign --sub alice --env-file .env --format url  # the same in a link that signs in to the console
-npx wayuse jwt public-key --env-file .env                     # WAYUSE_JWT_PUBLIC_KEY= again, from the private key
+mkdir -p ~/.config/wayuse/keys
+npx wayuse jwt keygen > ~/.config/wayuse/keys/local.env            # WAYUSE_JWT_PRIVATE_KEY= and WAYUSE_JWT_PUBLIC_KEY=
+npx wayuse --profile keys/local jwt sign --sub alice               # a JWT for "alice"
+npx wayuse --profile keys/local jwt sign --sub alice --format env  # the same as a line for an .env file: WAYUSE_JWT=
+npx wayuse --profile keys/local jwt sign --sub alice --format url  # the same in a link that signs in to the console
+npx wayuse --profile keys/local jwt public-key                     # WAYUSE_JWT_PUBLIC_KEY= again, from the private key
+chmod -R go-rwx ~/.config/wayuse                                   # a key and a token are for their owner alone
 ```
 
+`--profile keys/local` reads `~/.config/wayuse/keys/local.env`, so the keys stay out of the project.
+Put the line of `--format env` in `~/.config/wayuse/default.env`, and every command finds the token there.
 Give the container `WAYUSE_JWT_PUBLIC_KEY`, and never the private key.
-`--profile <name>` reads `~/.config/wayuse/<name>.env`, so a key and a token have a place outside the project.
 
 - [docs/tokens.md](https://github.com/kawanet/wayuse/blob/main/docs/tokens.md) has the claims of a token, and how the server checks it.
 - [docs/profiles.md](https://github.com/kawanet/wayuse/blob/main/docs/profiles.md) has the files of `--profile`, and the one read by default.

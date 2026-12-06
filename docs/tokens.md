@@ -7,13 +7,15 @@ The private key stays with whoever issues the tokens, outside the container.
 ## THE KEY PAIR
 
 ```sh
-npx wayuse jwt keygen > .env                # WAYUSE_JWT_PRIVATE_KEY= and WAYUSE_JWT_PUBLIC_KEY=
-chmod 600 .env                              # the private key is for its owner alone
-npx wayuse jwt public-key --env-file .env   # WAYUSE_JWT_PUBLIC_KEY= again, from the private key
+mkdir -p ~/.config/wayuse/keys
+npx wayuse jwt keygen > ~/.config/wayuse/keys/local.env  # WAYUSE_JWT_PRIVATE_KEY= and WAYUSE_JWT_PUBLIC_KEY=
+chmod -R go-rwx ~/.config/wayuse                         # the private key is for its owner alone
+npx wayuse --profile keys/local jwt public-key           # WAYUSE_JWT_PUBLIC_KEY= again, from the private key
 ```
 
-`jwt keygen` makes a new pair each time, and tokens signed with an earlier one stop working. Keep `.env` out of version control.
-[Profiles](profiles.md#keys) shows a place for the pair outside the project, under `~/.config/wayuse/`.
+`--profile keys/local` reads `~/.config/wayuse/keys/local.env`. The pair is then in no directory of a project, and in no version control.
+[Profiles](profiles.md#keys) has more on the place. `--env-file <file>` after the command reads a file anywhere else.
+`jwt keygen` makes a new pair each time, and tokens signed with an earlier one stop working.
 
 | Environment variable | Read by | Meaning |
 |---|---|---|
@@ -23,17 +25,24 @@ npx wayuse jwt public-key --env-file .env   # WAYUSE_JWT_PUBLIC_KEY= again, from
 ## A TOKEN
 
 ```sh
-npx wayuse jwt sign --sub alice --env-file .env               # a JWT for "alice"
-npx wayuse jwt sign --sub alice --env-file .env --format env  # the same as a line for an .env file: WAYUSE_JWT=
-npx wayuse jwt sign --sub alice --env-file .env --format url  # the same in a link that signs in to the console
+npx wayuse --profile keys/local jwt sign --sub alice               # a JWT for "alice"
+npx wayuse --profile keys/local jwt sign --sub alice --format env  # the same as a line for an .env file: WAYUSE_JWT=
+npx wayuse --profile keys/local jwt sign --sub alice --format url  # the same in a link that signs in to the console
+```
+
+The line of `--format env` goes into a profile of its own, apart from the keys. Every command reads `~/.config/wayuse/default.env` when no option names another:
+
+```sh
+npx wayuse --profile keys/local jwt sign --sub alice --format env > ~/.config/wayuse/default.env
+npx wayuse auth me  # the claims, as the server reads them
 ```
 
 A token carries `aud`, `sub` and `iat`. It never expires unless it carries `exp`.
 `aud` is `wayuse` unless `--aud` names another. It must be `auth.audience` of the image's [configuration](configuration.md#the-items).
 `--claim <name>` adds a claim set to true, and `--claim <name>=<value>` one set to a string.
 
-`--env-file <file>` reads the variables of a file, as the option of the same name in Node.js does. The environment wins over it, and of two files the later one.
-`--profile <name>` reads `~/.config/wayuse/<name>.env` the same way. [Profiles](profiles.md) has the order the files are read in.
+`--profile <name>` reads the variables of `~/.config/wayuse/<name>.env`, as `--env-file` of Node.js reads a file. The environment wins over it.
+[Profiles](profiles.md) has the order the files are read in.
 
 `--format url` prints `<WAYUSE_URL>console/#!?jwt=<JWT>`, a link that signs in to the [console](console.md).
 The server is not asked for it. Set `WAYUSE_URL` to where the browser reaches the server.
@@ -46,20 +55,17 @@ The server verifies a token with a public key, which it reads from the environme
 The key is given when the container starts, not when the image is built, so one image serves any number of key pairs:
 
 ```sh
-set -a; . ./.env; set +a
+set -a; . ~/.config/wayuse/keys/local.env; set +a
 docker run -e WAYUSE_JWT_PUBLIC_KEY ... my-wayuse
 ```
 
-In a `docker-compose.yml`, which reads `.env` by itself:
+With Docker Compose, `--env-file` names the same file:
 
-```yaml
-services:
-  wayuse:
-    environment:
-      WAYUSE_JWT_PUBLIC_KEY: "${WAYUSE_JWT_PUBLIC_KEY}"
+```sh
+docker compose --env-file ~/.config/wayuse/keys/local.env up -d
 ```
 
-The `compose.yml` and `docker-run.sh` of a [build](container.md#docker-compose) pass the public key on this way, and name no private key.
+The `compose.yml` and `docker-run.sh` of a [build](container.md#docker-compose) pass on `WAYUSE_JWT_PUBLIC_KEY` alone, and name no private key.
 The private key never goes to the container.
 
 ## WITHOUT TOKENS

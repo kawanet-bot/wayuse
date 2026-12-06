@@ -93,18 +93,17 @@ services:
 ```
 
 It gives the container what the [`docker run` table](#docker-run) names, `--uts=host` aside.
-It passes on the `-e` variables there from `.env` or the shell, or else the values the image has.
+It passes on the `-e` variables there from the shell or from the file that `--env-file` names, or else the values the image has.
 A variable the image does not read is left out, such as the key for an image built with `auth: false`.
 
-This `.env` has the two keys of `npx wayuse jwt keygen`, and one more line:
+`--env-file` takes the file of the keys as `npx wayuse jwt keygen` writes it, from where [Profiles](profiles.md#keys) keeps it:
 
 ```sh
-WAYUSE_JWT_PRIVATE_KEY=...
-WAYUSE_JWT_PUBLIC_KEY=...
-WAYUSE_SCREEN_OUTPUTS=2
+WAYUSE_SCREEN_OUTPUTS=2 docker compose --env-file ~/.config/wayuse/keys/local.env up -d --build
 ```
 
 The container then has two screens.
+Without `--env-file`, Docker Compose reads an `.env` beside the project's compose file.
 Only the public key reaches the container, as `compose.yml` names no private key.
 
 The port is published where `docker.publish` of the configuration says.
@@ -119,7 +118,7 @@ The service is `wayuse` and the volume is `wayuse_home`. Docker Compose names th
 | Volume | `myproject_wayuse_home` |
 
 A build writes `compose.yml` again, so a setting of the project's own goes in the project's compose file, under `wayuse`.
-Docker Compose merges it into the service of `compose.yml`. A variable written there wins over `.env`, and a port is added.
+Docker Compose merges it into the service of `compose.yml`. A variable written there wins over the shell and the file, and a port is added.
 This one publishes the port of `apps.redir` for [Chrome DevTools Protocol](#chrome-devtools-protocol):
 
 ```yaml
@@ -157,7 +156,7 @@ exec docker run --rm --name myproject-wayuse-1 \
 ```
 
 It gives the container what `compose.yml` gives, under the names Docker Compose gives them.
-The variables come from the environment, such as from `EnvironmentFile=` of a systemd unit, which takes the project's `.env` as it is.
+The variables come from the environment, such as from `EnvironmentFile=` of a systemd unit, which takes the file of the keys as it is.
 
 `WAYUSE_IMAGE` gives the image another name. Give the same one to both scripts:
 
