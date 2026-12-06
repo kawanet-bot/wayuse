@@ -50,7 +50,7 @@ noVNC is under the MPL 2.0. It comes from its own package and is in none of wayu
 | `-e WAYUSE_SCREEN_OUTPUTS=<n>` | The number of screens, `HEADLESS-1` and up, from 1 to 8. Default: `screen.outputs`. Given another number, @wayuse/server answers every request with `503`. |
 | `-e WAYUSE_JWT_PUBLIC_KEY=<key>` | The key @wayuse/server verifies tokens with. Without it, the server answers every request with `503`, unless the image is built with `auth: false`. |
 | `-v <volume>:/home/wayuse` | Keeps the home of `wayuse` when the image is rebuilt. Chrome's profile is in it. |
-| `--uts=host` | Optional. `GET /wayuse/status` then reports the host's name in place of the container's id. |
+| `--hostname <name>` or `--uts=host` | Optional. `GET /wayuse/status` then reports that name, or the host's, in place of the container's id. `docker.hostname` or `docker.uts` of the configuration gives it. |
 
 The container runs as the user `wayuse` (uid 1000). In an image built with `terminal.sudo`, that user becomes root with `sudo`.
 Its `PATH` starts with `/home/wayuse/.local/bin`. A command installed there is found by `wayuse exec` and by the terminal, and stays in the volume.
@@ -66,7 +66,7 @@ tini is PID 1 in the image, so `--init` is not needed.
 
 ## DOCKER COMPOSE
 
-For the sample, a build writes this `compose.yml`. Its header comments are left out here:
+For the sample, on a host named `myhost`, a build writes this `compose.yml`. Its header comments are left out here:
 
 ```yaml
 volumes:
@@ -77,6 +77,8 @@ services:
   wayuse:
     build:
       context: "."
+    # The host name is the id of the container, unless docker.hostname or docker.uts of the configuration says otherwise.
+    hostname: "myhost-wayuse"
     # sway dies of a bus error on the 64MB Docker gives by default.
     shm_size: "256m"
     extra_hosts:
@@ -93,7 +95,7 @@ services:
       - "wayuse_home:/home/wayuse"
 ```
 
-It gives the container what the [`docker run` table](#docker-run) names, `--uts=host` aside.
+It gives the container what the [`docker run` table](#docker-run) names.
 It passes on the `-e` variables there from the shell or from the file that `--env-file` names, or else the values the image has.
 A variable the image does not read is left out, such as the key for an image built with `auth: false`.
 
@@ -109,6 +111,7 @@ Only the public key reaches the container, as `compose.yml` names no private key
 
 The port is published where `docker.publish` of the configuration says.
 `"0.0.0.0:9580"` publishes it on every address of the host. A build writes it into `compose.yml` and `docker-run.sh`, and the image stays the same.
+`docker.hostname` and `docker.uts` go there the same way.
 
 The service is `wayuse` and the volume is `wayuse_home`. Docker Compose names the rest after the project:
 

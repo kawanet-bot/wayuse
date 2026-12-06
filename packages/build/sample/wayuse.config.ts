@@ -1,4 +1,5 @@
 import {defineConfig} from "@wayuse/build"
+import os from "node:os"
 
 export default defineConfig({
     output: {
@@ -6,6 +7,8 @@ export default defineConfig({
     },
     docker: {
         publish: "127.0.0.1:9580",
+        // The name of this host without a domain such as .local. Or uts: "host" in its place, for the name itself.
+        hostname: `${os.hostname().split(".")[0]}-wayuse`,
     },
     node: {
         version: process.versions.node,

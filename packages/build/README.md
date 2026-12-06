@@ -53,6 +53,8 @@ Every item may be left out. [docs/configuration.md](https://github.com/kawanet/w
 |---|---|---|
 | `output.dir` | none | The build directory to write. |
 | `docker.publish` | `"127.0.0.1:9580"` | Where the host publishes the server. |
+| `docker.hostname` | the id of the container | The host name in the container. Not with `docker.uts`. |
+| `docker.uts` | none | `"host"` gives the container the host name of the host. Not with `docker.hostname`. |
 | `node.version` | the Node.js that runs the build | Node.js in the image. |
 | `apps.chrome` | not installed | Installs Google Chrome. |
 | `apps.chrome.channel` | `"stable"` | `"stable"`, `"beta"` or `"unstable"`. |
