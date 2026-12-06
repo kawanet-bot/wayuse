@@ -46,6 +46,7 @@ When the shell ends, a click starts another.
 ## PROTOCOL
 
 A client runs a command over a WebSocket at `ws://<host>/exec` of [@wayuse/server](../packages/server/README.md#exec).
+In an image built without `terminal.shell`, that path answers 404.
 
 The first message names the command, as text. Its arguments are given as they are, and no shell reads them:
 
