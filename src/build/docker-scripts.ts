@@ -1,8 +1,8 @@
 // The scripts beside the Dockerfile that build and run the image without Docker Compose, such as from a systemd unit.
 
 import type {WayuseClient} from "wayuse"
-import {HOST_GATEWAY, SERVICE, VOLUME, VOLUME_TARGET, passedOf, publishOf, shmSizeOf} from "./compose.ts"
-import {type BuildOptions, PORT} from "./dockerfile.ts"
+import {HOST_GATEWAY, SERVICE, VOLUME, VOLUME_TARGET, passedOf, portsOf, shmSizeOf} from "./compose.ts"
+import type {BuildOptions} from "./dockerfile.ts"
 import {shellDefaultsOf} from "./shell-env.ts"
 
 type Resolved = WayuseClient.Config
@@ -38,6 +38,7 @@ const runOptionsOf = (config: Resolved, options: BuildOptions): string => {
     const lines = Object.keys(passedOf(config)).map(name => `    -e ${name} \\`)
     if (uts) lines.unshift(`    --uts ${uts} \\`)
     if (hostname) lines.unshift(`    --hostname "${hostname}" \\`)
+    lines.unshift(...portsOf(options).map(port => `    -p "${port}" \\`))
     return lines.join("\n")
 }
 
@@ -56,7 +57,6 @@ ${shellDefaultsOf({WAYUSE_IMAGE: imageOf(options), ...passedOf(config)})}
 exec docker run --rm --name ${containerOf(options)} \\
     --shm-size ${shmSizeOf(config, options)} \\
     --add-host ${HOST_GATEWAY} \\
-    -p "${publishOf(options)}:${PORT}" \\
 ${runOptionsOf(config, options)}
     -v ${volumeOf(options)}:${VOLUME_TARGET} \\
     "$@" \\

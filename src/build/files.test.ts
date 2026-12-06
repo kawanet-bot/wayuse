@@ -34,26 +34,32 @@ describe(TITLE, () => {
         // The compose file publishes the port under its own number, which is where the client's default looks.
         const compose = generatedFilesOf(config)["compose.yml"]!
         assert.equal(compose.match(/^ +- "127\.0\.0\.1:(\d+):(\d+)"$/m)?.slice(1).join(), `${port},${port}`)
+        assert.equal(compose.match(/^ +# From this host alone, the console is (\S+)$/m)?.[1], `${DEFAULT_URL}console/`)
     })
 
-    it("publishes the port where docker.publish says, without Docker Compose too", () => {
-        const files = generatedFilesOf(config, {docker: {publish: "0.0.0.0:19580"}})
-        assert.match(files["compose.yml"]!, /^ {6}- "0\.0\.0\.0:19580:9580"$/m)
-        assert.match(files["docker-run.sh"]!, /^ {4}-p "0\.0\.0\.0:19580:9580" \\$/m)
+    it("publishes the ports that docker.ports names, without Docker Compose too", () => {
+        const files = generatedFilesOf(config, {docker: {ports: ["0.0.0.0:19580:9580", "127.0.0.1:9222:9223"]}})
+        assert.match(files["compose.yml"]!, /^ {6}- "0\.0\.0\.0:19580:9580"\n {6}- "127\.0\.0\.1:9222:9223"$/m)
+        assert.match(files["docker-run.sh"]!, /^ {4}-p "0\.0\.0\.0:19580:9580" \\\n {4}-p "127\.0\.0\.1:9222:9223" \\$/m)
+        assert.doesNotMatch(files["compose.yml"]!, /From this host alone/)
+
+        const none = generatedFilesOf(config, {docker: {ports: []}})
+        assert.doesNotMatch(none["compose.yml"]!, /^ {4}ports:/m)
+        assert.doesNotMatch(none["docker-run.sh"]!, /^ {4}-p /m)
     })
 
     it("names the host as docker.hostname or docker.uts says, without Docker Compose too", () => {
-        const named = generatedFilesOf(config, {docker: {publish: "127.0.0.1:9580", hostname: "myhost-wayuse"}})
+        const named = generatedFilesOf(config, {docker: {ports: ["127.0.0.1:9580:9580"], hostname: "myhost-wayuse"}})
         assert.match(named["compose.yml"]!, /^ {4}hostname: "myhost-wayuse"$/m)
         assert.match(named["docker-run.sh"]!, /^ {4}--hostname "myhost-wayuse" \\$/m)
-        const shared = generatedFilesOf(config, {docker: {publish: "127.0.0.1:9580", uts: "host"}})
+        const shared = generatedFilesOf(config, {docker: {ports: ["127.0.0.1:9580:9580"], uts: "host"}})
         assert.match(shared["compose.yml"]!, /^ {4}uts: "host"$/m)
         assert.match(shared["docker-run.sh"]!, /^ {4}--uts host \\$/m)
     })
 
     it("sizes /dev/shm for the most screens at their largest, unless docker.shmSize says otherwise", () => {
         const sizeOf = (input: Parameters<typeof resolveConfig>[0], docker?: {shmSize: string}) => {
-            const files = generatedFilesOf(resolveConfig(input, "wayuse.config.ts"), {docker: {publish: "127.0.0.1:9580", ...docker}})
+            const files = generatedFilesOf(resolveConfig(input, "wayuse.config.ts"), {docker: {ports: ["127.0.0.1:9580:9580"], ...docker}})
             const compose = files["compose.yml"]!.match(/^ {4}shm_size: "(\w+)"$/m)?.[1]
             const run = files["docker-run.sh"]!.match(/^ {4}--shm-size (\w+) \\$/m)?.[1]
             assert.equal(run, compose)

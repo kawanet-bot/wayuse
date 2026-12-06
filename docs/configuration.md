@@ -44,7 +44,7 @@ Every item may be left out.
 | Item | Default | Meaning |
 |---|---|---|
 | `output.dir` | none | The build directory to write. Required, unless `--dir` gives it. |
-| `docker.publish` | `"127.0.0.1:9580"` | The address and the port of the host that the server is published on, as `docker run -p` gives them. |
+| `docker.ports` | `["127.0.0.1:9580:9580"]` | The ports the host publishes, each as `docker run -p` takes it. The default is the server, for this host alone. |
 | `docker.hostname` | the id of the container | The host name in the container, as `docker run --hostname` gives it. Not with `docker.uts`. |
 | `docker.uts` | none | `"host"` gives the container the host name of the host, as `docker run --uts=host` does. Not with `docker.hostname`. |
 | `docker.shmSize` | enough for the screens | The size of `/dev/shm`, as `docker run --shm-size` gives it. |

@@ -6,7 +6,7 @@ import config from "./packages/build/sample/wayuse.config.ts"
 
 if (!process.env.NODE_ENV) {
     config.terminal!.sudo = true
-    config.docker!.publish = "0.0.0.0:9580"
+    config.docker!.ports = ["0.0.0.0:9580:9580"]
 }
 
 export default config

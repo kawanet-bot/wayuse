@@ -72,7 +72,7 @@ describe(TITLE, () => {
         const {default: sample} = await import("../../packages/build/sample/wayuse.config.ts")
         assert.deepEqual(sample.apps?.chrome?.policies, DEFAULT_POLICIES)
         assert.deepEqual(sample.screen, resolveConfig({}, "wayuse.config.ts").screen)
-        assert.equal(sample.docker?.publish, dockerOf({}).publish)
+        assert.deepEqual(sample.docker?.ports, dockerOf({}).ports)
     })
 
     it("takes the values of the pages as given, an empty one among them, and the defaults for the rest", () => {
