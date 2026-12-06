@@ -109,7 +109,9 @@ The image has it as `/opt/wayuse/htdocs/console/`, and [@wayuse/server](../packa
 | `vendor/xterm.js`, `vendor/xterm-addon-fit.js` | [xterm.js](https://github.com/xtermjs/xterm.js) and its fit addon, from the builds for the browser in their packages. They are under the MIT license, and their notices stay in the files. |
 | `vendor/xterm.css` | The style sheet of xterm.js, as its package has it. |
 
-A server that runs outside an image has no such directory, and no console.
+The server serves the files of one directory without a token, the one its `--htdocs` names.
+A file answers before the API does, so the directory takes no file at a path of the API, such as `slot/`.
+A server that runs outside an image has no such directory, and no console. It has its API alone.
 
 ## ANOTHER WEB SERVER
 

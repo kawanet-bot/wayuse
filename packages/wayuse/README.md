@@ -27,7 +27,7 @@ npx wayuse exec -t top                      # in a terminal, as docker exec -it 
 [docs/terminal.md](https://github.com/kawanet/wayuse/blob/main/docs/terminal.md#wayuse-exec) shows what it does with its stdin, and how it exits.
 
 A server on the host, such as `wrangler dev`, is opened as `http://host.docker.internal:<port>/`.
-The container and the server each need a setting for that: see [@wayuse/build](../build/README.md#a-server-on-the-host).
+The container and the server each need a setting for that: see [docs/container.md](https://github.com/kawanet/wayuse/blob/main/docs/container.md#a-server-on-the-host).
 
 The same from a program. It uses web standards alone, so it runs in Node.js and in a browser:
 
@@ -123,7 +123,6 @@ A command of another package, such as `build`, exits with the code that package 
 
 @wayuse/server takes a JWT signed with Ed25519, and holds the public key alone.
 The private key stays with whoever issues the tokens, outside the container.
-A server of an image built with `auth: false` asks for no token, and needs none of this.
 
 ```sh
 npx wayuse jwt keygen > .env                                  # WAYUSE_JWT_PRIVATE_KEY= and WAYUSE_JWT_PUBLIC_KEY=
@@ -134,22 +133,11 @@ npx wayuse jwt sign --sub alice --env-file .env --format url  # the same in a li
 npx wayuse jwt public-key --env-file .env                     # WAYUSE_JWT_PUBLIC_KEY= again, from the private key
 ```
 
-`--env-file <file>` reads the variables of a file, as the option of the same name in Node.js does: the environment wins over it, and of two files the later one.
-`--profile <name>` reads `~/.config/wayuse/<name>.env` the same way: see [docs/profiles.md](https://github.com/kawanet/wayuse/blob/main/docs/profiles.md).
 Give the container `WAYUSE_JWT_PUBLIC_KEY`, and never the private key.
-`jwt keygen` makes a new pair each time, and tokens signed with an earlier one stop working. Keep `.env` out of version control.
+`--profile <name>` reads `~/.config/wayuse/<name>.env`, so a key and a token have a place outside the project.
 
-| Environment variable | Read by | Meaning |
-|---|---|---|
-| `WAYUSE_JWT_PRIVATE_KEY` | `wayuse jwt sign`, `wayuse jwt public-key` | The key tokens are signed with. |
-| `WAYUSE_JWT_PUBLIC_KEY` | @wayuse/server | The key tokens are verified with. |
-
-A token carries `aud`, `sub` and `iat`. It never expires unless it carries `exp`.
-`aud` is `wayuse` unless `--aud` names another. It must be `auth.audience` of the image's configuration.
-`--claim <name>` adds a claim set to true, and `--claim <name>=<value>` one set to a string.
-
-`--format url` prints `<WAYUSE_URL>console/#!?jwt=<JWT>`, a link that signs in to the [console](https://github.com/kawanet/wayuse/blob/main/docs/console.md).
-The server is not asked for it. Set `WAYUSE_URL` to where the browser reaches the server.
+- [docs/tokens.md](https://github.com/kawanet/wayuse/blob/main/docs/tokens.md) has the claims of a token, and how the server checks it.
+- [docs/profiles.md](https://github.com/kawanet/wayuse/blob/main/docs/profiles.md) has the files of `--profile`, and the one read by default.
 
 The same from a program:
 

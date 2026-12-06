@@ -68,10 +68,6 @@ The server takes its routes from `/`. A reverse proxy may put a path ahead of th
 
 Every API needs `Authorization: Bearer <JWT>`, and answers 401 without a valid one. Only `/ok` and the files of `--htdocs` are open.
 
-An image built with `auth: false` asks for no token. Every API is open to whoever reaches the port, and `GET /auth/me` answers `{"me": {}}`. The server says so when it starts.
-
-A key and an image have to agree. The server of an image that checks tokens is out of service without the key. So is that of an image built with `auth: false` that is given one. So is a server whose configuration has `terminal` with `auth: false`, which the build refuses. It then answers every request with `503` and the reason, `GET /ok` and the console among them.
-
 The server verifies a token with a public key, which it reads from the environment of the container.
 The key is given when the container starts, not when the image is built, so one image serves any number of key pairs:
 
@@ -82,28 +78,13 @@ set -a; . ./.env; set +a
 docker run -e WAYUSE_JWT_PUBLIC_KEY ... my-wayuse
 ```
 
-In a `docker-compose.yml`, which reads `.env` by itself:
-
-```yaml
-services:
-  wayuse:
-    environment:
-      WAYUSE_JWT_PUBLIC_KEY: "${WAYUSE_JWT_PUBLIC_KEY}"
-```
-
 The private key never goes to the container. [wayuse](../wayuse/README.md) makes the key pair and signs the tokens with it.
-
-| Environment variable | Meaning |
-|---|---|
-| `WAYUSE_JWT_PUBLIC_KEY` | The key tokens are verified with. Without it, the server answers every request with `503`, unless the image checks no token. |
+[docs/tokens.md](https://github.com/kawanet/wayuse/blob/main/docs/tokens.md) has the rest, an image that asks for no token among them.
 
 ## HTDOCS
 
 The server serves the files of one directory without a token, the one `--htdocs` names.
 In an image it is `/opt/wayuse/htdocs`, where @wayuse/build puts the [console](https://github.com/kawanet/wayuse/blob/main/docs/console.md). Its pages are at `/console/`.
-
-A file answers before the API does, so the directory takes no file at a path of the API, such as `slot/`.
-Without the directory, the server has its API alone.
 
 ## VNC
 
@@ -116,8 +97,6 @@ new WebSocket("ws://<host>/wayvnc/HEADLESS-1", ["v1.wayuse", "ticket.<UUID>"])
 
 The server answers with `v1.wayuse`. A ticket is for one connection, to whichever screen the path names, and expires in 30 seconds unused.
 The server relays the WebSocket to the wayvnc of the screen, which listens inside the container alone.
-
-An image lays out 1 to 8 screens. Given another number in `WAYUSE_SCREEN_OUTPUTS`, the server is out of service. It answers every request with `503` and the reason.
 
 ## EXEC
 

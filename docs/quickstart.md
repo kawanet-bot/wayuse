@@ -93,10 +93,12 @@ A build writes `docker/wayuse/` again each time. To change the image, change the
 
 | | |
 |---|---|
-| [@wayuse/build](../packages/build/README.md) | Every item of `wayuse.config.ts`, and what the build directory holds. |
+| [@wayuse/build](../packages/build/README.md) | What builds the image, and how its container is started. |
 | [wayuse](../packages/wayuse/README.md) | Every command of the CLI, the API client, and how tokens are made. |
 | [@wayuse/server](../packages/server/README.md) | The HTTP API the container answers. |
+| [The configuration](configuration.md) | Every item of `wayuse.config.ts`. |
 | [The console](console.md) | The pages an image has for a person. |
 | [The container](container.md) | What a build writes, and how its container runs, with and without Docker Compose. |
 | [Profiles](profiles.md) | Where `wayuse --profile` keeps the URL and the token of each server. |
+| [Tokens](tokens.md) | The key pair, what a token carries, and how the server checks it. |
 | [The terminal](terminal.md) | How an image runs a command for `wayuse exec` and the console. |

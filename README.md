@@ -12,9 +12,11 @@ Three packages, one repository:
 
 More in [docs/](docs/):
 
+- [The configuration](docs/configuration.md): Every item of `wayuse.config.ts`.
 - [The console](docs/console.md): The pages an image has for a person.
 - [The container](docs/container.md): What a build writes, and how its container runs.
 - [Profiles](docs/profiles.md): Where `wayuse --profile` keeps the URL and the token of each server.
+- [Tokens](docs/tokens.md): The key pair, what a token carries, and how the server checks it.
 - [The terminal](docs/terminal.md): How an image runs a command for `wayuse exec` and the console.
 
 ## SEE ALSO
