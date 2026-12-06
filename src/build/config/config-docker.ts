@@ -1,7 +1,7 @@
 // docker of the configuration, which says how compose.yml and docker-run.sh run the image. The image has none of it.
 
 import type {WayuseBuild} from "@wayuse/build"
-import {PORTS} from "../compose.ts"
+import {DEFAULT_PORTS} from "../compose.ts"
 import type {DockerOptions} from "../dockerfile.ts"
 import {ConfigError, isRecord, recordOf} from "./config-check.ts"
 
@@ -30,9 +30,9 @@ export const dockerOf = (input: WayuseBuild.Config): DockerOptions => {
 }
 
 const portsOf = (input: unknown): string[] => {
-    const ports = input ?? PORTS
+    const ports = input ?? DEFAULT_PORTS
     if (Array.isArray(ports) && ports.every(port => typeof port === "string" && PORT_CHARS.test(port))) return ports
-    throw new ConfigError(`config.docker.ports takes a list of ports as docker run -p takes them, such as ${JSON.stringify(PORTS)}: ${JSON.stringify(ports)}`)
+    throw new ConfigError(`config.docker.ports takes a list of ports as docker run -p takes them, such as ${JSON.stringify(DEFAULT_PORTS)}: ${JSON.stringify(ports)}`)
 }
 
 const hostnameOf = (input: unknown): string => {

@@ -84,6 +84,7 @@ services:
       # A server on this host is http://host.docker.internal:<port>/
       - "host.docker.internal:host-gateway"
     ports:
+      # From this host alone, the console is http://127.0.0.1:9580/console/
       - "127.0.0.1:9580:9580"
     environment:
       # A value from the shell or from the file of --env-file wins.
