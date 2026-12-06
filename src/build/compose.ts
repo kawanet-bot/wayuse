@@ -14,8 +14,18 @@ export const VOLUME = "wayuse_home"
 /** Where the container has the volume. A new volume takes what the image has there, once. */
 export const VOLUME_TARGET = "/home/wayuse"
 
-/** sway dies of a bus error on the 64MB Docker gives by default. */
-export const SHM_SIZE = "256m"
+// Two buffers of 4 bytes a pixel for a screen at its largest, and as much again for room.
+const SHM_BYTES_PER_PIXEL = 16
+
+const SHM_STEP_MIB = 64
+
+/** The size of /dev/shm, where sway keeps the screens, for compose.yml and docker-run.sh alike. */
+export const shmSizeOf = (config: Resolved, options: BuildOptions): string => {
+    if (options.docker?.shmSize) return options.docker.shmSize
+    const {outputs, maxWidth, maxHeight} = config.screen
+    const steps = Math.ceil(maxWidth * maxHeight * SHM_BYTES_PER_PIXEL / (SHM_STEP_MIB * 1024 * 1024))
+    return `${outputs * steps * SHM_STEP_MIB}m`
+}
 
 /** The host's name, for a server on the host. */
 export const HOST_GATEWAY = "host.docker.internal:host-gateway"
@@ -69,8 +79,8 @@ services:
     build:
       context: "."
 ${hostLineOf(options) || "↵"}
-    # sway dies of a bus error on the 64MB Docker gives by default.
-    shm_size: "${SHM_SIZE}"
+    # sway keeps the screens in /dev/shm.
+    shm_size: "${shmSizeOf(config, options)}"
     extra_hosts:
       # A server on this host is http://host.docker.internal:<port>/
       - "${HOST_GATEWAY}"

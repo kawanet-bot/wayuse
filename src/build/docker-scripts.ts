@@ -1,7 +1,7 @@
 // The scripts beside the Dockerfile that build and run the image without Docker Compose, such as from a systemd unit.
 
 import type {WayuseClient} from "wayuse"
-import {HOST_GATEWAY, SERVICE, SHM_SIZE, VOLUME, VOLUME_TARGET, passedOf, publishOf} from "./compose.ts"
+import {HOST_GATEWAY, SERVICE, VOLUME, VOLUME_TARGET, passedOf, publishOf, shmSizeOf} from "./compose.ts"
 import {type BuildOptions, PORT} from "./dockerfile.ts"
 import {shellDefaultsOf} from "./shell-env.ts"
 
@@ -54,7 +54,7 @@ set -eu
 ${shellDefaultsOf({WAYUSE_IMAGE: imageOf(options), ...passedOf(config)})}
 # The container gets the variables named here alone, so a private key in the environment stays out.
 exec docker run --rm --name ${containerOf(options)} \\
-    --shm-size ${SHM_SIZE} \\
+    --shm-size ${shmSizeOf(config, options)} \\
     --add-host ${HOST_GATEWAY} \\
     -p "${publishOf(options)}:${PORT}" \\
 ${runOptionsOf(config, options)}

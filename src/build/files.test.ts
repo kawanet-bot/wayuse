@@ -51,6 +51,22 @@ describe(TITLE, () => {
         assert.match(shared["docker-run.sh"]!, /^ {4}--uts host \\$/m)
     })
 
+    it("sizes /dev/shm for the screens at their largest, unless docker.shmSize says otherwise", () => {
+        const sizeOf = (input: Parameters<typeof resolveConfig>[0], docker?: {shmSize: string}) => {
+            const files = generatedFilesOf(resolveConfig(input, "wayuse.config.ts"), {docker: {publish: "127.0.0.1:9580", ...docker}})
+            const compose = files["compose.yml"]!.match(/^ {4}shm_size: "(\w+)"$/m)?.[1]
+            const run = files["docker-run.sh"]!.match(/^ {4}--shm-size (\w+) \\$/m)?.[1]
+            assert.equal(run, compose)
+            return compose
+        }
+        assert.equal(sizeOf({}), "64m")
+        assert.equal(sizeOf({screen: {outputs: 4}}), "256m")
+        assert.equal(sizeOf({screen: {outputs: 8}}), "512m")
+        assert.equal(sizeOf({screen: {maxWidth: 2560, maxHeight: 1920}}), "128m")
+        assert.equal(sizeOf({screen: {outputs: 2, maxWidth: 4096, maxHeight: 2048}}), "256m")
+        assert.equal(sizeOf({screen: {outputs: 8}}, {shmSize: "1g"}), "1g")
+    })
+
     it("passes on to the container the variables it reads, and no key to an image that checks no token", () => {
         const namesOf = (compose: string) => [...compose.matchAll(/^ {6}(\w+): "\$\{\1:-.*\}"$/gm)].map(match => match[1])
         assert.deepEqual(namesOf(generatedFilesOf(config)["compose.yml"]!), ["WAYUSE_SCREEN_OUTPUTS", "WAYUSE_JWT_PUBLIC_KEY"])

@@ -66,6 +66,17 @@ describe(TITLE, () => {
         }
     })
 
+    it("takes docker.shmSize with a unit", () => {
+        assert.equal(dockerOf({}).shmSize, undefined)
+        assert.equal(dockerOf({docker: {shmSize: "512m"}}).shmSize, "512m")
+        assert.equal(dockerOf({docker: {shmSize: "1g"}}).shmSize, "1g")
+        assert.equal(dockerOf({docker: {shmSize: "65536k"}}).shmSize, "65536k")
+        const refused: unknown[] = ["256", "", "0m", "1.5g", "-1g", "64 m", "64mb", "64M", 64]
+        for (const shmSize of refused) {
+            assert.throws(() => dockerOf({docker: {shmSize}} as WayuseBuild.Config), ConfigError, String(shmSize))
+        }
+    })
+
     it("takes docker.uts of \"host\" alone, and not with docker.hostname, as Docker does", () => {
         const refused: unknown[] = ["private", "", "HOST", true]
         for (const uts of refused) {

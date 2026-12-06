@@ -21,6 +21,8 @@ export interface DockerOptions {
     hostname?: string
     /** "host" for the host name of the host. */
     uts?: "host"
+    /** The size of /dev/shm in place of the one for the screens. */
+    shmSize?: string
 }
 
 const UBUNTU = "ubuntu:26.04"

@@ -10,19 +10,23 @@ import {ConfigError, isRecord, recordOf} from "./config-check.ts"
 const ADDRESS_PORT = /^(?:([\d.]+)|\[([0-9A-Fa-f:.]+)\]):(\d{1,5})$/
 
 // Docker itself checks the length alone.
+// A unit is required, as a number alone would be bytes.
+const SIZE = /^[1-9]\d*[kmg]$/
+
 const HOSTNAME = /^(?=.{1,64}$)[A-Za-z0-9_](?:[A-Za-z0-9_-]*[A-Za-z0-9_])?(?:\.[A-Za-z0-9_](?:[A-Za-z0-9_-]*[A-Za-z0-9_])?)*$/
 
 /**
  * How the host runs the image. It is the host's, and the resolved configuration does not have it.
  */
 export const dockerOf = (input: WayuseBuild.Config): DockerOptions => {
-    const docker = recordOf(isRecord(input) ? input.docker : undefined, "config.docker", ["publish", "hostname", "uts"])
+    const docker = recordOf(isRecord(input) ? input.docker : undefined, "config.docker", ["publish", "hostname", "uts", "shmSize"])
     // Docker refuses the two together.
     if (docker.hostname != null && docker.uts != null) throw new ConfigError("config.docker.hostname and config.docker.uts do not go together")
     return {
         publish: publishOf(docker.publish),
         ...(docker.hostname != null && {hostname: hostnameOf(docker.hostname)}),
         ...(docker.uts != null && {uts: utsOf(docker.uts)}),
+        ...(docker.shmSize != null && {shmSize: shmSizeOf(docker.shmSize)}),
     }
 }
 
@@ -44,4 +48,9 @@ const hostnameOf = (input: unknown): string => {
 const utsOf = (input: unknown): "host" => {
     if (input === "host") return input
     throw new ConfigError(`config.docker.uts takes "host" alone: ${JSON.stringify(input)}`)
+}
+
+const shmSizeOf = (input: unknown): string => {
+    if (typeof input === "string" && SIZE.test(input)) return input
+    throw new ConfigError(`config.docker.shmSize takes a size such as "512m" or "1g": ${JSON.stringify(input)}`)
 }

@@ -40,6 +40,8 @@ export declare namespace WayuseBuild {
         hostname?: string
         /** "host" gives the container the host name of the host, as `docker run --uts=host` does. Not with hostname. */
         uts?: "host"
+        /** The size of /dev/shm, such as "1g", as `docker run --shm-size` gives it. Default: enough for the screens at their largest. */
+        shmSize?: string
     }
 
     interface NodeConfig {
