@@ -3,7 +3,7 @@
 set -eu
 
 # A name order that no locale changes, and no match for a directory with nothing in it.
-export LC_COLLATE=C
+LC_COLLATE=C # Not exported, so a service keeps the locale the container was given.
 shopt -s nullglob
 
 # A socket left from before `docker restart` would pass for a running sway.
