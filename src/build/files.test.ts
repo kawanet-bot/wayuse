@@ -37,9 +37,33 @@ describe(TITLE, () => {
     })
 
     it("publishes the port where docker.publish says, without Docker Compose too", () => {
-        const files = generatedFilesOf(config, {publish: "0.0.0.0:19580"})
+        const files = generatedFilesOf(config, {docker: {publish: "0.0.0.0:19580"}})
         assert.match(files["compose.yml"]!, /^ {6}- "0\.0\.0\.0:19580:9580"$/m)
         assert.match(files["docker-run.sh"]!, /^ {4}-p "0\.0\.0\.0:19580:9580" \\$/m)
+    })
+
+    it("names the host as docker.hostname or docker.uts says, without Docker Compose too", () => {
+        const named = generatedFilesOf(config, {docker: {publish: "127.0.0.1:9580", hostname: "myhost-wayuse"}})
+        assert.match(named["compose.yml"]!, /^ {4}hostname: "myhost-wayuse"$/m)
+        assert.match(named["docker-run.sh"]!, /^ {4}--hostname "myhost-wayuse" \\$/m)
+        const shared = generatedFilesOf(config, {docker: {publish: "127.0.0.1:9580", uts: "host"}})
+        assert.match(shared["compose.yml"]!, /^ {4}uts: "host"$/m)
+        assert.match(shared["docker-run.sh"]!, /^ {4}--uts host \\$/m)
+    })
+
+    it("sizes /dev/shm for the most screens at their largest, unless docker.shmSize says otherwise", () => {
+        const sizeOf = (input: Parameters<typeof resolveConfig>[0], docker?: {shmSize: string}) => {
+            const files = generatedFilesOf(resolveConfig(input, "wayuse.config.ts"), {docker: {publish: "127.0.0.1:9580", ...docker}})
+            const compose = files["compose.yml"]!.match(/^ {4}shm_size: "(\w+)"$/m)?.[1]
+            const run = files["docker-run.sh"]!.match(/^ {4}--shm-size (\w+) \\$/m)?.[1]
+            assert.equal(run, compose)
+            return compose
+        }
+        assert.equal(sizeOf({}), "400m")
+        assert.equal(sizeOf({screen: {maxWidth: 1280, maxHeight: 960}}), "200m")
+        assert.equal(sizeOf({screen: {maxWidth: 2560, maxHeight: 1920}}), "500m")
+        assert.equal(sizeOf({screen: {maxWidth: 4096, maxHeight: 4096}}), "1600m")
+        assert.equal(sizeOf({}, {shmSize: "1g"}), "1g")
     })
 
     it("passes on to the container the variables it reads, and no key to an image that checks no token", () => {

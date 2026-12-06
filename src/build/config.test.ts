@@ -4,7 +4,7 @@ import {describe, it} from "node:test"
 import {consoleTerserOf, consoleVarsOf, outputDirOf, resolveConfig} from "./config.ts"
 import {ConfigError} from "./config/config-check.ts"
 import {DEFAULT_POLICIES} from "./config/config-chrome.ts"
-import {dockerPublishOf} from "./config/config-docker.ts"
+import {dockerOf} from "./config/config-docker.ts"
 
 const TITLE = "build/config.test.ts"
 
@@ -72,7 +72,7 @@ describe(TITLE, () => {
         const {default: sample} = await import("../../packages/build/sample/wayuse.config.ts")
         assert.deepEqual(sample.apps?.chrome?.policies, DEFAULT_POLICIES)
         assert.deepEqual(sample.screen, resolveConfig({}, "wayuse.config.ts").screen)
-        assert.equal(sample.docker?.publish, dockerPublishOf({}))
+        assert.equal(sample.docker?.publish, dockerOf({}).publish)
     })
 
     it("takes the values of the pages as given, an empty one among them, and the defaults for the rest", () => {

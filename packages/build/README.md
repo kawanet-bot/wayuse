@@ -39,7 +39,7 @@ It writes the build directory, and Docker builds the image from it:
 npm install -D wayuse @wayuse/build
 npx wayuse build -d docker/wayuse
 docker build -t my-wayuse docker/wayuse
-docker run --rm --shm-size 256m -p 127.0.0.1:9580:9580 -e WAYUSE_JWT_PUBLIC_KEY -v my-wayuse-home:/home/wayuse my-wayuse
+docker run --rm --shm-size 400m -p 127.0.0.1:9580:9580 -e WAYUSE_JWT_PUBLIC_KEY -v my-wayuse-home:/home/wayuse my-wayuse
 ```
 
 The [Quickstart](https://github.com/kawanet/wayuse/blob/main/docs/quickstart.md) goes from an empty directory to a running container, with the key and the token it needs.
@@ -53,6 +53,9 @@ Every item may be left out. [docs/configuration.md](https://github.com/kawanet/w
 |---|---|---|
 | `output.dir` | none | The build directory to write. |
 | `docker.publish` | `"127.0.0.1:9580"` | Where the host publishes the server. |
+| `docker.hostname` | the id of the container | The host name in the container. Not with `docker.uts`. |
+| `docker.uts` | none | `"host"` gives the container the host name of the host. Not with `docker.hostname`. |
+| `docker.shmSize` | enough for the screens | The size of `/dev/shm`. |
 | `node.version` | the Node.js that runs the build | Node.js in the image. |
 | `apps.chrome` | not installed | Installs Google Chrome. |
 | `apps.chrome.channel` | `"stable"` | `"stable"`, `"beta"` or `"unstable"`. |
