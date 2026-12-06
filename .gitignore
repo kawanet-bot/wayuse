@@ -21,7 +21,6 @@
 .opencode
 .pnpm-debug.log*
 .vscode
-/docker-compose.yml
 CLAUDE.local.md
 browser/tests
 builder/tests

@@ -98,14 +98,15 @@ It gives the container what the [`docker run` table](#docker-run) names.
 It passes on the `-e` variables there from the shell or from the file that `--env-file` names, or else the values the image has.
 A variable the image does not read is left out, such as the key for an image built with `auth: false`.
 
-`--env-file` takes the file of the keys as `npx wayuse jwt keygen` writes it, from where [Profiles](profiles.md#keys) keeps it:
+The shell takes the public key from the file that `npx wayuse jwt keygen` writes, from where [Profiles](profiles.md#keys) keeps it:
 
 ```sh
-WAYUSE_SCREEN_OUTPUTS=2 docker compose --env-file ~/.config/wayuse/keys/local.env up -d --build
+export "$(grep ^WAYUSE_JWT_PUBLIC_KEY= ~/.config/wayuse/keys/local.env)"
+WAYUSE_SCREEN_OUTPUTS=2 docker compose up -d --build
 ```
 
 The container then has two screens.
-Without `--env-file`, Docker Compose reads an `.env` beside the project's compose file.
+Docker Compose also reads an `.env` beside the project's compose file, or the file that `--env-file` names.
 Only the public key reaches the container, as `compose.yml` names no private key.
 
 The port is published where `docker.publish` of the configuration says.

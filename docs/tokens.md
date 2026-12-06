@@ -59,10 +59,11 @@ set -a; . ~/.config/wayuse/keys/local.env; set +a
 docker run -e WAYUSE_JWT_PUBLIC_KEY ... my-wayuse
 ```
 
-With Docker Compose, `--env-file` names the same file:
+With Docker Compose, the shell needs the public key alone:
 
 ```sh
-docker compose --env-file ~/.config/wayuse/keys/local.env up -d
+export "$(grep ^WAYUSE_JWT_PUBLIC_KEY= ~/.config/wayuse/keys/local.env)"
+docker compose up -d
 ```
 
 The `compose.yml` and `docker-run.sh` of a [build](container.md#docker-compose) pass on `WAYUSE_JWT_PUBLIC_KEY` alone, and name no private key.

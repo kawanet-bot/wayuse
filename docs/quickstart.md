@@ -41,15 +41,20 @@ The commands further down carry no token of their own. They find it in `default.
 ## THE IMAGE AND THE CONTAINER
 
 ```sh
-npx wayuse build  # writes docker/wayuse/ from wayuse.config.ts
-# builds the image and starts it; of the two keys, the public one alone reaches the container
-docker compose --env-file ~/.config/wayuse/keys/local.env up -d --build
+# writes docker/wayuse/Dockerfile, etc. from wayuse.config.ts
+npx wayuse build
+
+# takes the public key alone from the file
+export "$(grep ^WAYUSE_JWT_PUBLIC_KEY= ~/.config/wayuse/keys/local.env)"
+
+# builds the image and starts the container
+docker compose up -d --build
 ```
 
 The first build installs Chrome, sway and wayvnc, and takes a few minutes. The ones after it are shorter.
 
 The `docker-compose.yml` of the sample includes the `compose.yml` the build writes, which is where the service is.
-Docker Compose would read an `.env` beside its own file. `--env-file` sends it to the keys instead, so no key is copied into the project.
+The `export` line gives the shell the public key, and Docker Compose takes it from there. No key is copied into the project.
 `compose.yml` passes on `WAYUSE_JWT_PUBLIC_KEY` and names no private key, so the private one stays out of the container.
 
 [The sample configuration](../packages/build/sample/wayuse.config.ts) is the whole image: Chrome and its policies, the fonts, the size of the screen, the time zone, the shell that `wayuse exec` runs.
@@ -90,8 +95,8 @@ docker compose down -v  # the same, and the home goes with it, Chrome's profile 
 ```
 
 The home of `wayuse` is a Docker volume, so Chrome's profile and whatever is signed in there outlive the container.
-A build writes `docker/wayuse/` again each time. To change the image, change the configuration and run the two commands of [THE IMAGE AND THE CONTAINER](#the-image-and-the-container) again.
-`docker compose up` takes that `--env-file` every time. A container started without it has no key, and its server answers every request with `503`.
+A build writes `docker/wayuse/` again each time. To change the image, change the configuration and run the commands of [THE IMAGE AND THE CONTAINER](#the-image-and-the-container) again.
+A new shell needs the `export` line again before `docker compose up`. A container started without it has no key, and its server answers every request with `503`.
 
 ## WHERE TO GO NEXT
 
