@@ -9,10 +9,10 @@ import {ConfigError, isRecord, recordOf} from "./config-check.ts"
 // An IPv4 address, or an IPv6 one in brackets, then a port. A port alone would publish on every address of the host.
 const ADDRESS_PORT = /^(?:([\d.]+)|\[([0-9A-Fa-f:.]+)\]):(\d{1,5})$/
 
-// Docker itself checks the length alone.
 // A unit is required, as a number alone would be bytes.
 const SIZE = /^[1-9]\d*[kmg]$/
 
+// Docker itself checks the length alone.
 const HOSTNAME = /^(?=.{1,64}$)[A-Za-z0-9_](?:[A-Za-z0-9_-]*[A-Za-z0-9_])?(?:\.[A-Za-z0-9_](?:[A-Za-z0-9_-]*[A-Za-z0-9_])?)*$/
 
 /**
