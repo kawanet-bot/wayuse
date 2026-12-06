@@ -85,15 +85,16 @@ Usage: wayuse <command> [options]
   jwt sign --sub <subject> [--aud <audience>] [--claim <name>[=<value>]]... [--format env|url]
                                   print a JWT signed with WAYUSE_JWT_PRIVATE_KEY, for the audience (default: wayuse):
                                   as it is, as a line for an .env file, or as a link that signs in to the console
-  --env-file <file>               read variables from the file, as node --env-file does, after the command
   --profile <name>                read variables from ~/.config/wayuse/<name>.env, before the command
                                   (default: default, when there is that file and no --env-file)
+  --env-file <file>               read variables from the file, as node --env-file does, after the command
   -v, --version                   print this package's version
   -h, --help                      print this usage
 --slot is the first screen when left out. --tab may be left out while Chrome has one tab.
-Environment:
+Variables, from the environment or the file of a profile:
   WAYUSE_URL                      where the server is reached (default: http://127.0.0.1:9580/)
   WAYUSE_JWT                      the token sent with each request
+  WAYUSE_JWT_PRIVATE_KEY          the key that jwt sign signs a token with
 ```
 
 `--format` chooses how a command prints its result:
