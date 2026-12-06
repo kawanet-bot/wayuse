@@ -41,9 +41,14 @@ The commands further down carry no token of their own. They find it in `default.
 ## THE IMAGE AND THE CONTAINER
 
 ```sh
-npx wayuse build  # writes docker/wayuse/ from wayuse.config.ts
-# builds the image and starts it; of the two keys, the public one alone reaches the container
-docker compose --env-file ~/.config/wayuse/keys/local.env up -d --build
+# writes docker/wayuse/Dockerfile, etc. from wayuse.config.ts
+npx wayuse build
+
+# takes the public key alone from the file
+export "$(grep ^WAYUSE_JWT_PUBLIC_KEY= ~/.config/wayuse/keys/local.env)"
+
+# builds the image and starts the container
+docker compose up -d --build
 ```
 
 The first build installs Chrome, sway and wayvnc, and takes a few minutes. The ones after it are shorter.

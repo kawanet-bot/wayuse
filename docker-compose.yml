@@ -1,0 +1,9 @@
+# @see https://github.com/kawanet/wayuse/blob/main/docs/quickstart.md
+
+include:
+  - "docker/wayuse/compose.yml"
+
+services:
+  wayuse:
+    volumes:
+      - "./packages/server:/opt/wayuse/node_modules/@wayuse/server:ro"
