@@ -45,8 +45,8 @@ Every item may be left out.
 |---|---|---|
 | `output.dir` | none | The build directory to write, from the current directory. Required, unless `--dir` gives it. The sample writes to `docker/wayuse`. |
 | `docker.publish` | `"127.0.0.1:9580"` | The address and the port of the host that `compose.yml` and `docker-run.sh` publish the server on. The default reaches it from this host alone. `"0.0.0.0:9580"` opens it to every network of the host. |
-| `docker.hostname` | the id of the container | The host name in the container, as `docker run --hostname` gives it. Letters, digits and hyphens, joined by dots, up to 64. The console shows it in the title of each page. The sample names it after this host, with `-wayuse`. Not with `docker.uts`. |
-| `docker.uts` | none | `"host"` gives the container the host name of the host, as `docker run --uts=host` does. Not with `docker.hostname`, as Docker refuses the two together. |
+| `docker.hostname` | the id of the container | The host name in the container, as `docker run --hostname` gives it. Not with `docker.uts`. |
+| `docker.uts` | none | `"host"` gives the container the host name of the host, as `docker run --uts=host` does. Not with `docker.hostname`. |
 | `node.version` | the Node.js that runs `@wayuse/build` | Node.js in the image. A full version: ranges are refused. |
 | `apps.chrome` | not installed | Installs Google Chrome. Without it, every API under `/app/chrome/` answers 404. The container has no GPU, so Chrome draws WebGL on the CPU with SwiftShader. |
 | `apps.chrome.channel` | `"stable"` | `"stable"`, `"beta"` or `"unstable"`. The version is the channel's current one when the image is built. |
