@@ -34,6 +34,10 @@ chmod -R go-rwx ~/.config/wayuse                         # a key and a token are
 The commands further down carry no token of their own: they find it in `default.env`.
 [Profiles](profiles.md) has the rest, including a second server and the order the files are read in.
 
+The two files belong to the user, not to the project. A second project uses them as they are, and skips this step.
+`jwt keygen` there would write a new pair over the first one.
+Where `XDG_CONFIG_HOME` is set, the directory is `$XDG_CONFIG_HOME/wayuse` in the place of `~/.config/wayuse`.
+
 ## THE IMAGE AND THE CONTAINER
 
 ```sh
