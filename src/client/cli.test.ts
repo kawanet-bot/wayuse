@@ -146,6 +146,16 @@ describe(TITLE, () => {
         assert.deepEqual(sent, [{text: "two\nlines\n"}])
     })
 
+    it("evaluates what STDIN gives for an expression of -, as it is", async () => {
+        const sent: unknown[] = []
+        const fetch: CLIIO["fetch"] = async (_url, init) => Response.json({result: {type: "number", value: sent.push(JSON.parse(String(init?.body)))}})
+        const io = {env: {}, stdout: {write: () => 0}, stderr: {write: () => 0}, fetch}
+        assert.equal(await runCLI(["chrome", "eval", "-", "--tab", "T"], {...io, stdin: Readable.from(["const a = 1\n", "a + 1\n"])}), 0)
+        assert.deepEqual(sent, [{expression: "const a = 1\na + 1\n"}])
+        assert.equal(await runCLI(["chrome", "eval", "-", "--tab", "T"], {...io, stdin: Readable.from([])}), 95)
+        assert.equal(sent.length, 1)
+    })
+
     it("refuses a text for the clipboard as an argument, and a terminal to read it from", async () => {
         const fetch = async (): Promise<Response> => {
             throw new Error("the server was called")

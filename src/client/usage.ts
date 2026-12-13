@@ -34,7 +34,8 @@ Usage: wayuse <command> [options]
   chrome click <x> <y> [--tab <id>] [--button <button>]
                                   click a pixel of the tab's capture
   chrome eval <expression> [--tab <id>] [--format text]
-                                  evaluate JavaScript in the tab's page, and print the result, or its value alone
+                                  evaluate JavaScript in the tab's page, and print the result, or its value alone.
+                                  "-" as the expression takes it from STDIN: chrome eval - < file.js
   exec [-t] [-w <dir>] <command> [<arg>...]
                                   run the command in the container, from <dir> with -w, and exit with its exit code,
                                   or with -t in a terminal, as docker exec -it does

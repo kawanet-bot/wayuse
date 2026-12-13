@@ -11,18 +11,23 @@ const EVALUATE_TIMEOUT = 10000
 export interface ExceptionDetails {
     /** "Uncaught", "Uncaught (in promise)" and so on. */
     text: string
+    /** Where in the script it is, both counted from 0. */
+    lineNumber?: number
+    columnNumber?: number
     exception?: {description?: string, value?: unknown}
 }
 
 /**
  * One line for an exception of the page's script. Anything can be thrown, a string as well as an Error.
  */
-export const exceptionMessageOf = ({text, exception}: ExceptionDetails): string => {
+export const exceptionMessageOf = ({text, exception, lineNumber, columnNumber}: ExceptionDetails): string => {
     const detail = exception?.description ?? JSON.stringify(exception?.value) ?? ""
     // For a rejected promise the text already ends in the exception's first line, which must not be said twice.
     const first = detail.split("\n")[0]
     const head = first && text.endsWith(first) ? text.slice(0, -first.length).trim() : text
-    return `${head} ${detail}`.trim()
+    const message = `${head} ${detail}`.trim()
+    // A syntax error has no stack, so its place in a script of many lines is added the way a stack writes one.
+    return lineNumber == null || detail.includes("\n") ? message : `${message}\n    at <anonymous>:${lineNumber + 1}:${(columnNumber ?? 0) + 1}`
 }
 
 /**
