@@ -18,6 +18,8 @@ export interface Endpoint {
     shows?: "image" | "text"
     /** The arguments of the wayuse command: a word as it is, `:field` for a value, and an option goes with the value after it. */
     cli?: string[]
+    /** The field the command reads on its standard input, and takes as no argument. */
+    stdin?: Field
     /** Offered only by an image that has this application. */
     app?: "chrome"
     note: string
@@ -34,7 +36,7 @@ export const ENDPOINTS: Endpoint[] = [
     {method: "POST", path: "slot/:slot/key", body: ["keys"], cli: ["slot", "key", ":keys", "--slot", ":slot"], note: "Sends keys to the screen, in the notation of sway's bindsym separated by spaces. Two dots pause for 200ms."},
     ...CHROME_ENDPOINTS,
     {method: "GET", path: "clipboard", cli: ["clipboard", "get"], note: "The text on the clipboard, which all screens share."},
-    {method: "PUT", path: "clipboard", body: ["text"], cli: ["clipboard", "set", ":text"], note: "Puts the text on the clipboard. Pasting it is a key press: ctrl+v."},
+    {method: "PUT", path: "clipboard", body: ["text"], cli: ["clipboard", "set"], stdin: "text", note: "Puts the text on the clipboard. Pasting it is a key press: ctrl+v."},
     {method: "GET", path: "wayuse/status", cli: ["status"], note: "The load and the memory of the host."},
     {method: "GET", path: "wayuse/config", cli: ["config"], note: "The configuration the image was built from."},
     {method: "GET", path: "auth/me", cli: ["auth", "me"], note: "The claims of the token, as the server reads them."},
@@ -118,5 +120,7 @@ export const cliOf = (endpoint: Endpoint, values: Values): string | undefined =>
         if (value || !option) words.push(shellWord(value))
     })
 
-    return ["npx", "wayuse", ...words].join(" ")
+    const command = ["npx", "wayuse", ...words].join(" ")
+    // printf is the shell's own, so the value shows in no list of processes.
+    return endpoint.stdin ? `printf %s ${shellWord(values[endpoint.stdin] ?? "")} | ${command}` : command
 }

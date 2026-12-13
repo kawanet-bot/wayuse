@@ -19,7 +19,7 @@ Usage: wayuse <command> [options]
   slot key <keys> [--slot <slot>] send keys to the screen: "ctrl+l .. ctrl+v .. Return"
   slot vnc [--slot <slot>]        issue a one-time ticket, and print the URL and subprotocols a WebSocket connects with
   clipboard get                   print the text on the clipboard
-  clipboard set <text>            put the text on the clipboard
+  clipboard set                   put the text of the standard input on the clipboard, as it is
   status                          print the load and the memory of the host
   chrome list                     print every tab of Chrome
   chrome open <url> [--slot <slot>] [--size <width>x<height>] [--context temporary] [--add]

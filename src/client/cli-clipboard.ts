@@ -1,3 +1,4 @@
+import {text} from "node:stream/consumers"
 import {parseArgs} from "node:util"
 import type {WayuseClient} from "wayuse"
 import {clientOf} from "./cli-api.ts"
@@ -13,14 +14,14 @@ const OPTIONS = {
 const runClipboard = async (client: WayuseClient.Client, command: string | undefined, args: string[], values: {format?: Format}, io: CLIIO): Promise<void> => {
     // By default the text itself rather than JSON: it is what a shell pipes on.
     if (command === "get") {
-        const text = await client.getClipboard()
-        return values.format === "json" ? printJson(io, text) : void io.stdout.write(text)
+        const got = await client.getClipboard()
+        return values.format === "json" ? printJson(io, got) : void io.stdout.write(got)
     }
 
+    // The text is read and not given as an argument, where a password would show in the list of processes.
     if (command === "set") {
-        const [text] = args
-        if (text == null) throw new UsageError("clipboard set takes the text")
-        return void await client.setClipboard(text)
+        if (args.length || !io.stdin || io.stdin.isTTY) throw new UsageError("clipboard set takes the text on the standard input, and no argument")
+        return void await client.setClipboard(await text(io.stdin))
     }
 
     throw new UsageError(`unknown command: clipboard ${command ?? ""}`)

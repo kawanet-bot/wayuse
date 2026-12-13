@@ -1,4 +1,5 @@
 import assert from "node:assert/strict"
+import {Readable} from "node:stream"
 import {describe, it} from "node:test"
 import {runCLI} from "../client/cli.ts"
 import {createFakeServer} from "../test-utils/fake-server.ts"
@@ -31,14 +32,14 @@ describe(TITLE, () => {
     it("writes the wayuse command, with quotes where a shell needs them", () => {
         assert.equal(cliOf(find("GET slot/"), VALUES), "npx wayuse slot list")
         assert.equal(cliOf(find("POST slot/:slot/key"), VALUES), "npx wayuse slot key 'ctrl+l .. Return' --slot HEADLESS-2")
-        assert.equal(cliOf(find("PUT clipboard"), VALUES), `npx wayuse clipboard set 'it'\\''s a text'`)
+        assert.equal(cliOf(find("PUT clipboard"), VALUES), `printf %s 'it'\\''s a text' | npx wayuse clipboard set`)
         assert.equal(cliOf(find("POST app/chrome/tab/"), VALUES), "npx wayuse chrome open 'https://example.com/?a=1&b=2' --add --slot HEADLESS-2 --size 1024x768 --context temporary")
         assert.equal(cliOf(find("GET ok"), VALUES), undefined)
     })
 
     it("drops an option whose value is empty, and keeps an empty argument", () => {
         assert.equal(cliOf(find("PUT app/chrome/tab/"), {url: "about:blank", width: "1024"}), "npx wayuse chrome open about:blank")
-        assert.equal(cliOf(find("PUT clipboard"), {text: ""}), "npx wayuse clipboard set ''")
+        assert.equal(cliOf(find("PUT clipboard"), {text: ""}), "printf %s '' | npx wayuse clipboard set")
     })
 
     it("lists each endpoint once, and takes only fields the form has", () => {
@@ -95,10 +96,15 @@ describe(TITLE, () => {
             const command = cliOf(endpoint, VALUES)
             if (!command) continue
 
+            // A command that reads its standard input comes after the printf that gives it: printf %s <value> | npx wayuse ...
+            const words = shellSplit(command)
+            const pipe = words.indexOf("|")
+            const stdin = pipe < 0 ? undefined : Readable.from([words[2]!])
+
             // Without "-o <file>" a capture goes to the standard output, and the test writes no file.
-            const args = shellSplit(command).slice(2).filter((word, i, words) => word !== "-o" && words[i - 1] !== "-o")
+            const args = words.slice(pipe + 3).filter((word, i, all) => word !== "-o" && all[i - 1] !== "-o")
             sent.length = 0
-            await runCLI(args, {env: {WAYUSE_JWT: server.jwt}, stdout: {write: () => undefined}, stderr: {write: () => undefined}, fetch})
+            await runCLI(args, {env: {WAYUSE_JWT: server.jwt}, stdin, stdout: {write: () => undefined}, stderr: {write: () => undefined}, fetch})
 
             const {method, path, body} = requestOf(endpoint, VALUES)
             assert.deepEqual(sent, [{method, path, body}], command)
