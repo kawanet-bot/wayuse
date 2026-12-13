@@ -43,7 +43,7 @@ docker run --rm --shm-size 400m -p 127.0.0.1:9580:9580 -e WAYUSE_JWT_PUBLIC_KEY 
 ```
 
 The [Quickstart](https://github.com/kawanet/wayuse/blob/main/docs/quickstart.md) goes from an empty directory to a running container, with the key and the token it needs.
-It starts from the `wayuse.config.ts` and the `docker-compose.yml` that this package ships in [sample/](sample/).
+It starts from the `wayuse.config.ts` and the `docker-compose.yml` that this package ships in [samples/quickstart/](samples/quickstart/).
 
 ## CONFIGURATION
 
@@ -61,7 +61,7 @@ Every item may be left out. [docs/configuration.md](https://github.com/kawanet/w
 | `apps.chrome.channel` | `"stable"` | `"stable"`, `"beta"` or `"unstable"`. |
 | `apps.chrome.env` | `{}` | Environment variables for Chrome alone, such as `LANGUAGE`. |
 | `apps.chrome.userAgent` | Chrome's own | Chrome's User-Agent. |
-| `apps.chrome.policies` | the two of the [sample](sample/wayuse.config.ts) | Chrome's [managed policies](https://chromeenterprise.google/policies/). |
+| `apps.chrome.policies` | the two of the [sample](samples/quickstart/wayuse.config.ts) | Chrome's [managed policies](https://chromeenterprise.google/policies/). |
 | `apps.redir.ports` | `{}` | TCP ports to forward inside the container, with [redir](https://github.com/troglobit/redir). |
 | `timezone` | the time zone of the host that builds | IANA time zone of the container. |
 | `user.name` | `"wayuse"` | The name of the user the container runs as. |

@@ -51,13 +51,15 @@ test-cli:
 test-build:
 	/bin/rm -fr tmp
 	mkdir -p tmp
-	cp ../../$(BUILD_PKG)/sample/* tmp/
+	cp ../../$(BUILD_PKG)/samples/quickstart/wayuse.config.ts tmp/
+	cp ../../$(BUILD_PKG)/samples/quickstart/docker-compose.yml tmp/
 	cd tmp && ../../../$(BUILD_PKG)/bin/wayuse-build.js > /dev/null
 	[ -s tmp/docker/wayuse/Dockerfile ]
 	[ -x tmp/docker/wayuse/rootfs/opt/wayuse/bin/supervise.sh ]
 	grep -q "Licensed under MPL 2.0" tmp/docker/wayuse/rootfs/opt/wayuse/htdocs/console/vendor/novnc.js
 	[ -s tmp/docker/wayuse/rootfs/opt/wayuse/htdocs/console/vendor/html-ele.js ]
 	grep -q '"html-slim"' tmp/docker/wayuse/rootfs/opt/wayuse/package.json
+	cd ../.. && node -e 'import("@wayuse/build/samples/quickstart/wayuse.config.mjs").then(sample => process.exit(sample.default.output ? 0 : 1))'
 
 # What the image does, without Docker: install the generated package.json with the packed server, start it, and ask it.
 # Run through bash: an artifact passed between jobs keeps no executable bit.

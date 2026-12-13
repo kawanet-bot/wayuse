@@ -69,11 +69,18 @@ describe(TITLE, () => {
 
     // The sample names the defaults for a reader to change, so it has to name them as they are.
     it("has in the sample the defaults it would fill in", async () => {
-        const {default: sample} = await import("../../packages/build/sample/wayuse.config.ts")
+        const {default: sample} = await import("../../packages/build/samples/quickstart/wayuse.config.ts")
         assert.deepEqual(sample.apps?.chrome?.policies, DEFAULT_POLICIES)
         assert.deepEqual(sample.screen, resolveConfig({}, "wayuse.config.ts").screen)
         assert.deepEqual(sample.docker?.ports, dockerOf({}).ports)
         assert.equal(sample.user?.name, resolveConfig({}, "wayuse.config.ts").user.name)
+    })
+
+    // A configuration that imports the sample gets the .mjs, as the package exports it.
+    it("ships the sample as .mjs too, with what the .ts has", async () => {
+        const {default: sample} = await import("../../packages/build/samples/quickstart/wayuse.config.ts")
+        const {default: shipped} = await import("@wayuse/build/samples/quickstart/wayuse.config.mjs")
+        assert.deepEqual(shipped, sample)
     })
 
     it("takes the values of the pages as given, an empty one among them, and the defaults for the rest", () => {

@@ -28,14 +28,28 @@ It prints the path of every file it writes. [The container](container.md#build-d
 
 ## THE SAMPLE
 
-@wayuse/build ships a `wayuse.config.ts` in [sample/](../packages/build/sample/) that writes out the defaults.
-Beside it is a [docker-compose.yml](../packages/build/sample/docker-compose.yml) that includes the `compose.yml` of its build.
+@wayuse/build ships a `wayuse.config.ts` in [samples/quickstart/](../packages/build/samples/quickstart/) that writes out the defaults.
+Beside it is a [docker-compose.yml](../packages/build/samples/quickstart/docker-compose.yml) that includes the `compose.yml` of its build.
 
 ```sh
-cp node_modules/@wayuse/build/sample/* .
+cp node_modules/@wayuse/build/samples/quickstart/wayuse.config.ts .
+cp node_modules/@wayuse/build/samples/quickstart/docker-compose.yml .
 ```
 
-The two files work only as copies. Node.js runs no `.ts` under `node_modules`, and Docker Compose looks for `.env` and `docker/wayuse` beside its file.
+The copy of `wayuse.config.ts` is the project's own to edit.
+The `docker-compose.yml` works only as a copy: Docker Compose looks for `.env` and `docker/wayuse` beside its file.
+
+A configuration may import the sample instead of a copy, and change a part of it:
+
+```ts
+import config from "@wayuse/build/samples/quickstart/wayuse.config.mjs"
+
+config.terminal!.sudo = true
+
+export default config
+```
+
+The package has the sample as `.mjs` for this, as Node.js runs no `.ts` under `node_modules`.
 
 ## THE ITEMS
 
@@ -53,7 +67,7 @@ Every item may be left out.
 | `apps.chrome.channel` | `"stable"` | `"stable"`, `"beta"` or `"unstable"`. |
 | `apps.chrome.env` | `{}` | Environment variables for Chrome alone. Baked into the image, so no secrets. |
 | `apps.chrome.userAgent` | Chrome's own | Chrome's User-Agent. |
-| `apps.chrome.policies` | the two of the [sample](../packages/build/sample/wayuse.config.ts) | Chrome's [managed policies](https://chromeenterprise.google/policies/). Given, they replace the defaults. |
+| `apps.chrome.policies` | the two of the [sample](../packages/build/samples/quickstart/wayuse.config.ts) | Chrome's [managed policies](https://chromeenterprise.google/policies/). Given, they replace the defaults. |
 | `apps.redir` | not installed | Installs [redir](https://github.com/troglobit/redir), which forwards TCP ports inside the container. |
 | `apps.redir.ports` | `{}` | The ports to listen on, each with where it forwards to, such as `{9223: "127.0.0.1:9222"}`. |
 | `timezone` | the time zone of the host that builds | IANA time zone of the container. |

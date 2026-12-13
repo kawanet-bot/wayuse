@@ -26,6 +26,10 @@
       "types": "./types/wayuse-build.d.ts",
       "module-sync": "./dist/wayuse-build.js",
       "import": "./dist/wayuse-build.js"
+    },
+    "./samples/*/wayuse.config.mjs": {
+      "types": "./types/wayuse.config.d.ts",
+      "default": "./samples/*/wayuse.config.mjs"
     }
   },
   "files": [
@@ -35,8 +39,9 @@
     "dist/wayuse-build.js",
     "LICENSE",
     "README.md",
-    "sample/docker-compose.yml",
-    "sample/wayuse.config.ts",
+    "samples/*/docker-compose.yml",
+    "samples/*/wayuse.config.mjs",
+    "samples/*/wayuse.config.ts",
     "types/*.d.ts"
   ],
   "homepage": "https://github.com/kawanet/wayuse/tree/main/packages/build#readme",
