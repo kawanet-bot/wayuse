@@ -22,7 +22,7 @@ A build writes `rootfs/opt/wayuse/` anew, and its other files over those of the 
 `rootfs/opt/wayuse/` has a `.gitignore`, so git keeps none of it.
 Outside `rootfs/opt/wayuse/`, a file stays when the option that wrote it is removed. Remove it by hand.
 
-The image installs @wayuse/server from npm, the latest patch of the build's minor version.
+The image installs @wayuse/server and the `wayuse` CLI from npm, the latest patch of the build's minor version.
 The `package.json` that the sample's build writes, for @wayuse/build 0.3.x:
 
 ```json
@@ -32,7 +32,8 @@ The `package.json` that the sample's build writes, for @wayuse/build 0.3.x:
   "dependencies": {
     "@wayuse/server": "^0.3",
     "html-slim": "^0.5.0",
-    "node-pty": "1.2.0-beta.19"
+    "node-pty": "1.2.0-beta.19",
+    "wayuse": "^0.3"
   }
 }
 ```
@@ -106,6 +107,7 @@ The container runs as the user `wayuse`. In an image built with `terminal.sudo`,
 `user.name` of the configuration gives the user another name. Its home is then `/home/<name>`, where this page says `/home/wayuse`.
 Its uid is `user.uid` of the configuration. The default is the uid of the user that builds. On Linux, a directory of that user is then writable in the container when `-v` mounts it. A file the container makes there is that user's on the host.
 Its `PATH` starts with `/home/wayuse/.local/bin`. A command installed there is found by `wayuse exec` and by the terminal, and stays in the volume.
+The `wayuse` command is on the `PATH` too, as `/usr/local/bin/wayuse`. It reaches the server of the container with no `WAYUSE_URL`, and takes `WAYUSE_JWT` as it does on the host.
 It keeps a session D-Bus, sway, wayvnc, Chrome and @wayuse/server running: one that exits is started again.
 Each screen has a wayvnc of its own. One that exits is started again alone, and the VNC of the other screens stays connected.
 tini is PID 1 in the image, so `--init` is not needed.
