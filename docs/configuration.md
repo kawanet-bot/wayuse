@@ -36,7 +36,20 @@ cp node_modules/@wayuse/build/samples/quickstart/wayuse.config.ts .
 cp node_modules/@wayuse/build/samples/quickstart/docker-compose.yml .
 ```
 
-The two files work only as copies. Node.js runs no `.ts` under `node_modules`, and Docker Compose looks for `.env` and `docker/wayuse` beside its file.
+The copy of `wayuse.config.ts` is the project's own to edit.
+The `docker-compose.yml` works only as a copy: Docker Compose looks for `.env` and `docker/wayuse` beside its file.
+
+A configuration may import the sample instead of a copy, and change a part of it:
+
+```ts
+import config from "@wayuse/build/samples/quickstart/wayuse.config.mjs"
+
+config.terminal!.sudo = true
+
+export default config
+```
+
+The package has the sample as `.mjs` for this, as Node.js runs no `.ts` under `node_modules`.
 
 ## THE ITEMS
 
