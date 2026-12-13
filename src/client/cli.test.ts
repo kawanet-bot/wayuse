@@ -2,6 +2,7 @@ import assert from "node:assert/strict"
 import {mkdtemp, readFile, rm, writeFile} from "node:fs/promises"
 import {tmpdir} from "node:os"
 import {join} from "node:path"
+import {Readable} from "node:stream"
 import {describe, it} from "node:test"
 import {publicKeyOf} from "../jwt/jwt-sign.ts"
 import {PNG_SIGNATURE, createFakeServer} from "../test-utils/fake-server.ts"
@@ -97,7 +98,7 @@ describe(TITLE, () => {
         assert.equal(JSON.parse((await run(["slot", "show", "--slot", "HEADLESS-2"])).stdout).id, "HEADLESS-2")
     })
 
-    it("writes a capture to the standard output as bytes, or to the file -o names", async () => {
+    it("writes a capture to STDOUT as bytes, or to the file -o names", async () => {
         const {out} = await run(["slot", "capture", "--slot", "HEADLESS-1"])
         assert.deepEqual(Buffer.from(out[0] as Uint8Array), PNG_SIGNATURE)
 
@@ -134,6 +135,26 @@ describe(TITLE, () => {
             const {code, stderr} = await run(args)
             assert.equal(code, 95, args.join(" "))
             assert.match(stderr, /^(chrome \w+|slot \w+|clipboard set|--size) takes /, args.join(" "))
+        }
+    })
+
+    it("puts STDIN on the clipboard as it is, with its line breaks", async () => {
+        const sent: unknown[] = []
+        const fetch: CLIIO["fetch"] = async (_url, init) => Response.json({sent: sent.push(JSON.parse(String(init?.body)))})
+        const code = await runCLI(["clipboard", "set"], {env: {}, stdin: Readable.from(["two\n", "lines\n"]), stdout: {write: () => 0}, stderr: {write: () => 0}, fetch})
+        assert.equal(code, 0)
+        assert.deepEqual(sent, [{text: "two\nlines\n"}])
+    })
+
+    it("refuses a text for the clipboard as an argument, and a terminal to read it from", async () => {
+        const fetch = async (): Promise<Response> => {
+            throw new Error("the server was called")
+        }
+        for (const [args, stdin] of [[["clipboard", "set", "text"], Readable.from(["piped"])], [["clipboard", "set"], Object.assign(Readable.from([]), {isTTY: true})]] as const) {
+            const err: string[] = []
+            const code = await runCLI([...args], {env: {}, stdin, stdout: {write: () => 0}, stderr: {write: data => err.push(String(data))}, fetch})
+            assert.equal(code, 95, args.join(" "))
+            assert.match(err.join(""), /^clipboard set takes the text on STDIN/, args.join(" "))
         }
     })
 

@@ -31,7 +31,7 @@ const listen = async (config: WayuseClient.Config) => {
     await new Promise<void>(resolve => server.listen(0, "127.0.0.1", resolve))
     const {port} = server.address() as net.AddressInfo
 
-    // An output that writes out at once, unless the test gives one of its own. No stdin, unless the test gives one.
+    // An output that writes out at once, unless the test gives one of its own. No STDIN, unless the test gives one.
     const run = async (args: string[], output?: Output, stdin?: Input) => {
         const decoder = new TextDecoder()
         let stdout = ""
@@ -78,20 +78,20 @@ describe(TITLE, () => {
             assert.equal(stderr, "err\n")
         })
 
-        it("ends the stdin of the command when it has none to send", async () => {
+        it("ends the STDIN of the command when it has none to send", async () => {
             const {code, stdout} = await server.run(["exec", ...node(`process.stdin.on("end", () => process.stdout.write("end")).resume()`)])
             assert.equal(code, 0)
             assert.equal(stdout, "end")
         })
 
-        it("passes its stdin to the command, and then its end", async () => {
+        it("passes its STDIN to the command, and then its end", async () => {
             const stdin = Readable.from([Buffer.from("std"), Buffer.from("in")])
             const {code, stdout} = await server.run(["exec", ...node(`process.stdin.pipe(process.stdout)`)], undefined, stdin)
             assert.equal(code, 0)
             assert.equal(stdout, "stdin")
         })
 
-        it("holds its stdin while the command is slow to read it, and then passes the whole of it", async () => {
+        it("holds its STDIN while the command is slow to read it, and then passes the whole of it", async () => {
             const size = 8 * 1024 * 1024
             const chunk = Buffer.alloc(64 * 1024)
             let pulled = 0
@@ -100,7 +100,7 @@ describe(TITLE, () => {
             })())
             const done = server.run(["exec", ...node(`setTimeout(() => { let n = 0; process.stdin.on("data", chunk => n += chunk.length).on("end", () => console.log(n)) }, 1000)`)], undefined, stdin)
 
-            // The command reads nothing for a second. Left free, the stdin would all be sent well within this.
+            // The command reads nothing for a second. Left free, the STDIN would all be sent well within this.
             await new Promise(resolve => setTimeout(resolve, 500))
             assert.ok(pulled < size / 2, `${pulled} bytes`)
 
@@ -109,7 +109,7 @@ describe(TITLE, () => {
             assert.equal(stdout, `${size}\n`)
         })
 
-        it("stops reading its stdin once the command has ended", async () => {
+        it("stops reading its STDIN once the command has ended", async () => {
             const stdin = new Readable({read: () => void stdin.push(Buffer.alloc(1024))})
             const {code} = await server.run(["exec", ...node(`process.exitCode = 3`)], undefined, stdin)
             assert.equal(code, 3)
@@ -117,7 +117,7 @@ describe(TITLE, () => {
             assert.equal(stdin.listenerCount("data"), 0)
         })
 
-        it("says a stdin it cannot read, and exits with 95", async () => {
+        it("says a STDIN it cannot read, and exits with 95", async () => {
             const stdin = new Readable({read: () => void stdin.destroy(new Error("read EISDIR"))})
             const {code, stderr} = await server.run(["exec", ...node(`process.stdin.resume()`)], undefined, stdin)
             assert.equal(code, 95)

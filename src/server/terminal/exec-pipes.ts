@@ -15,7 +15,7 @@ type ExecRequest = WayuseClient.ExecRequest
 const HIGH_WATER = 1024 * 1024
 const LOW_WATER = 256 * 1024
 
-/** Runs the command with a pipe for each of its stdin, stdout and stderr. */
+/** Runs the command with a pipe for each of its STDIN, STDOUT and STDERR. */
 export const runWithPipes = (ws: WebSocket, {command: [file, ...args], cwd}: ExecRequest, {shell, log}: ExecRunOptions): void => {
     const started = Date.now()
 
@@ -52,10 +52,10 @@ export const runWithPipes = (ws: WebSocket, {command: [file, ...args], cwd}: Exe
     forward(child.stdout, STDOUT)
     forward(child.stderr, STDERR)
 
-    // A command that ends or closes its stdin first makes a write fail with EPIPE. Without a listener, it would end the server.
+    // A command that ends or closes its STDIN first makes a write fail with EPIPE. Without a listener, it would end the server.
     child.stdin.on("error", () => 0)
 
-    // The client is asked for a pause while the command is slow to read its stdin, as the client asks for the output.
+    // The client is asked for a pause while the command is slow to read its STDIN, as the client asks for the output.
     const input = createOutputFlow({
         high: HIGH_WATER,
         low: LOW_WATER,
@@ -63,7 +63,7 @@ export const runWithPipes = (ws: WebSocket, {command: [file, ...args], cwd}: Exe
         resume: () => ws.send(JSON.stringify({pause: false} satisfies ExecPause)),
     })
 
-    // The stdin goes to the command until its end, or until the command closes it. The rest is dropped.
+    // The STDIN goes to the command until its end, or until the command closes it. The rest is dropped.
     const toStdin = (bytes: Buffer) => {
         if (bytes[0] !== STDIN || !child.stdin.writable) return
         const chunk = bytes.subarray(1)

@@ -138,7 +138,7 @@ export declare namespace WayuseClient {
         pause: boolean
     }
 
-    /** A later message of the WebSocket at /exec, as text, from the client: the end of the stdin. */
+    /** A later message of the WebSocket at /exec, as text, from the client: the end of the STDIN. */
     interface ExecEof {
         eof: true
     }

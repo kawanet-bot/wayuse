@@ -15,7 +15,7 @@ const TITLE = "server/terminal/exec-handler.test.ts"
 const node = (script: string): string[] => [process.execPath, "-e", script]
 
 interface Received {
-    /** The bytes of each channel, joined. stdout and stderr are two pipes, so their order is not kept. */
+    /** The bytes of each channel, joined. STDOUT and STDERR are two pipes, so their order is not kept. */
     channels: Record<number, string>
     exit?: WayuseClient.ExecExit
     close: {code: number, reason: string}
@@ -63,7 +63,7 @@ describe(TITLE, () => {
         await new Promise(resolve => server.close(resolve))
     })
 
-    it("sends the output of the command on the channels of stdout and stderr, and then its exit code", async () => {
+    it("sends the output of the command on the channels of STDOUT and STDERR, and then its exit code", async () => {
         const {channels, exit, close} = await exec(node(`process.stdout.write("out"); process.stderr.write("err"); process.exitCode = 3`))
         assert.deepEqual(channels, {1: "out", 2: "err"})
         assert.deepEqual(exit, {code: 3})
@@ -205,7 +205,7 @@ describe(TITLE, () => {
         assert.deepEqual(exit, {code: 0})
     })
 
-    it("passes the stdin to the command until its end, and drops the rest", async () => {
+    it("passes the STDIN to the command until its end, and drops the rest", async () => {
         const ws = await connect(`ws://${origin}/exec`, ["v1.wayuse", `ticket.${tickets.issue()}`])
         const received = receive(ws)
         const encoder = new TextEncoder()
@@ -221,7 +221,7 @@ describe(TITLE, () => {
         assert.deepEqual(exit, {code: 0})
     })
 
-    it("asks the client for a pause while the command is slow to read its stdin", async () => {
+    it("asks the client for a pause while the command is slow to read its STDIN", async () => {
         const size = 4 * 1024 * 1024
         const ws = await connect(`ws://${origin}/exec`, ["v1.wayuse", `ticket.${tickets.issue()}`])
         const texts: unknown[] = []
@@ -242,7 +242,7 @@ describe(TITLE, () => {
         assert.deepEqual(texts.slice(-2), [{pause: false}, {code: 0}])
     })
 
-    it("drops the stdin of a command that has ended without reading it, and stays up", async () => {
+    it("drops the STDIN of a command that has ended without reading it, and stays up", async () => {
         const ws = await connect(`ws://${origin}/exec`, ["v1.wayuse", `ticket.${tickets.issue()}`])
         const received = receive(ws)
         ws.send(JSON.stringify({command: node(`process.exitCode = 4`)}))
@@ -253,7 +253,7 @@ describe(TITLE, () => {
         assert.deepEqual((await exec(node(`process.exitCode = 5`))).exit, {code: 5})
     })
 
-    it("closes the stdin of a command that ignores the hangup, which then reads its end", async () => {
+    it("closes the STDIN of a command that ignores the hangup, which then reads its end", async () => {
         const from = lines.length
         const ws = await connect(`ws://${origin}/exec`, ["v1.wayuse", `ticket.${tickets.issue()}`])
         const ready = new Promise(resolve => ws.addEventListener("message", resolve, {once: true}))

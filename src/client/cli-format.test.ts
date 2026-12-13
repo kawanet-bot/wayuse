@@ -88,7 +88,7 @@ describe(TITLE, () => {
         const fetch = async (): Promise<Response> => {
             throw new Error("the server was called")
         }
-        for (const args of [["slot", "clear", "--format", "text"], ["chrome", "eval", "1", "--tab", "T", "--format", "env"], ["slot", "capture", "--format", "json"], ["clipboard", "set", "x", "--format", "json"], ["jwt", "keygen", "--format", "url"]]) {
+        for (const args of [["slot", "clear", "--format", "text"], ["chrome", "eval", "1", "--tab", "T", "--format", "env"], ["slot", "capture", "--format", "json"], ["clipboard", "set", "--format", "json"], ["jwt", "keygen", "--format", "url"]]) {
             const {code, stdout, stderr} = await run(args, {}, fetch)
             assert.equal(code, 95, args.join(" "))
             assert.equal(stdout, "", args.join(" "))

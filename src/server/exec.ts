@@ -1,6 +1,6 @@
 import {execFile, spawn} from "node:child_process"
 
-/** Runs a command and resolves to its standard output, or with an input, to nothing once it is taken. The one seam a test replaces to run without sway. */
+/** Runs a command and resolves to its STDOUT, or with an input, to nothing once it is taken. The one seam a test replaces to run without sway. */
 export type Exec = (file: string, args: string[], input?: string) => Promise<Buffer>
 
 // A capture of the largest screen as PNG stays well under this.

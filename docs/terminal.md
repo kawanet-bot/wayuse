@@ -7,14 +7,14 @@ It runs one only when [its configuration](configuration.md#the-items) has `termi
 
 ```sh
 npx wayuse exec ps aux                      # run a command in the container
-echo uptime | npx wayuse exec sh            # with its stdin from a pipe or a file
+echo uptime | npx wayuse exec sh            # with its STDIN from a pipe or a file
 npx wayuse exec -t top                      # in a terminal, as docker exec -it does
 npx wayuse exec -w /tmp ls                  # in a directory, as docker exec -w does
 ```
 
-`exec` passes its stdin to the command, unless the stdin is a terminal.
+`exec` passes its STDIN to the command, unless the STDIN is a terminal.
 With `-w` or `--workdir`, it runs the command in that directory. It is an absolute path, as with docker.
-With `-t` or `--tty`, it runs the command in a terminal, and passes the keys typed. Its stdin has to be a terminal.
+With `-t` or `--tty`, it runs the command in a terminal, and passes the keys typed. Its STDIN has to be a terminal.
 The terminal in the container takes the size of this one, and follows it when this one is resized.
 Ctrl-C ends the command there, and not `wayuse` here.
 It exits with the exit code of the command it runs.
@@ -61,7 +61,7 @@ A first message with `cwd` runs the command in that directory. The server closes
 {"command": ["ls", "-l"], "cwd": "/tmp"}
 ```
 
-The server then sends what the command writes, in binary messages. The first byte of each is the channel: `1` for stdout and `2` for stderr.
+The server then sends what the command writes, in binary messages. The first byte of each is the channel: `1` for STDOUT and `2` for STDERR.
 The last message tells how it ended, as text. The server closes the WebSocket after it.
 
 ```json
@@ -73,13 +73,13 @@ The last message tells how it ended, as text. The server closes the WebSocket af
 
 A signal ends a command with 128 and its number, as a shell says it. When the client leaves, the command and what it has started are sent `SIGHUP`, and its pipes are closed.
 
-The client sends the stdin of the command in binary messages, on channel `0`. A text message ends it:
+The client sends the STDIN of the command in binary messages, on channel `0`. A text message ends it:
 
 ```json
 {"eof": true}
 ```
 
-A client with no stdin to send sends it at once. Until then, a command that reads its stdin waits for more.
+A client with no STDIN to send sends it at once. Until then, a command that reads its STDIN waits for more.
 
 A client that cannot write the output out as fast as it comes asks for a pause, as text. The server then holds the output back. The command waits at a write when its pipe is full. Another message lets it go on:
 
@@ -88,7 +88,7 @@ A client that cannot write the output out as fast as it comes asks for a pause, 
 {"pause": false}
 ```
 
-The server asks the client the same, while the command is slow to read its stdin.
+The server asks the client the same, while the command is slow to read its STDIN.
 Each side ignores any other message after the first.
 
 The server pings the WebSocket every 30 seconds, so that a load balancer in front of it does not close an idle one.
@@ -102,8 +102,8 @@ A first message with `tty` runs the command in a terminal of that size:
 {"command": ["top"], "tty": {"cols": 80, "rows": 24}}
 ```
 
-The terminal is the stdin, stdout and stderr of the command, and its `TERM` is `xterm-256color`. The output comes on channel `1` alone.
-The client sends the keys on channel `0`, and the terminal echoes them. A terminal has no end of its stdin, so the server ignores `{"eof": true}`.
+The terminal is the STDIN, STDOUT and STDERR of the command, and its `TERM` is `xterm-256color`. The output comes on channel `1` alone.
+The client sends the keys on channel `0`, and the terminal echoes them. A terminal has no end of its STDIN, so the server ignores `{"eof": true}`.
 When the size of the terminal changes, the client sends the new one:
 
 ```json
@@ -116,7 +116,7 @@ When the client leaves, the server closes the terminal, and the system hangs up 
 
 ## LIMITS
 
-A command run with pipes cannot open its stdin, stdout or stderr again by a path, such as `/dev/stderr`. It fails with `ENXIO`.
+A command run with pipes cannot open its STDIN, STDOUT or STDERR again by a path, such as `/dev/stderr`. It fails with `ENXIO`.
 The server gives the command a socket for each, and Linux opens no socket by a path.
-`echo hi >&2` writes to the same stderr without opening it, and works.
+`echo hi >&2` writes to the same STDERR without opening it, and works.
 Docker gives a FIFO for each, and `echo hi > /dev/stderr` works there.
