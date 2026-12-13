@@ -2,6 +2,7 @@
 
 import type {WayuseClient} from "wayuse"
 import {MAX_OUTPUTS} from "../screen/outputs.ts"
+import {HOME} from "./dockerfile-user.ts"
 import {type BuildOptions, PORT} from "./dockerfile.ts"
 
 type Resolved = WayuseClient.Config
@@ -11,9 +12,6 @@ export const SERVICE = "wayuse"
 
 /** The volume of compose.yml, which keeps the home of wayuse. */
 export const VOLUME = "wayuse_home"
-
-/** Where the container has the volume. A new volume takes what the image has there, once. */
-export const VOLUME_TARGET = "/home/wayuse"
 
 // Two buffers of 4 bytes a pixel for a screen at its largest, and half as much again for room.
 const SHM_BYTES_PER_PIXEL = 12
@@ -102,5 +100,5 @@ ${portLinesOf(config, options) || "↵"}
       # A value from the shell or from the file of --env-file wins.
 ${environmentOf(config)}
     volumes:
-      - "${VOLUME}:${VOLUME_TARGET}"
+      - "${VOLUME}:${HOME}"
 `.trimStart().replace(/^↵\n/gm, "")

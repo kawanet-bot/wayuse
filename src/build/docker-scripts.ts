@@ -1,7 +1,8 @@
 // The scripts beside the Dockerfile that build and run the image without Docker Compose, such as from a systemd unit.
 
 import type {WayuseClient} from "wayuse"
-import {HOST_GATEWAY, SERVICE, VOLUME, VOLUME_TARGET, passedOf, portsOf, shmSizeOf} from "./compose.ts"
+import {HOST_GATEWAY, SERVICE, VOLUME, passedOf, portsOf, shmSizeOf} from "./compose.ts"
+import {HOME} from "./dockerfile-user.ts"
 import type {BuildOptions} from "./dockerfile.ts"
 import {shellDefaultsOf} from "./shell-env.ts"
 
@@ -58,7 +59,7 @@ exec docker run --rm --name ${containerOf(options)} \\
     --shm-size ${shmSizeOf(config, options)} \\
     --add-host ${HOST_GATEWAY} \\
 ${runOptionsOf(config, options)}
-    -v ${volumeOf(options)}:${VOLUME_TARGET} \\
+    -v ${volumeOf(options)}:${HOME} \\
     "$@" \\
     "$WAYUSE_IMAGE"
 `.trimStart()

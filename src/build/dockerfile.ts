@@ -1,4 +1,5 @@
 import type {WayuseClient} from "wayuse"
+import {HOME, SUDO_SETUP, USER, USER_PATH, userSetup} from "./dockerfile-user.ts"
 
 type Resolved = WayuseClient.Config
 
@@ -62,22 +63,9 @@ RUN curl -sSfo /tmp/chrome.deb "https://dl.google.com/linux/direct/google-chrome
     rm -f /tmp/chrome.deb
 `.trim()
 
-// The user Ubuntu ships holds uid 1000 and gives way.
-const userSetup = (uid: number): string => `
-RUN userdel -r ubuntu && \\
-    useradd -m -u ${uid} -s /bin/bash wayuse && \\
-    install -d -m 700 -o wayuse -g wayuse /run/wayuse
-`.trim()
-
 // Where a project drops scripts of its own for the container to run. The image leaves them empty.
 const DROP_IN_DIRS = `
 RUN install -d /etc/wayuse/prestart.d /etc/wayuse/poststart.d /etc/wayuse/service.d
-`.trim()
-
-// With no password: neither a terminal nor wayuse exec has where to ask for one.
-const SUDO_SETUP = `
-RUN echo "wayuse ALL=(ALL) NOPASSWD:ALL" > /etc/sudoers.d/wayuse && \\
-    chmod 440 /etc/sudoers.d/wayuse
 `.trim()
 
 // The build fails on a name tzdata and tzdata-legacy do not have, rather than leaving a dangling link.
@@ -109,14 +97,11 @@ export const RUNTIME_ENV = [
     "SWAYSOCK=/run/wayuse/sway.sock",
 ]
 
-// Where a user's own commands go by the XDG Base Directory Specification. ~/.profile adds it for a login shell alone, which the server is not.
-const USER_PATH = "PATH=/home/wayuse/.local/bin:$PATH"
-
 // container-start.sh reads the directories of the image for what to run, so no setting reaches this.
 const RUNTIME = `
 EXPOSE ${PORT}
-USER wayuse
-WORKDIR /home/wayuse
+USER ${USER}
+WORKDIR ${HOME}
 ENV ${RUNTIME_ENV.join(" ")}
 ENV ${USER_PATH}
 ENTRYPOINT ${JSON.stringify(["/usr/bin/tini", "--"])}
