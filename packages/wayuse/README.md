@@ -19,6 +19,7 @@ WAYUSE_JWT=...                              # see TOKENS below
 npx wayuse chrome open https://example.com/ # open the URL in Chrome, filling the screen
 npx wayuse slot capture -o screen.png       # a PNG of the screen
 npx wayuse chrome eval 'document.title'     # run JavaScript in the page
+npx wayuse chrome eval - < script.js        # a longer one, from a file
 npx wayuse chrome capture -o page.jpg       # a JPEG of the page alone
 npx wayuse slot list                        # every screen, as JSON
 npx wayuse exec ps aux                      # run a command in the container
@@ -77,7 +78,8 @@ Usage: wayuse <command> [options]
   chrome click <x> <y> [--tab <id>] [--button <button>]
                                   click a pixel of the tab's capture
   chrome eval <expression> [--tab <id>] [--format text]
-                                  evaluate JavaScript in the tab's page, and print the result, or its value alone
+                                  evaluate JavaScript in the tab's page, and print the result, or its value alone.
+                                  "-" as the expression takes it from STDIN: chrome eval - < file.js
   exec [-t] [-w <dir>] <command> [<arg>...]
                                   run the command in the container, from <dir> with -w, and exit with its exit code,
                                   or with -t in a terminal, as docker exec -it does

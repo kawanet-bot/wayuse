@@ -1,3 +1,4 @@
+import {text} from "node:stream/consumers"
 import {parseArgs} from "node:util"
 import type {WayuseClient} from "wayuse"
 import {clientOf} from "./cli-api.ts"
@@ -78,8 +79,9 @@ const runChrome = async (client: Client, command: string | undefined, args: stri
     }
 
     if (command === "eval") {
-        const [expression] = args
-        if (!expression) throw new UsageError("chrome eval takes an expression")
+        // A lone "-" is no JavaScript, so it stands for STDIN: a script too long for a command line, or one that holds a secret.
+        const expression = args[0] === "-" ? io.stdin && await text(io.stdin) : args[0]
+        if (!expression) throw new UsageError("chrome eval takes an expression, or - for one on STDIN")
         const result = await client.evaluateChromeTab(await tabIdOf(client, values.tab), expression)
         return values.format === "text" ? void io.stdout.write(`${textOf(result)}\n`) : printJson(io, result)
     }
