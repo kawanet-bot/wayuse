@@ -148,6 +148,19 @@ describe(TITLE, () => {
         assert.match(dockerfile, /^ENV PATH=\/home\/wayuse\/\.local\/bin:\$PATH$/m)
     })
 
+    it("names the user and its home after user.name, and leaves the directories of wayuse as they are", () => {
+        const named = resolveConfig({user: {name: "alice", uid: 2000}, terminal: {shell: "/usr/bin/bash", sudo: true}}, "wayuse.config.ts")
+        const files = generatedFilesOf(named)
+        const dockerfile = files["Dockerfile"]!
+        assert.match(dockerfile, /^ {4}useradd -m -u 2000 -s \/bin\/bash alice && \\\n {4}install -d -m 700 -o alice -g alice \/run\/wayuse$/m)
+        assert.match(dockerfile, /^RUN echo "alice ALL=\(ALL\) NOPASSWD:ALL" > \/etc\/sudoers\.d\/wayuse && \\$/m)
+        assert.match(dockerfile, /^USER alice\nWORKDIR \/home\/alice\nENV XDG_RUNTIME_DIR=\/run\/wayuse /m)
+        assert.match(dockerfile, /^ENV PATH=\/home\/alice\/\.local\/bin:\$PATH$/m)
+        assert.match(files["compose.yml"]!, /^ {6}- "wayuse_home:\/home\/alice"$/m)
+        assert.match(files["docker-run.sh"]!, /^ {4}-v wayuse_wayuse_home:\/home\/alice \\$/m)
+        assert.equal(JSON.parse(files["rootfs/opt/wayuse/wayuse.config.json"]!).user.name, "alice")
+    })
+
     it("installs sudo and lets wayuse use it with no password, only in an image with terminal.sudo", () => {
         const without = generatedFilesOf(resolveConfig({terminal: {shell: "/usr/bin/bash"}}, "wayuse.config.ts"))["Dockerfile"]!
         assert.doesNotMatch(without, /sudo/)

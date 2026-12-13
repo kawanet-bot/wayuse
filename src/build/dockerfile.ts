@@ -1,4 +1,5 @@
 import type {WayuseClient} from "wayuse"
+import {homeOf, sudoSetup, userPathOf, userSetup} from "./dockerfile-user.ts"
 
 type Resolved = WayuseClient.Config
 
@@ -62,22 +63,9 @@ RUN curl -sSfo /tmp/chrome.deb "https://dl.google.com/linux/direct/google-chrome
     rm -f /tmp/chrome.deb
 `.trim()
 
-// The user Ubuntu ships holds uid 1000 and gives way.
-const userSetup = (uid: number): string => `
-RUN userdel -r ubuntu && \\
-    useradd -m -u ${uid} -s /bin/bash wayuse && \\
-    install -d -m 700 -o wayuse -g wayuse /run/wayuse
-`.trim()
-
 // Where a project drops scripts of its own for the container to run. The image leaves them empty.
 const DROP_IN_DIRS = `
 RUN install -d /etc/wayuse/prestart.d /etc/wayuse/poststart.d /etc/wayuse/service.d
-`.trim()
-
-// With no password: neither a terminal nor wayuse exec has where to ask for one.
-const SUDO_SETUP = `
-RUN echo "wayuse ALL=(ALL) NOPASSWD:ALL" > /etc/sudoers.d/wayuse && \\
-    chmod 440 /etc/sudoers.d/wayuse
 `.trim()
 
 // The build fails on a name tzdata and tzdata-legacy do not have, rather than leaving a dangling link.
@@ -109,16 +97,13 @@ export const RUNTIME_ENV = [
     "SWAYSOCK=/run/wayuse/sway.sock",
 ]
 
-// Where a user's own commands go by the XDG Base Directory Specification. ~/.profile adds it for a login shell alone, which the server is not.
-const USER_PATH = "PATH=/home/wayuse/.local/bin:$PATH"
-
-// container-start.sh reads the directories of the image for what to run, so no setting reaches this.
-const RUNTIME = `
+// container-start.sh reads the directories of the image for what to run, so no setting reaches the command.
+const runtimeOf = ({user}: Resolved): string => `
 EXPOSE ${PORT}
-USER wayuse
-WORKDIR /home/wayuse
+USER ${user.name}
+WORKDIR ${homeOf(user)}
 ENV ${RUNTIME_ENV.join(" ")}
-ENV ${USER_PATH}
+ENV ${userPathOf(user)}
 ENTRYPOINT ${JSON.stringify(["/usr/bin/tini", "--"])}
 CMD ${JSON.stringify(["/opt/wayuse/bin/container-start.sh"])}
 `.trim()
@@ -140,14 +125,14 @@ export const dockerfileOf = (config: Resolved): string => {
         // After the packages, so turning it on or off installs none of them again.
         redir && aptInstall(["redir"]),
         sudo && aptInstall(["sudo"]),
-        userSetup(config.user.uid),
+        userSetup(config.user),
         DROP_IN_DIRS,
-        sudo && SUDO_SETUP,
+        sudo && sudoSetup(config.user),
         timezoneSetup(config.timezone),
         // Last of the installs: the server's range changes with each version of the build.
         NPM_INSTALL,
         ROOTFS_COPY,
-        RUNTIME,
+        runtimeOf(config),
     ]
 
     return steps.filter(step => step).join("\n\n") + "\n"

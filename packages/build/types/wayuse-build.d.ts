@@ -73,7 +73,9 @@ export declare namespace WayuseBuild {
     }
 
     interface UserConfig {
-        /** The uid of the user `wayuse`, to match the owner of a directory the host mounts. Default: the one of the user that builds, or 1000 for one below it. */
+        /** The name of the user, whose home is /home/<name>. Default: "wayuse". */
+        name?: string
+        /** The uid of the user, to match the owner of a directory the host mounts. Default: the one of the user that builds, or 1000 for one below it. */
         uid?: number
     }
 

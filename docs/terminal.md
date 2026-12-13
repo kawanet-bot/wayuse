@@ -23,9 +23,10 @@ When its output closes first, as in `| head -1`, it exits with `141` and hangs u
 ## THE COMMAND
 
 A command runs as the user `wayuse`, the user of the server, and with the server's environment.
-It starts in `/home/wayuse`, unless `-w` names another directory. Its `SHELL` is `terminal.shell`.
+It starts in `/home/wayuse`, the home of that user, unless `-w` names another directory. Its `SHELL` is `terminal.shell`.
 
 Its `PATH` starts with `/home/wayuse/.local/bin`.
+With `user.name` of the configuration, the user has that name, and `/home/<name>` is in place of `/home/wayuse`.
 The home is a volume, so a command installed there outlives the container and is found the next time.
 
 In an image built with `terminal.sudo`, `sudo` makes the command root, and asks for no password:
