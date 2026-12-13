@@ -30,6 +30,7 @@ node_modules
 nohup.out
 npm-debug.log*
 package-lock.json
+packages/build/samples/*/wayuse.config.mjs
 pnpm-lock.yaml
 tmp
 ~$*

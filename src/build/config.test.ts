@@ -76,6 +76,13 @@ describe(TITLE, () => {
         assert.equal(sample.user?.name, resolveConfig({}, "wayuse.config.ts").user.name)
     })
 
+    // A configuration that imports the sample gets the .mjs, as the package exports it.
+    it("ships the sample as .mjs too, with what the .ts has", async () => {
+        const {default: sample} = await import("../../packages/build/samples/quickstart/wayuse.config.ts")
+        const {default: shipped} = await import("@wayuse/build/samples/quickstart/wayuse.config.mjs")
+        assert.deepEqual(shipped, sample)
+    })
+
     it("takes the values of the pages as given, an empty one among them, and the defaults for the rest", () => {
         assert.deepEqual(consoleVarsOf({}), {icon: "🖥️", title: "wayuse"})
         assert.deepEqual(consoleVarsOf({console: {vars: {title: "my-wayuse"}}}), {icon: "🖥️", title: "my-wayuse"})

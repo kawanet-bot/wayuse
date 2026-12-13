@@ -26,6 +26,10 @@
       "types": "./types/wayuse-build.d.ts",
       "module-sync": "./dist/wayuse-build.js",
       "import": "./dist/wayuse-build.js"
+    },
+    "./samples/*/wayuse.config.mjs": {
+      "types": "./types/wayuse.config.d.ts",
+      "default": "./samples/*/wayuse.config.mjs"
     }
   },
   "files": [
@@ -36,6 +40,7 @@
     "LICENSE",
     "README.md",
     "samples/*/docker-compose.yml",
+    "samples/*/wayuse.config.mjs",
     "samples/*/wayuse.config.ts",
     "types/*.d.ts"
   ],

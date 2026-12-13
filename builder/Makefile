@@ -17,6 +17,7 @@ BUILD_DST := ../packages/build/dist/wayuse-build.js
 SERVER_DST := ../packages/server/dist/wayuse-server.js
 CLIENT_DST := ../packages/wayuse/dist/wayuse-client.js
 CONSOLE_DST := ../packages/build/dist/console/login.js
+SAMPLE_DST := $(patsubst %.ts,%.mjs,$(wildcard ../packages/build/samples/*/wayuse.config.ts))
 
 BUILD_CONFIG := ./rollup-build.config.ts
 SERVER_CONFIG := ./rollup-server.config.ts
@@ -34,7 +35,7 @@ SERVER_MAX_BYTES := 200000
 CLIENT_MAX_BYTES := 60000
 CONSOLE_MAX_BYTES := 60000
 
-ALL := $(BUILD_DST) $(SERVER_DST) $(CLIENT_DST) $(CONSOLE_DST)
+ALL := $(BUILD_DST) $(SERVER_DST) $(CLIENT_DST) $(CONSOLE_DST) $(SAMPLE_DST)
 README := $(BUILD_README) $(SERVER_README) $(CLIENT_README)
 
 # The build and the tests run .ts as it is, which takes Node's own type stripping: 22.18 and up.
@@ -89,6 +90,10 @@ $(CONSOLE_DST): $(CONSOLE_CONFIG) $(CONSOLE_SRC) $(SHARED_SRC) $(ROLLUP_SRC)
 	@ls -l $(dir $@)
 	@test "$$(cat $(dir $@)*.js | wc -c)" -le $(CONSOLE_MAX_BYTES) || { echo "ERROR: $(dir $@) exceeds $(CONSOLE_MAX_BYTES) byte cap" >&2; exit 1; }
 	@echo ""
+
+# A configuration imports a sample from the package, where Node.js reads the .mjs and not the .ts.
+../packages/build/samples/%/wayuse.config.mjs: ../packages/build/samples/%/wayuse.config.ts ./sample-mjs.ts
+	node ./sample-mjs.ts $< $@
 
 # Each README shows what --help prints. usage.ts is the one to edit, and the others are what its text takes in.
 $(BUILD_README): ../src/build/usage.ts ./readme-usage.ts
