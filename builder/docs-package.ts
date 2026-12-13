@@ -2,7 +2,7 @@
 // Usage: node docs-package.ts <page.md>
 
 import {readFileSync, writeFileSync} from "node:fs"
-import sample from "../packages/build/sample/wayuse.config.ts"
+import sample from "../packages/build/samples/quickstart/wayuse.config.ts"
 import {resolveConfig} from "../src/build/config.ts"
 import {npmPackageOf} from "../src/build/npm-package.ts"
 

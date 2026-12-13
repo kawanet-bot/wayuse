@@ -51,7 +51,8 @@ test-cli:
 test-build:
 	/bin/rm -fr tmp
 	mkdir -p tmp
-	cp ../../$(BUILD_PKG)/sample/* tmp/
+	cp ../../$(BUILD_PKG)/samples/quickstart/wayuse.config.ts tmp/
+	cp ../../$(BUILD_PKG)/samples/quickstart/docker-compose.yml tmp/
 	cd tmp && ../../../$(BUILD_PKG)/bin/wayuse-build.js > /dev/null
 	[ -s tmp/docker/wayuse/Dockerfile ]
 	[ -x tmp/docker/wayuse/rootfs/opt/wayuse/bin/supervise.sh ]

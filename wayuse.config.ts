@@ -2,7 +2,7 @@
  * @see https://github.com/kawanet/wayuse/blob/main/docs/quickstart.md
  */
 
-import config from "./packages/build/sample/wayuse.config.ts"
+import config from "./packages/build/samples/quickstart/wayuse.config.ts"
 
 if (!process.env.NODE_ENV) {
     config.terminal!.sudo = true

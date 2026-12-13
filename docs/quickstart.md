@@ -12,7 +12,8 @@ mkdir my-wayuse && cd my-wayuse           # a directory of the project's own
 npm init -y                               # a package.json to install into
 npm pkg set type=module                   # Node.js reads wayuse.config.ts as an ES module
 npm install -D wayuse @wayuse/build       # the CLI, and what writes the build directory
-cp node_modules/@wayuse/build/sample/* .  # wayuse.config.ts and docker-compose.yml, to start from
+cp node_modules/@wayuse/build/samples/quickstart/wayuse.config.ts .    # the configuration, to start from
+cp node_modules/@wayuse/build/samples/quickstart/docker-compose.yml .  # the compose file of the project
 ```
 
 Every command below runs from that directory.
@@ -57,7 +58,7 @@ The `docker-compose.yml` of the sample includes the `compose.yml` the build writ
 The `export` line gives the shell the public key, and Docker Compose takes it from there. No key is copied into the project.
 `compose.yml` passes on `WAYUSE_JWT_PUBLIC_KEY` and names no private key, so the private one stays out of the container.
 
-[The sample configuration](../packages/build/sample/wayuse.config.ts) is the whole image: Chrome and its policies, the fonts, the size of the screen, the time zone, the shell that `wayuse exec` runs.
+[The sample configuration](../packages/build/samples/quickstart/wayuse.config.ts) is the whole image: Chrome and its policies, the fonts, the size of the screen, the time zone, the shell that `wayuse exec` runs.
 It writes out the defaults, so every line is one to change or to delete, and [The configuration](configuration.md#the-items) has the table of them.
 
 ## THE COMMANDS

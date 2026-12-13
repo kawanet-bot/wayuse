@@ -101,7 +101,7 @@ $(CLIENT_README): ../src/client/usage.ts ../src/client/cli-api.ts ./readme-usage
 	node ./readme-usage.ts $< CLIENT_USAGE $@
 
 # The page shows the package.json of the sample's image. The sample imports the build, and the versions come from its package.json.
-$(CONTAINER_DOC): ./docs-package.ts ../src/build/npm-package.ts ../packages/build/sample/wayuse.config.ts $(BUILD_DST)
+$(CONTAINER_DOC): ./docs-package.ts ../src/build/npm-package.ts ../packages/build/samples/quickstart/wayuse.config.ts $(BUILD_DST)
 	node $< $@
 
 ####

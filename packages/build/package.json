@@ -35,8 +35,8 @@
     "dist/wayuse-build.js",
     "LICENSE",
     "README.md",
-    "sample/docker-compose.yml",
-    "sample/wayuse.config.ts",
+    "samples/*/docker-compose.yml",
+    "samples/*/wayuse.config.ts",
     "types/*.d.ts"
   ],
   "homepage": "https://github.com/kawanet/wayuse/tree/main/packages/build#readme",

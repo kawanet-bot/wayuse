@@ -114,8 +114,8 @@ describe(TITLE, () => {
 
     // The sample's two files are copied together, so nothing but this test holds the path of one in the other.
     it("includes in the sample the compose file the sample's build writes", async () => {
-        const {default: sample} = await import("../../packages/build/sample/wayuse.config.ts")
-        const compose = readFileSync(new URL("../../packages/build/sample/docker-compose.yml", import.meta.url), "utf8")
+        const {default: sample} = await import("../../packages/build/samples/quickstart/wayuse.config.ts")
+        const compose = readFileSync(new URL("../../packages/build/samples/quickstart/docker-compose.yml", import.meta.url), "utf8")
         assert.equal(compose.match(/^include:\n(?: +#.*\n)* +- "(.+)"$/m)?.[1], `${sample.output?.dir}/compose.yml`)
     })
 
