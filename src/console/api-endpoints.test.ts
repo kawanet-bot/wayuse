@@ -96,12 +96,12 @@ describe(TITLE, () => {
             const command = cliOf(endpoint, VALUES)
             if (!command) continue
 
-            // A command that reads its standard input comes after the printf that gives it: printf %s <value> | npx wayuse ...
+            // A command that reads its STDIN comes after the printf that gives it: printf %s <value> | npx wayuse ...
             const words = shellSplit(command)
             const pipe = words.indexOf("|")
             const stdin = pipe < 0 ? undefined : Readable.from([words[2]!])
 
-            // Without "-o <file>" a capture goes to the standard output, and the test writes no file.
+            // Without "-o <file>" a capture goes to STDOUT, and the test writes no file.
             const args = words.slice(pipe + 3).filter((word, i, all) => word !== "-o" && all[i - 1] !== "-o")
             sent.length = 0
             await runCLI(args, {env: {WAYUSE_JWT: server.jwt}, stdin, stdout: {write: () => undefined}, stderr: {write: () => undefined}, fetch})

@@ -11,7 +11,7 @@ export interface ExecRunOptions {
     log(message: string): void
 }
 
-// A later message may ask for a pause or for its end, end the stdin, or give the size of the terminal. Any other is left for a later version.
+// A later message may ask for a pause or for its end, end the STDIN, or give the size of the terminal. Any other is left for a later version.
 export const controlOf = (text: string): {pause?: unknown, eof?: unknown, tty?: unknown} => {
     try {
         return {...JSON.parse(text)}

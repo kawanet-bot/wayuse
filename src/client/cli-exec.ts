@@ -19,7 +19,7 @@ type ExecExit = WayuseClient.ExecExit
 type ExecPause = WayuseClient.ExecPause
 type ExecResize = WayuseClient.ExecResize
 
-// The low mark keeps the output busy while the server hears it may go on. The high one bounds the memory. The stdin waits on the same marks.
+// The low mark keeps the output busy while the server hears it may go on. The high one bounds the memory. The STDIN waits on the same marks.
 const HIGH_WATER = 1024 * 1024
 const LOW_WATER = 256 * 1024
 
@@ -94,7 +94,7 @@ const execOf = (url: string, protocols: string[], command: string[], cwd: string
         })
     }
 
-    // The server asks for a pause of the stdin, as this one does of the output. Its last message tells how the command ended.
+    // The server asks for a pause of the STDIN, as this one does of the output. Its last message tells how the command ended.
     const control = ({pause, code, ...rest}: Partial<ExecPause & ExecExit>) => {
         if (typeof pause === "boolean") input?.hold(pause)
         if (typeof code === "number") exit = {code, ...rest}

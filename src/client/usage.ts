@@ -12,14 +12,14 @@ Usage: wayuse <command> [options]
   slot list                       print every screen
   slot show [--slot <slot>]       print one screen
   slot capture [--slot <slot>] [-o <file>]
-                                  write a PNG of one screen (default: to the standard output)
+                                  write a PNG of one screen (default: to STDOUT)
   slot clear [--slot <slot>]      close every window on one screen
   slot click <x> <y> [--slot <slot>] [--button <button>]
                                   click a pixel of the screen's capture, whatever is there
   slot key <keys> [--slot <slot>] send keys to the screen: "ctrl+l .. ctrl+v .. Return"
   slot vnc [--slot <slot>]        issue a one-time ticket, and print the URL and subprotocols a WebSocket connects with
   clipboard get                   print the text on the clipboard
-  clipboard set                   put the text of the standard input on the clipboard, as it is
+  clipboard set                   put the text of STDIN on the clipboard, as it is
   status                          print the load and the memory of the host
   chrome list                     print every tab of Chrome
   chrome open <url> [--slot <slot>] [--size <width>x<height>] [--context temporary] [--add]

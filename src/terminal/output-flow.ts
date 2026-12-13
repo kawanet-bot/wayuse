@@ -1,4 +1,4 @@
-// Bytes that come faster than a writer can write them out: the output of exec to a client, or its stdin to the command. Web standards alone.
+// Bytes that come faster than a writer can write them out: the output of exec to a client, or its STDIN to the command. Web standards alone.
 
 export interface OutputFlowOptions {
     /** The bytes waiting, above which the sender is asked to pause. */

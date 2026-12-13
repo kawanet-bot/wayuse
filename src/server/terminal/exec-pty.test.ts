@@ -73,7 +73,7 @@ describe(TITLE, () => {
         await new Promise(resolve => server.close(resolve))
     })
 
-    it("runs the command in a terminal of the size asked, with its stderr on the channel of stdout", async () => {
+    it("runs the command in a terminal of the size asked, with its STDERR on the channel of STDOUT", async () => {
         const {output, channels, exit} = await exec({command: node(`process.stdout.write(\`\${process.stdout.isTTY} \${process.stdout.columns}x\${process.stdout.rows}\`); process.stderr.write(" err")`), tty: {cols: 100, rows: 30}})
         assert.equal(output, "true 100x30 err")
         assert.deepEqual([...channels], [1])
@@ -100,7 +100,7 @@ describe(TITLE, () => {
         assert.deepEqual(exit, {code: 0})
     })
 
-    it("passes the keys to the terminal, which echoes them, and ignores the end of the stdin", async () => {
+    it("passes the keys to the terminal, which echoes them, and ignores the end of the STDIN", async () => {
         const ws = await open()
         const received = receive(ws)
         ws.send(JSON.stringify({command: node(`process.stdin.on("data", data => { process.stdout.write(\`got \${JSON.stringify(String(data))}\`); process.exit() }).on("end", () => { process.stdout.write("end"); process.exit() })`), tty: TTY}))

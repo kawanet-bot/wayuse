@@ -56,7 +56,7 @@ export const printJson = (io: CLIIO, value: unknown): void => {
     io.stdout.write(jsonOf(value))
 }
 
-// A capture is written as it is, to the file or else to the standard output for a pipe.
+// A capture is written as it is, to the file or else to STDOUT for a pipe.
 export const writeOutput = (io: CLIIO, file: string | undefined, data: string | Uint8Array): Promise<void> | void =>
     (file ? writeFile(file, data) : void io.stdout.write(data))
 

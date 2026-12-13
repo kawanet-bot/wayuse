@@ -18,7 +18,7 @@ export interface Endpoint {
     shows?: "image" | "text"
     /** The arguments of the wayuse command: a word as it is, `:field` for a value, and an option goes with the value after it. */
     cli?: string[]
-    /** The field the command reads on its standard input, and takes as no argument. */
+    /** The field the command reads on its STDIN, and takes as no argument. */
     stdin?: Field
     /** Offered only by an image that has this application. */
     app?: "chrome"

@@ -74,7 +74,7 @@ const resize = (pty: IPty, {cols, rows}: ExecTty): void => {
 
 const signalOf = (signal: number): string | undefined => Object.entries(osConstants.signals).find(([, number]) => number === signal)?.[0]
 
-/** Runs the command in a terminal of the size given. Its stdout and stderr are the terminal, and come on the channel of stdout. */
+/** Runs the command in a terminal of the size given. Its STDOUT and STDERR are the terminal, and come on the channel of STDOUT. */
 export const runWithPty = (ws: WebSocket, {command: [file, ...args], cwd}: ExecRequest, {cols, rows}: ExecTty, {shell, log}: ExecRunOptions): void => {
     const started = Date.now()
 
@@ -130,7 +130,7 @@ export const runWithPty = (ws: WebSocket, {command: [file, ...args], cwd}: ExecR
         release()
     }, WATCH_MS)
 
-    // The keys go to the terminal, which echoes them. A terminal has no end of its stdin, and a client with none has nothing to type.
+    // The keys go to the terminal, which echoes them. A terminal has no end of its STDIN, and a client with none has nothing to type.
     ws.on("message", (data, isBinary) => {
         if (isBinary) {
             const bytes = data as Buffer

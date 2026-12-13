@@ -20,7 +20,7 @@ const runClipboard = async (client: WayuseClient.Client, command: string | undef
 
     // The text is read and not given as an argument, where a password would show in the list of processes.
     if (command === "set") {
-        if (args.length || !io.stdin || io.stdin.isTTY) throw new UsageError("clipboard set takes the text on the standard input, and no argument")
+        if (args.length || !io.stdin || io.stdin.isTTY) throw new UsageError("clipboard set takes the text on STDIN, and no argument")
         return void await client.setClipboard(await text(io.stdin))
     }
 

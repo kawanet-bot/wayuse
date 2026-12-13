@@ -98,7 +98,7 @@ describe(TITLE, () => {
         assert.equal(JSON.parse((await run(["slot", "show", "--slot", "HEADLESS-2"])).stdout).id, "HEADLESS-2")
     })
 
-    it("writes a capture to the standard output as bytes, or to the file -o names", async () => {
+    it("writes a capture to STDOUT as bytes, or to the file -o names", async () => {
         const {out} = await run(["slot", "capture", "--slot", "HEADLESS-1"])
         assert.deepEqual(Buffer.from(out[0] as Uint8Array), PNG_SIGNATURE)
 
@@ -138,7 +138,7 @@ describe(TITLE, () => {
         }
     })
 
-    it("puts the standard input on the clipboard as it is, with its line breaks", async () => {
+    it("puts STDIN on the clipboard as it is, with its line breaks", async () => {
         const sent: unknown[] = []
         const fetch: CLIIO["fetch"] = async (_url, init) => Response.json({sent: sent.push(JSON.parse(String(init?.body)))})
         const code = await runCLI(["clipboard", "set"], {env: {}, stdin: Readable.from(["two\n", "lines\n"]), stdout: {write: () => 0}, stderr: {write: () => 0}, fetch})
@@ -154,7 +154,7 @@ describe(TITLE, () => {
             const err: string[] = []
             const code = await runCLI([...args], {env: {}, stdin, stdout: {write: () => 0}, stderr: {write: data => err.push(String(data))}, fetch})
             assert.equal(code, 95, args.join(" "))
-            assert.match(err.join(""), /^clipboard set takes the text on the standard input/, args.join(" "))
+            assert.match(err.join(""), /^clipboard set takes the text on STDIN/, args.join(" "))
         }
     })
 

@@ -65,7 +65,7 @@ const runChrome = async (client: Client, command: string | undefined, args: stri
 
     if (command === "capture") {
         const {jpeg, videoGeometry} = await client.captureChromeTab(await tabIdOf(client, values.tab))
-        // Beside the image rather than in it: the standard output may be the image itself.
+        // Beside the image rather than in it: STDOUT may be the image itself.
         if (videoGeometry) io.stderr.write(`video: ${videoGeometry}\n`)
         return writeOutput(io, values.output, jpeg)
     }

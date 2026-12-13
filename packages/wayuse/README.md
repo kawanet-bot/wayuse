@@ -22,12 +22,12 @@ npx wayuse chrome eval 'document.title'     # run JavaScript in the page
 npx wayuse chrome capture -o page.jpg       # a JPEG of the page alone
 npx wayuse slot list                        # every screen, as JSON
 npx wayuse exec ps aux                      # run a command in the container
-echo uptime | npx wayuse exec sh            # with its stdin from a pipe or a file
+echo uptime | npx wayuse exec sh            # with its STDIN from a pipe or a file
 npx wayuse exec -t top                      # in a terminal, as docker exec -it does
 ```
 
 `exec` runs a command only in an image built with `terminal.shell`: see [@wayuse/build](../build/README.md#configuration).
-[docs/terminal.md](https://github.com/kawanet/wayuse/blob/main/docs/terminal.md#wayuse-exec) shows what it does with its stdin, and how it exits.
+[docs/terminal.md](https://github.com/kawanet/wayuse/blob/main/docs/terminal.md#wayuse-exec) shows what it does with its STDIN, and how it exits.
 
 A server on the host, such as `wrangler dev`, is opened as `http://host.docker.internal:<port>/`.
 The container and the server each need a setting for that: see [docs/container.md](https://github.com/kawanet/wayuse/blob/main/docs/container.md#a-server-on-the-host).
@@ -55,14 +55,14 @@ Usage: wayuse <command> [options]
   slot list                       print every screen
   slot show [--slot <slot>]       print one screen
   slot capture [--slot <slot>] [-o <file>]
-                                  write a PNG of one screen (default: to the standard output)
+                                  write a PNG of one screen (default: to STDOUT)
   slot clear [--slot <slot>]      close every window on one screen
   slot click <x> <y> [--slot <slot>] [--button <button>]
                                   click a pixel of the screen's capture, whatever is there
   slot key <keys> [--slot <slot>] send keys to the screen: "ctrl+l .. ctrl+v .. Return"
   slot vnc [--slot <slot>]        issue a one-time ticket, and print the URL and subprotocols a WebSocket connects with
   clipboard get                   print the text on the clipboard
-  clipboard set                   put the text of the standard input on the clipboard, as it is
+  clipboard set                   put the text of STDIN on the clipboard, as it is
   status                          print the load and the memory of the host
   chrome list                     print every tab of Chrome
   chrome open <url> [--slot <slot>] [--size <width>x<height>] [--context temporary] [--add]

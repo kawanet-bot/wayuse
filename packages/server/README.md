@@ -128,7 +128,7 @@ Environment:
   WAYUSE_SCREEN_OUTPUTS  the number of screens, from 1 to 8 (default: screen.outputs of the configuration)
 ```
 
-The access log goes to the standard error, one line per response and without a time.
+The access log goes to STDERR, one line per response and without a time.
 
 ## SEE ALSO
 

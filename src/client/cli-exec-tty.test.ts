@@ -127,7 +127,7 @@ describe(TITLE, () => {
         assert.equal(unknown.shown(), "80 24\r\n")
     })
 
-    it("needs a terminal as its stdin, as docker exec -it does", async () => {
+    it("needs a terminal as its STDIN, as docker exec -it does", async () => {
         const piped = terminalOf({columns: 100, rows: 30})
         assert.equal(await server.run(["exec", "-t", "true"], piped, {stdin: Readable.from([])}), 95)
         assert.deepEqual(piped.steps, ["stderr the input device is not a TTY\n"])
