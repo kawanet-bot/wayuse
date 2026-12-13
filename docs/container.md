@@ -22,15 +22,15 @@ A build writes `rootfs/opt/wayuse/` anew, and its other files over those of the 
 `rootfs/opt/wayuse/` has a `.gitignore`, so git keeps none of it.
 Outside `rootfs/opt/wayuse/`, a file stays when the option that wrote it is removed. Remove it by hand.
 
-The image installs @wayuse/server from npm, the latest version that `^` of the build's version takes.
-The `package.json` that the sample's build writes, with `<version>` for the version of @wayuse/build:
+The image installs @wayuse/server from npm, the latest patch of the build's minor version.
+The `package.json` that the sample's build writes, for @wayuse/build 0.3.x:
 
 ```json
 {
   "name": "wayuse-image",
   "private": true,
   "dependencies": {
-    "@wayuse/server": "^<version>",
+    "@wayuse/server": "^0.3",
     "html-slim": "^0.5.0",
     "node-pty": "1.2.0-beta.19"
   }
