@@ -81,6 +81,11 @@ RUN npm install --prefix /opt/wayuse --omit=dev --no-audit --no-fund && \\
     npm cache clean --force
 `.trim()
 
+// The CLI alone goes on the PATH. The other commands of node_modules are the image's own.
+const CLI_LINK = `
+RUN ln -s /opt/wayuse/node_modules/.bin/wayuse /usr/local/bin/
+`.trim()
+
 // The modes of a build directory may be lost on the way, as in a zip, and tini then cannot start a script.
 const ROOTFS_COPY = `
 COPY rootfs/ /
@@ -131,6 +136,7 @@ export const dockerfileOf = (config: Resolved): string => {
         timezoneSetup(config.timezone),
         // Last of the installs: the server's range changes with each version of the build.
         NPM_INSTALL,
+        CLI_LINK,
         ROOTFS_COPY,
         runtimeOf(config),
     ]
