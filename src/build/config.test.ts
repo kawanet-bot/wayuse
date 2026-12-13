@@ -73,6 +73,7 @@ describe(TITLE, () => {
         assert.deepEqual(sample.apps?.chrome?.policies, DEFAULT_POLICIES)
         assert.deepEqual(sample.screen, resolveConfig({}, "wayuse.config.ts").screen)
         assert.deepEqual(sample.docker?.ports, dockerOf({}).ports)
+        assert.equal(sample.user?.name, resolveConfig({}, "wayuse.config.ts").user.name)
     })
 
     it("takes the values of the pages as given, an empty one among them, and the defaults for the rest", () => {
