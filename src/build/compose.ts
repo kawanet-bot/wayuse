@@ -2,7 +2,7 @@
 
 import type {WayuseClient} from "wayuse"
 import {MAX_OUTPUTS} from "../screen/outputs.ts"
-import {HOME} from "./dockerfile-user.ts"
+import {homeOf} from "./dockerfile-user.ts"
 import {type BuildOptions, PORT} from "./dockerfile.ts"
 
 type Resolved = WayuseClient.Config
@@ -10,7 +10,7 @@ type Resolved = WayuseClient.Config
 /** The service of compose.yml, after which Docker Compose names the image. */
 export const SERVICE = "wayuse"
 
-/** The volume of compose.yml, which keeps the home of wayuse. */
+/** The volume of compose.yml, which keeps the home of the user. */
 export const VOLUME = "wayuse_home"
 
 // Two buffers of 4 bytes a pixel for a screen at its largest, and half as much again for room.
@@ -82,7 +82,7 @@ ${headerOf(config)}
 # Include it from the project's compose file. Run alone, it takes this directory for the project.
 
 volumes:
-  # The home of wayuse outlives the image, with Chrome's profile in it.
+  # The home of ${config.user.name} outlives the image, with Chrome's profile in it.
   ${VOLUME}:
 
 services:
@@ -100,5 +100,5 @@ ${portLinesOf(config, options) || "↵"}
       # A value from the shell or from the file of --env-file wins.
 ${environmentOf(config)}
     volumes:
-      - "${VOLUME}:${HOME}"
+      - "${VOLUME}:${homeOf(config.user)}"
 `.trimStart().replace(/^↵\n/gm, "")

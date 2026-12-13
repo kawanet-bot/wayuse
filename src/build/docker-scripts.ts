@@ -2,7 +2,7 @@
 
 import type {WayuseClient} from "wayuse"
 import {HOST_GATEWAY, SERVICE, VOLUME, passedOf, portsOf, shmSizeOf} from "./compose.ts"
-import {HOME} from "./dockerfile-user.ts"
+import {homeOf} from "./dockerfile-user.ts"
 import type {BuildOptions} from "./dockerfile.ts"
 import {shellDefaultsOf} from "./shell-env.ts"
 
@@ -59,7 +59,7 @@ exec docker run --rm --name ${containerOf(options)} \\
     --shm-size ${shmSizeOf(config, options)} \\
     --add-host ${HOST_GATEWAY} \\
 ${runOptionsOf(config, options)}
-    -v ${volumeOf(options)}:${HOME} \\
+    -v ${volumeOf(options)}:${homeOf(config.user)} \\
     "$@" \\
     "$WAYUSE_IMAGE"
 `.trimStart()

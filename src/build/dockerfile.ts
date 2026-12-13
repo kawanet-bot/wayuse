@@ -1,5 +1,5 @@
 import type {WayuseClient} from "wayuse"
-import {HOME, SUDO_SETUP, USER, USER_PATH, userSetup} from "./dockerfile-user.ts"
+import {homeOf, sudoSetup, userPathOf, userSetup} from "./dockerfile-user.ts"
 
 type Resolved = WayuseClient.Config
 
@@ -97,13 +97,13 @@ export const RUNTIME_ENV = [
     "SWAYSOCK=/run/wayuse/sway.sock",
 ]
 
-// container-start.sh reads the directories of the image for what to run, so no setting reaches this.
-const RUNTIME = `
+// container-start.sh reads the directories of the image for what to run, so no setting reaches the command.
+const runtimeOf = ({user}: Resolved): string => `
 EXPOSE ${PORT}
-USER ${USER}
-WORKDIR ${HOME}
+USER ${user.name}
+WORKDIR ${homeOf(user)}
 ENV ${RUNTIME_ENV.join(" ")}
-ENV ${USER_PATH}
+ENV ${userPathOf(user)}
 ENTRYPOINT ${JSON.stringify(["/usr/bin/tini", "--"])}
 CMD ${JSON.stringify(["/opt/wayuse/bin/container-start.sh"])}
 `.trim()
@@ -125,14 +125,14 @@ export const dockerfileOf = (config: Resolved): string => {
         // After the packages, so turning it on or off installs none of them again.
         redir && aptInstall(["redir"]),
         sudo && aptInstall(["sudo"]),
-        userSetup(config.user.uid),
+        userSetup(config.user),
         DROP_IN_DIRS,
-        sudo && SUDO_SETUP,
+        sudo && sudoSetup(config.user),
         timezoneSetup(config.timezone),
         // Last of the installs: the server's range changes with each version of the build.
         NPM_INSTALL,
         ROOTFS_COPY,
-        RUNTIME,
+        runtimeOf(config),
     ]
 
     return steps.filter(step => step).join("\n\n") + "\n"
