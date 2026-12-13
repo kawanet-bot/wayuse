@@ -59,6 +59,12 @@ describe(TITLE, () => {
         assert.equal(exceptionMessageOf({text: "Uncaught"}), "Uncaught")
     })
 
+    it("adds the place of an exception that has no stack, as a stack writes one", () => {
+        assert.equal(exceptionMessageOf({text: "Uncaught", lineNumber: 6, columnNumber: 6, exception: {description: "SyntaxError: Unexpected token '='"}}), "Uncaught SyntaxError: Unexpected token '='\n    at <anonymous>:7:7")
+        assert.equal(exceptionMessageOf({text: "Uncaught", lineNumber: 2, columnNumber: 0, exception: {value: "a string"}}), `Uncaught "a string"\n    at <anonymous>:3:1`)
+        assert.equal(exceptionMessageOf({text: "Uncaught", lineNumber: 0, columnNumber: 0, exception: {description: "TypeError: no\n    at f (<anonymous>:3:14)"}}), "Uncaught TypeError: no\n    at f (<anonymous>:3:14)")
+    })
+
     it("tells the default context, one it made, and any other", async () => {
         const {cdp} = fakeChrome([])
         const contexts = createBrowserContexts(() => undefined)
