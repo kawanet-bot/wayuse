@@ -7,3 +7,4 @@ services:
   wayuse:
     volumes:
       - "./packages/server:/opt/wayuse/node_modules/@wayuse/server:ro"
+      - "./packages/wayuse:/opt/wayuse/node_modules/wayuse:ro"

@@ -26,6 +26,7 @@ CONSOLE_CONFIG := ./rollup-console.config.ts
 BUILD_README := ../packages/build/README.md
 SERVER_README := ../packages/server/README.md
 CLIENT_README := ../packages/wayuse/README.md
+CONTAINER_DOC := ../docs/container.md
 
 # A bundle past its cap has taken in a module meant to stay external. The files of a bundle count together.
 BUILD_MAX_BYTES := 60000
@@ -41,7 +42,7 @@ BUILDABLE := $(shell node -e 'console.log(process.features.typescript ? "YES" : 
 
 ####
 
-all: is-buildable $(ALL) $(README)
+all: is-buildable $(ALL) $(README) $(CONTAINER_DOC)
 
 # A build starts only where it can finish: with type stripping, and with the devDependencies installed.
 is-buildable:
@@ -98,6 +99,10 @@ $(SERVER_README): ../src/server/usage.ts ../src/server/defaults.ts ../src/screen
 
 $(CLIENT_README): ../src/client/usage.ts ../src/client/cli-api.ts ./readme-usage.ts
 	node ./readme-usage.ts $< CLIENT_USAGE $@
+
+# The page shows the package.json of the sample's image. The sample imports the build, and the versions come from its package.json.
+$(CONTAINER_DOC): ./docs-package.ts ../src/build/npm-package.ts ../packages/build/sample/wayuse.config.ts $(BUILD_DST)
+	node $< $@
 
 ####
 

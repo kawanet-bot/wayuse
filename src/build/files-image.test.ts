@@ -8,7 +8,7 @@ import type {WayuseClient} from "wayuse"
 import {DEFAULT_CONFIG} from "../server/defaults.ts"
 import {resolveConfig} from "./config.ts"
 import {generatedFilesOf, writeBuildDir} from "./files.ts"
-import {APP_PACKAGES, TERMINAL_PACKAGES} from "./npm-package.ts"
+import {APP_PACKAGES, TERMINAL_PACKAGES, rangeOf} from "./npm-package.ts"
 import {shellDefaultsOf} from "./shell-env.ts"
 import {VERSION} from "./version.ts"
 
@@ -52,7 +52,7 @@ describe(TITLE, () => {
         assert.equal(files["rootfs/opt/wayuse/service.d/redir-start.sh"], undefined)
         assert.equal(files["rootfs/etc/opt/chrome/policies/managed/wayuse.json"], undefined)
         assert.equal(files["rootfs/opt/wayuse/htdocs/console/config.json"], "{}\n")
-        assert.deepEqual(JSON.parse(files["rootfs/opt/wayuse/package.json"]!).dependencies, {"@wayuse/server": `^${VERSION}`})
+        assert.deepEqual(JSON.parse(files["rootfs/opt/wayuse/package.json"]!).dependencies, {"@wayuse/server": rangeOf(VERSION), "wayuse": rangeOf(VERSION)})
     })
 
     it("spaces the outputs apart for the widest screen", () => {
@@ -111,15 +111,27 @@ describe(TITLE, () => {
         assert.match(start, /^exec \/opt\/wayuse\/bin\/supervise\.sh \\\n {4}"redir -n :9223 127\.0\.0\.1:9222" \\\n {4}"redir -n :18081 host\.docker\.internal:18081"\n$/m)
     })
 
+    it("takes any patch of the build's minor for a wayuse package", () => {
+        assert.equal(rangeOf("0.3.0"), "^0.3")
+        assert.equal(rangeOf("0.3.5"), "^0.3")
+        assert.equal(rangeOf("1.20.3"), "^1.20")
+    })
+
+    it("puts the wayuse command of the image on the PATH", () => {
+        const dockerfile = generatedFilesOf(config)["Dockerfile"]!
+        assert.match(dockerfile, /^RUN ln -s \/opt\/wayuse\/node_modules\/\.bin\/wayuse \/usr\/local\/bin\/$/m)
+        assert.ok(dockerfile.indexOf("RUN npm install") < dockerfile.indexOf("RUN ln -s /opt/wayuse/node_modules"))
+    })
+
     it("installs what the server needs for Chrome beside the server", () => {
         const files = generatedFilesOf(config)
-        assert.deepEqual(JSON.parse(files["rootfs/opt/wayuse/package.json"]!).dependencies, {"@wayuse/server": `^${VERSION}`, "html-slim": "^0.5.0"})
+        assert.deepEqual(JSON.parse(files["rootfs/opt/wayuse/package.json"]!).dependencies, {"@wayuse/server": rangeOf(VERSION), "html-slim": "^0.5.0", "wayuse": rangeOf(VERSION)})
     })
 
     it("installs what the server needs for a terminal beside the server, only in an image with terminal", () => {
         const dependenciesOf = (config: WayuseClient.Config) => JSON.parse(generatedFilesOf(config)["rootfs/opt/wayuse/package.json"]!).dependencies
-        assert.deepEqual(dependenciesOf(resolveConfig({terminal: {shell: "/usr/bin/bash"}}, "wayuse.config.ts")), {"@wayuse/server": `^${VERSION}`, "node-pty": "1.2.0-beta.19"})
-        assert.deepEqual(dependenciesOf(resolveConfig({}, "wayuse.config.ts")), {"@wayuse/server": `^${VERSION}`})
+        assert.deepEqual(dependenciesOf(resolveConfig({terminal: {shell: "/usr/bin/bash"}}, "wayuse.config.ts")), {"@wayuse/server": rangeOf(VERSION), "node-pty": "1.2.0-beta.19", "wayuse": rangeOf(VERSION)})
+        assert.deepEqual(dependenciesOf(resolveConfig({}, "wayuse.config.ts")), {"@wayuse/server": rangeOf(VERSION), "wayuse": rangeOf(VERSION)})
     })
 
     // @wayuse/build does not depend on the server, so nothing but this test holds the two lists together.
