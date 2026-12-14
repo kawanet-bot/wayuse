@@ -76,13 +76,14 @@ export interface ClickRequest {
     button: string
     buttons: number
     modifiers: number
+    wait?: string
 }
 
 /**
  * Checks the body of POST /app/chrome/tab/:id/click, and turns bindsym's notation into what CDP takes.
  */
 export const resolveClickRequest = (body: unknown): ClickRequest => {
-    const {x, y, button = "button1"} = (body ?? {}) as Record<string, unknown>
+    const {x, y, button = "button1", wait} = (body ?? {}) as Record<string, unknown>
     if (!Number.isInteger(x) || (x as number) < 0) throw new HttpError(400, `Invalid x: ${JSON.stringify(x)}`)
     if (!Number.isInteger(y) || (y as number) < 0) throw new HttpError(400, `Invalid y: ${JSON.stringify(y)}`)
     if (typeof button !== "string") throw new HttpError(400, `Invalid button: ${JSON.stringify(button)}`)
@@ -91,5 +92,5 @@ export const resolveClickRequest = (body: unknown): ClickRequest => {
     const found = BUTTONS[key.toLowerCase()]
     if (!found) throw new HttpError(400, `Invalid button: ${button}`)
 
-    return {x: x as number, y: y as number, ...found, modifiers: modifiers.reduce((bits, modifier) => bits | MODIFIER_BITS[modifier], 0)}
+    return {x: x as number, y: y as number, ...found, modifiers: modifiers.reduce((bits, modifier) => bits | MODIFIER_BITS[modifier], 0), ...(wait != null && {wait: checkWait(wait)})}
 }

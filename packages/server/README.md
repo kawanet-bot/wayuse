@@ -35,7 +35,7 @@ An image built with `apps.chrome` also has these. A tab's id is the targetId of 
 | `GET /app/chrome/tab/` | Every tab, as `{"data": [...]}`. |
 | `PUT /app/chrome/tab/` | Closes every window on the slot, sets the screen to the size, and opens the URL in a window that fills it. Returns the new tab. |
 | `POST /app/chrome/tab/` | Opens the URL in one more window of the size, over what is on the slot. Returns the new tab. |
-| `GET /app/chrome/tab/:id` | One tab. |
+| `GET /app/chrome/tab/:id` | One tab. `?wait=load` answers after that event of its page. |
 | `DELETE /app/chrome/tab/:id` | Closes the tab, and returns it as it was. |
 | `GET /app/chrome/tab/:id/capture.jpg` | A JPEG of what the tab shows. `Page-Video-Geometry` tells where the page's main video is, as `880x495+16-427`. |
 | `GET /app/chrome/tab/:id/capture.html` | The tab's DOM as it is now, as HTML lightened by [html-slim](https://github.com/kawanet/html-slim): no scripts, styles or comments. Structured data (`application/ld+json`) stays. |
@@ -62,6 +62,13 @@ The body of PUT and POST:
 | `width`, `height` | the size in the image's configuration | Within the bounds in the image's configuration, given together. |
 | `context` | `"default"` | `"temporary"` opens the window in a context of its own, which shares no login and no cookie with any other. |
 | `wait` | not waited for | A lifecycle event of CDP's `Page` domain to answer after, by its own name: `DOMContentLoaded`, `load`, `networkAlmostIdle`, `networkIdle`. A 504 after 10 seconds without it. |
+
+The other requests of one tab take `wait` too, all but DELETE.
+
+| Request | Where | The event is of |
+|---|---|---|
+| `GET /app/chrome/tab/:id`, `capture.jpg`, `capture.html` | `?wait=load` | the load the page has now. One that is over already is not waited for. |
+| `POST .../click`, `POST .../evaluate` | `"wait": "load"` in the body | the page that the click or the expression leads to. Without a new page, it is the 504. |
 
 An error is answered as `{"error": {"message": "..."}}` with its status.
 The server takes its routes from `/`. A reverse proxy may put a path ahead of them.

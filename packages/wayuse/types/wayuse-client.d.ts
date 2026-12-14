@@ -207,6 +207,11 @@ export declare namespace WayuseClient {
         height?: number
         /** "temporary" shares no login and no cookie with any other window. Default: "default". */
         context?: "default" | "temporary"
+        /** As ChromeWaitOptions has it, for the page that opens. */
+        wait?: string
+    }
+
+    interface ChromeWaitOptions {
         /** A lifecycle event of CDP's Page domain to answer after: "load", "networkAlmostIdle". Default: the page is not waited for. */
         wait?: string
     }
@@ -218,6 +223,8 @@ export declare namespace WayuseClient {
         y: number
         /** In the notation of sway's bindsym: "button1" to "button3", with "shift+", "ctrl+", "mod1+" or "mod4+". Default: "button1". */
         button?: string
+        /** As ChromeWaitOptions has it, for the page the click leads to. */
+        wait?: string
     }
 
     /** The result of the Protocol's Runtime.evaluate, by value: a DOM element or a function has none. */
@@ -301,19 +308,19 @@ export declare namespace WayuseClient {
         getStatus(): Promise<Status>
 
         getChromeTabs(): Promise<ChromeTab[]>
-        getChromeTab(id: string): Promise<ChromeTab>
+        getChromeTab(id: string, options?: ChromeWaitOptions): Promise<ChromeTab>
         /** Closes every window on the slot, sets the screen to the size, and opens the URL in a window that fills it. */
         openChromeTab(request: ChromeOpenRequest): Promise<ChromeTab>
         /** Opens the URL in one more window of the size, over what is on the slot. */
         addChromeTab(request: ChromeOpenRequest): Promise<ChromeTab>
         /** Resolves to the tab as it was before it closed. */
         closeChromeTab(id: string): Promise<ChromeTab>
-        captureChromeTab(id: string): Promise<ChromeCapture>
+        captureChromeTab(id: string, options?: ChromeWaitOptions): Promise<ChromeCapture>
         /** The tab's DOM as it is now, as HTML without scripts, styles and what else a reader has no use for. */
-        captureChromeHtml(id: string): Promise<string>
+        captureChromeHtml(id: string, options?: ChromeWaitOptions): Promise<string>
         clickChromeTab(id: string, request: ChromeClickRequest): Promise<ChromeTab>
-        /** Rejects with an ApiError of status 400 when the expression throws. */
-        evaluateChromeTab(id: string, expression: string): Promise<ChromeEvaluateResult>
+        /** Rejects with an ApiError of status 400 when the expression throws. With options.wait it resolves after the page the expression leads to. */
+        evaluateChromeTab(id: string, expression: string, options?: ChromeWaitOptions): Promise<ChromeEvaluateResult>
     }
 
     interface CLIOptions {

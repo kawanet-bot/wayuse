@@ -50,6 +50,7 @@ export const createClient: typeof declared.createClient = ({url, token, fetch: f
 
     const slotPath = (id: string): string => `slot/${encodeURIComponent(id)}`
     const tabPath = (id: string): string => `app/chrome/tab/${encodeURIComponent(id)}`
+    const waitOf = (options?: WayuseClient.ChromeWaitOptions): string => (options?.wait ? `?wait=${encodeURIComponent(options.wait)}` : "")
 
     return {
         fetch: raw,
@@ -78,17 +79,17 @@ export const createClient: typeof declared.createClient = ({url, token, fetch: f
         getStatus: () => json("wayuse/status"),
 
         getChromeTabs: async () => (await json<WayuseClient.ChromeTabList>("app/chrome/tab/")).data,
-        getChromeTab: id => json(tabPath(id)),
+        getChromeTab: (id, options) => json(tabPath(id) + waitOf(options)),
         openChromeTab: request => json("app/chrome/tab/", "PUT", request),
         addChromeTab: request => json("app/chrome/tab/", "POST", request),
         closeChromeTab: id => json(tabPath(id), "DELETE"),
-        captureChromeTab: async id => {
-            const res = await request(`${tabPath(id)}/capture.jpg`)
+        captureChromeTab: async (id, options) => {
+            const res = await request(`${tabPath(id)}/capture.jpg${waitOf(options)}`)
             const videoGeometry = res.headers.get("page-video-geometry") ?? undefined
             return {jpeg: new Uint8Array(await res.arrayBuffer()), videoGeometry}
         },
-        captureChromeHtml: async id => (await request(`${tabPath(id)}/capture.html`)).text(),
+        captureChromeHtml: async (id, options) => (await request(`${tabPath(id)}/capture.html${waitOf(options)}`)).text(),
         clickChromeTab: (id, request) => json(`${tabPath(id)}/click`, "POST", request),
-        evaluateChromeTab: async (id, expression) => (await json<WayuseClient.ChromeEvaluateResponse>(`${tabPath(id)}/evaluate`, "POST", {expression})).result,
+        evaluateChromeTab: async (id, expression, options) => (await json<WayuseClient.ChromeEvaluateResponse>(`${tabPath(id)}/evaluate`, "POST", {expression, wait: options?.wait})).result,
     }
 }

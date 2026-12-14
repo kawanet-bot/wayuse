@@ -63,6 +63,11 @@ describe(TITLE, () => {
         assert.deepEqual(resolveClickRequest({x: 0, y: 0, button: "mod1+mod4+Button2"}), {x: 0, y: 0, button: "middle", buttons: 4, modifiers: 5})
     })
 
+    it("keeps the event a click waits for, and refuses what is no name", () => {
+        assert.equal(resolveClickRequest({x: 1, y: 2, wait: "load"}).wait, "load")
+        assert.throws(() => resolveClickRequest({x: 1, y: 2, wait: "a b"}), status(400, /Invalid wait/))
+    })
+
     it("refuses a click without whole coordinates, and a button CDP has none for", () => {
         for (const body of [undefined, {x: 1}, {x: -1, y: 0}, {x: 1.5, y: 0}, {x: "1", y: 0}]) {
             assert.throws(() => resolveClickRequest(body), status(400, /^Invalid [xy]/), JSON.stringify(body))

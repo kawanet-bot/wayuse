@@ -154,6 +154,25 @@ describe(TITLE, () => {
         assert.deepEqual(sent, [{url: "about:blank", wait: "networkAlmostIdle"}])
     })
 
+    it("sends --wait in the query of what reads a tab, and in the body of a click and an eval", async () => {
+        const sent: unknown[] = []
+        const fetch: CLIIO["fetch"] = async (url, init) => {
+            sent.push([init?.method ?? "GET", new URL(String(url)).pathname.split("/").pop() + new URL(String(url)).search, init?.body ? JSON.parse(String(init.body)) : undefined])
+            return Response.json({result: {type: "undefined"}})
+        }
+        const io = {env: {}, stdout: {write: () => 0}, stderr: {write: () => 0}, fetch}
+        for (const args of [["show"], ["capture"], ["html"], ["click", "1", "2"], ["eval", "go()"]]) {
+            assert.equal(await runCLI(["chrome", ...args, "--tab", "T", "--wait", "networkIdle"], io), 0, args.join(" "))
+        }
+        assert.deepEqual(sent, [
+            ["GET", "T?wait=networkIdle", undefined],
+            ["GET", "capture.jpg?wait=networkIdle", undefined],
+            ["GET", "capture.html?wait=networkIdle", undefined],
+            ["POST", "click", {x: 1, y: 2, wait: "networkIdle"}],
+            ["POST", "evaluate", {expression: "go()", wait: "networkIdle"}],
+        ])
+    })
+
     it("evaluates what STDIN gives for an expression of -, as it is", async () => {
         const sent: unknown[] = []
         const fetch: CLIIO["fetch"] = async (_url, init) => Response.json({result: {type: "number", value: sent.push(JSON.parse(String(init?.body)))}})
