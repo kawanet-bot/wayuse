@@ -14,6 +14,9 @@ import {watchLifecycle} from "./page-lifecycle.ts"
 // A server that holds back its answer would otherwise hold the request open. The same as the time --wait allows.
 const NAVIGATE_TIMEOUT = 10000
 
+// A Chrome that does not even close a tab is not waited for: the failure of the open is what the caller is told.
+const CLOSE_TIMEOUT = 2000
+
 /** "replace" closes what is on the slot and fills it. "add" puts one more window over what is there. */
 export type OpenMode = "replace" | "add"
 
@@ -49,7 +52,7 @@ export const openChromeTab = async (deps: ServerDeps, contexts: BrowserContexts,
     const findWindow = async () => [...(await getSwayWindows(exec))].map(([output, list]) => ({output, w: list.find(w => w.name.startsWith(title))})).find(v => v.w)
 
     // The slot's queue is held only until the navigation starts, so a slow URL does not hold back what comes next.
-    const {cdp, sessionId, targetId, navigated, loaded} = await locks.withSlot(slot, async () => {
+    const {cdp, sessionId, targetId, browserContextId, navigated, loaded} = await locks.withSlot(slot, async () => {
         const placement = await prepare(deps, request, mode)
         const cdp = await connectCDP(deps.cdpOrigin)
         let browserContextId: string | undefined
@@ -82,7 +85,7 @@ export const openChromeTab = async (deps: ServerDeps, contexts: BrowserContexts,
             // Asked for as the navigation starts, so its time limit also covers a server that holds back its answer.
             const loaded = lifecycle?.loaded(request.wait!)
             loaded?.catch(() => undefined)
-            return {cdp, sessionId, targetId: targetId!, navigated, loaded}
+            return {cdp, sessionId, targetId: targetId!, browserContextId, navigated, loaded}
         } catch (error) {
             // A half-opened window or context must not stay behind.
             if (targetId) await cdp.send("Target.closeTarget", {targetId}).catch(e => log(`${slot} ${e}`))
@@ -115,6 +118,16 @@ export const openChromeTab = async (deps: ServerDeps, contexts: BrowserContexts,
         // The answer should not carry the temporary title. A slow page is not waited for longer than asked.
         await waitFor(async () => !(await findWindow()), `Title not changed: ${url}`).catch(error => log(`${slot} ${error}`))
         return targetId
+    } catch (error) {
+        // A window still under its first title never began to load. No caller knows its id, so it would stay behind for good.
+        const discard = async () => {
+            if (!(await findWindow())) return
+            log(`${slot} discard ${targetId} ${url}`)
+            await cdp.send("Target.closeTarget", {targetId})
+            if (browserContextId) await contexts.dispose(cdp, browserContextId)
+        }
+        await withTimeout(discard(), CLOSE_TIMEOUT, `Tab not discarded: ${targetId}`).catch(e => log(`${slot} ${e}`))
+        throw error
     } finally {
         cdp.close()
     }
