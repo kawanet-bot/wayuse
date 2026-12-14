@@ -53,38 +53,39 @@ const sizeOf = (size: string | undefined): {width?: number, height?: number} => 
 }
 
 const runChrome = async (client: Client, command: string | undefined, args: string[], values: ChromeValues, io: CLIIO): Promise<void> => {
+    const {wait} = values
     if (command === "list") return printJson(io, await client.getChromeTabs())
 
     if (command === "open") {
         const [url] = args
         if (!url) throw new UsageError("chrome open takes a URL")
-        const request = {url, slot: values.slot, ...sizeOf(values.size), context: values.context as WayuseClient.ChromeOpenRequest["context"], wait: values.wait}
+        const request = {url, slot: values.slot, ...sizeOf(values.size), context: values.context as WayuseClient.ChromeOpenRequest["context"], wait}
         return printJson(io, await (values.add ? client.addChromeTab(request) : client.openChromeTab(request)))
     }
 
-    if (command === "show") return printJson(io, await client.getChromeTab(await tabIdOf(client, values.tab)))
+    if (command === "show") return printJson(io, await client.getChromeTab(await tabIdOf(client, values.tab), {wait}))
 
     if (command === "close") return printJson(io, await client.closeChromeTab(await tabIdOf(client, values.tab)))
 
     if (command === "capture") {
-        const {jpeg, videoGeometry} = await client.captureChromeTab(await tabIdOf(client, values.tab))
+        const {jpeg, videoGeometry} = await client.captureChromeTab(await tabIdOf(client, values.tab), {wait})
         // Beside the image rather than in it: STDOUT may be the image itself.
         if (videoGeometry) io.stderr.write(`video: ${videoGeometry}\n`)
         return writeOutput(io, values.output, jpeg)
     }
 
-    if (command === "html") return writeOutput(io, values.output, await client.captureChromeHtml(await tabIdOf(client, values.tab)))
+    if (command === "html") return writeOutput(io, values.output, await client.captureChromeHtml(await tabIdOf(client, values.tab), {wait}))
 
     if (command === "click") {
         const point = pointOf(args, "chrome click takes <x> <y>")
-        return printJson(io, await client.clickChromeTab(await tabIdOf(client, values.tab), {...point, button: values.button}))
+        return printJson(io, await client.clickChromeTab(await tabIdOf(client, values.tab), {...point, button: values.button, wait}))
     }
 
     if (command === "eval") {
         // A lone "-" is no JavaScript, so it stands for STDIN: a script too long for a command line, or one that holds a secret.
         const expression = args[0] === "-" ? io.stdin && await text(io.stdin) : args[0]
         if (!expression) throw new UsageError("chrome eval takes an expression, or - for one on STDIN")
-        const result = await client.evaluateChromeTab(await tabIdOf(client, values.tab), expression)
+        const result = await client.evaluateChromeTab(await tabIdOf(client, values.tab), expression, {wait})
         return values.format === "text" ? void io.stdout.write(`${textOf(result)}\n`) : printJson(io, result)
     }
 

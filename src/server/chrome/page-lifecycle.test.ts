@@ -63,6 +63,15 @@ describe(TITLE, () => {
         assert.equal(await settled(loaded), true)
     })
 
+    it("counts the load that was there when asked to, and still no frame inside the page", async () => {
+        const {cdp, emit} = fakePage()
+        const loaded = (await watchLifecycle(cdp, SESSION, {current: true})).loaded("load")
+        emit("load", OLD, "SUBFRAME")
+        assert.equal(await settled(loaded), false)
+        emit("load", OLD)
+        assert.equal(await settled(loaded), true)
+    })
+
     it("ends with a 404 when the tab closes, and not when another does", async () => {
         const {cdp, detach} = fakePage()
         const loaded = (await watchLifecycle(cdp, SESSION)).loaded("load")
@@ -75,7 +84,7 @@ describe(TITLE, () => {
 
     it("gives up with a 504 that names the event", async () => {
         const {cdp} = fakePage()
-        const lifecycle = await watchLifecycle(cdp, SESSION, 1)
+        const lifecycle = await watchLifecycle(cdp, SESSION, {timeout: 1})
         await assert.rejects(lifecycle.loaded("networkIdle"), (error: unknown) => error instanceof HttpError && error.status === 504 && /networkIdle/.test(error.message))
     })
 })

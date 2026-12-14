@@ -10,8 +10,9 @@ import {captureChromeHtml, captureChromeTab} from "./chrome-capture.ts"
 import {evaluateChromeTab} from "./chrome-evaluate.ts"
 import {clickChromeTab} from "./chrome-input.ts"
 import {type OpenMode, openChromeTab} from "./chrome-open.ts"
-import {checkTabId, resolveClickRequest, resolveOpenRequest} from "./chrome-request.ts"
+import {checkTabId, checkWait, resolveClickRequest, resolveOpenRequest} from "./chrome-request.ts"
 import {getChromeTabs} from "./chrome-tab.ts"
+import {waitForLoad, withLoad} from "./chrome-wait.ts"
 
 type Tab = WayuseClient.ChromeTab
 
@@ -49,7 +50,14 @@ export const createChromeApp = (deps: ServerDeps): Hono => {
 
     app.post("/app/chrome/tab/", open("add"))
 
-    app.get("/app/chrome/tab/:id", async c => c.json(await getTab(checkTabId(c.req.param("id")))))
+    // What only reads the tab waits for the load it has, and then reads.
+    const settled = async (param: string, wait: string | undefined): Promise<string> => {
+        const id = checkTabId(param)
+        await waitForLoad(cdpOrigin, id, checkWait(wait))
+        return id
+    }
+
+    app.get("/app/chrome/tab/:id", async c => c.json(await getTab(await settled(c.req.param("id"), c.req.query("wait")))))
 
     app.delete("/app/chrome/tab/:id", async c => {
         const id = checkTabId(c.req.param("id"))
@@ -73,14 +81,14 @@ export const createChromeApp = (deps: ServerDeps): Hono => {
     })
 
     app.get("/app/chrome/tab/:id/capture.jpg", async c => {
-        const {jpeg, videoGeometry} = await captureChromeTab(cdpOrigin, checkTabId(c.req.param("id")))
+        const {jpeg, videoGeometry} = await captureChromeTab(cdpOrigin, await settled(c.req.param("id"), c.req.query("wait")))
         const headers: Record<string, string> = {"content-type": "image/jpeg", "cache-control": "no-store"}
         if (videoGeometry) headers["page-video-geometry"] = videoGeometry
         return c.body(new Uint8Array(jpeg), 200, headers)
     })
 
     app.get("/app/chrome/tab/:id/capture.html", async c => {
-        const html = await captureChromeHtml(cdpOrigin, checkTabId(c.req.param("id")))
+        const html = await captureChromeHtml(cdpOrigin, await settled(c.req.param("id"), c.req.query("wait")))
         // Another site's HTML served from this origin: sandboxed, it runs no script and reads no storage when opened in a browser.
         return c.body(html, 200, {"content-type": "text/html; charset=utf-8", "cache-control": "no-store", "content-security-policy": "sandbox"})
     })
@@ -89,16 +97,16 @@ export const createChromeApp = (deps: ServerDeps): Hono => {
     app.post("/app/chrome/tab/:id/click", async c => {
         const id = checkTabId(c.req.param("id"))
         const request = resolveClickRequest(await bodyOf(c))
-        await clickChromeTab(cdpOrigin, id, request)
+        await withLoad(cdpOrigin, id, request.wait, () => clickChromeTab(cdpOrigin, id, request))
         log(`${id} click ${request.x} ${request.y} ${request.button}`)
         return c.json(await getTab(id))
     })
 
     app.post("/app/chrome/tab/:id/evaluate", async c => {
         const id = checkTabId(c.req.param("id"))
-        const {expression} = ((await bodyOf(c)) ?? {}) as {expression?: unknown}
+        const {expression, wait} = ((await bodyOf(c)) ?? {}) as {expression?: unknown, wait?: unknown}
         if (typeof expression !== "string" || !expression.trim()) throw new HttpError(400, `Invalid expression: ${JSON.stringify(expression)}`)
-        const result = await evaluateChromeTab(cdpOrigin, id, expression)
+        const result = await withLoad(cdpOrigin, id, checkWait(wait), () => evaluateChromeTab(cdpOrigin, id, expression))
         log(`${id} evaluate ${expression.length} chars ${result.type}`)
         return c.json({result} satisfies WayuseClient.ChromeEvaluateResponse)
     })

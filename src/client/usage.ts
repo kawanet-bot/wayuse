@@ -24,19 +24,21 @@ Usage: wayuse <command> [options]
   chrome list                     print every tab of Chrome
   chrome open <url> [--slot <slot>] [--size <width>x<height>] [--context temporary] [--add] [--wait <event>]
                                   open the URL in a new window that replaces what is on the slot,
-                                  or with --add in one more window over it.
-                                  --wait answers after an event of the page, by its name in CDP: load, networkAlmostIdle
-  chrome show [--tab <id>]        print one tab
+                                  or with --add in one more window over it
+  chrome show [--tab <id>] [--wait <event>]
+                                  print one tab
   chrome close [--tab <id>]       close one tab
-  chrome capture [--tab <id>] [-o <file>]
+  chrome capture [--tab <id>] [-o <file>] [--wait <event>]
                                   write a JPEG of what one tab shows
-  chrome html [--tab <id>] [-o <file>]
+  chrome html [--tab <id>] [-o <file>] [--wait <event>]
                                   write the tab's DOM as lightened HTML
-  chrome click <x> <y> [--tab <id>] [--button <button>]
+  chrome click <x> <y> [--tab <id>] [--button <button>] [--wait <event>]
                                   click a pixel of the tab's capture
-  chrome eval <expression> [--tab <id>] [--format text]
+  chrome eval <expression> [--tab <id>] [--format text] [--wait <event>]
                                   evaluate JavaScript in the tab's page, and print the result, or its value alone.
                                   "-" as the expression takes it from STDIN: chrome eval - < file.js
+  --wait <event>                  for a chrome command: answer after an event of the page, by its name in CDP:
+                                  load, networkAlmostIdle. After open, click and eval it is the page they lead to
   exec [-t] [-w <dir>] <command> [<arg>...]
                                   run the command in the container, from <dir> with -w, and exit with its exit code,
                                   or with -t in a terminal, as docker exec -it does
