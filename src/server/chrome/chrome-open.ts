@@ -4,11 +4,15 @@ import type {ServerDeps} from "../deps.ts"
 import {clearSlot, getSlot} from "../slot/slot.ts"
 import {getSwayWindows, swayCommand} from "../sway/swaymsg.ts"
 import {waitFor} from "../utils/wait-for.ts"
+import {withTimeout} from "../utils/with-timeout.ts"
 import type {BrowserContexts} from "./browser-context.ts"
 import {connectCDP} from "./cdp.ts"
 import type {OpenRequest} from "./chrome-request.ts"
 import {chromeWindowMark} from "./chrome-tab.ts"
 import {watchLifecycle} from "./page-lifecycle.ts"
+
+// A server that holds back its answer would otherwise hold the request open. The same as the time --wait allows.
+const NAVIGATE_TIMEOUT = 10000
 
 /** "replace" closes what is on the slot and fills it. "add" puts one more window over what is there. */
 export type OpenMode = "replace" | "add"
@@ -94,11 +98,16 @@ export const openChromeTab = async (deps: ServerDeps, contexts: BrowserContexts,
         cdp.on("Target.detachedFromTarget", params => {
             closed ||= params.sessionId === sessionId
         })
-        await (loaded ? Promise.race([navigated, loaded]) : navigated)
+
+        // The steps before the event end with its failure, at the time limit or as the tab closes. Without --wait this never settles.
+        const failed = new Promise<never>((_, reject) => loaded?.catch(reject))
+        failed.catch(() => undefined)
+        await Promise.race([withTimeout(navigated, NAVIGATE_TIMEOUT, `Navigation timed out: ${url}`), failed])
 
         // The first page must not be reachable by the back button, and the history can be cut only once the URL is in it.
         const committed = async () => closed || ((await cdp.send("Page.getNavigationHistory", {}, sessionId).catch(() => undefined))?.entries.length ?? 0) > 1
-        await waitFor(committed, `History not committed: ${url}`).then(() => closed || cdp.send("Page.resetNavigationHistory", {}, sessionId)).catch(error => log(`${slot} ${error}`))
+        const reset = waitFor(committed, `History not committed: ${url}`).then(() => closed || cdp.send("Page.resetNavigationHistory", {}, sessionId)).catch(error => log(`${slot} ${error}`))
+        await Promise.race([reset, failed])
         if (closed) return targetId
         await loaded
         await cdp.send("Target.detachFromTarget", {sessionId}).catch(error => log(`${slot} ${error}`))
