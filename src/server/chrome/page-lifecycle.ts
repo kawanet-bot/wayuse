@@ -1,3 +1,4 @@
+import {HttpError} from "../http-error.ts"
 import {withTimeout} from "../utils/with-timeout.ts"
 import type {CDP} from "./cdp.ts"
 
@@ -5,7 +6,7 @@ import type {CDP} from "./cdp.ts"
 const WAIT_TIMEOUT = 10000
 
 export interface PageLifecycle {
-    /** Resolves once a load begun after the watch has had the event in the page's main frame, or rejects with a 504. */
+    /** Resolves once a load begun after the watch has had the event in the page's main frame. Rejects with a 504 without it, and a 404 when the tab closes. */
     loaded(name: string): Promise<void>
 }
 
@@ -17,6 +18,7 @@ export const watchLifecycle = async (cdp: CDP, sessionId: string, timeout = WAIT
     const {frameTree: {frame}} = await cdp.send<{frameTree: {frame: {id: string, loaderId: string}}}>("Page.getFrameTree", {}, sessionId)
 
     const seen = new Set<string>()
+    let closed = false
     const checks = new Set<() => void>()
 
     cdp.on("Page.lifecycleEvent", (event: {frameId: string, loaderId: string, name: string}, from) => {
@@ -25,13 +27,19 @@ export const watchLifecycle = async (cdp: CDP, sessionId: string, timeout = WAIT
         seen.add(event.name)
         checks.forEach(check => check())
     })
+    // A closed tab sends no more events, so the waiting ends there and not at the timeout.
+    cdp.on("Target.detachedFromTarget", (params: {sessionId: string}) => {
+        closed ||= params.sessionId === sessionId
+        checks.forEach(check => check())
+    })
     await cdp.send("Page.setLifecycleEventsEnabled", {enabled: true}, sessionId)
 
     const loaded = (name: string): Promise<void> => {
         let check: (() => void) | undefined
-        const found = new Promise<void>(resolve => {
+        const found = new Promise<void>((resolve, reject) => {
             check = () => {
                 if (seen.has(name)) resolve()
+                if (closed) reject(new HttpError(404, `Tab closed before ${name}`))
             }
             checks.add(check)
             check()

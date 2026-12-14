@@ -14,16 +14,18 @@ const NEW = "LOADER-NEW"
 // A Chrome reduced to one page: it tells the frame and the load it has, and the test plays its events.
 const fakePage = () => {
     const listeners: ((params: any, sessionId?: string) => void)[] = []
+    const detached: ((params: any) => void)[] = []
     const cdp = {
         send: async (method: string) => (method === "Page.getFrameTree" ? {frameTree: {frame: {id: FRAME, loaderId: OLD}}} : {}),
-        on: (_method: string, listener: (params: any, sessionId?: string) => void) => {
-            listeners.push(listener)
+        on: (method: string, listener: (params: any, sessionId?: string) => void) => {
+            (method === "Page.lifecycleEvent" ? listeners : detached).push(listener)
             return () => undefined
         },
         close: () => undefined,
     } as CDP
     const emit = (name: string, loaderId = NEW, frameId = FRAME, sessionId = SESSION) => listeners.forEach(listener => listener({name, loaderId, frameId}, sessionId))
-    return {cdp, emit}
+    const detach = (sessionId = SESSION) => detached.forEach(listener => listener({sessionId}))
+    return {cdp, emit, detach}
 }
 
 const settled = async (promise: Promise<void>): Promise<boolean> => {
@@ -59,6 +61,16 @@ describe(TITLE, () => {
         assert.equal(await settled(loaded), false)
         emit("load")
         assert.equal(await settled(loaded), true)
+    })
+
+    it("ends with a 404 when the tab closes, and not when another does", async () => {
+        const {cdp, detach} = fakePage()
+        const loaded = (await watchLifecycle(cdp, SESSION)).loaded("load")
+        loaded.catch(() => undefined)
+        detach("OTHER-SESSION")
+        assert.equal(await settled(loaded), false)
+        detach()
+        await assert.rejects(loaded, (error: unknown) => error instanceof HttpError && error.status === 404 && /load/.test(error.message))
     })
 
     it("gives up with a 504 that names the event", async () => {
