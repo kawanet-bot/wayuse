@@ -20,8 +20,6 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-    outputs:
-      dist: ${{ steps.dist.outputs.has }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -53,16 +51,12 @@ jobs:
       - run: make -C builder/pack pack
       - run: make -C builder/pack test-dist
 
-      - name: Check for built files
-        id: dist
-        run: |
-          if [ -d "packages/${{ inputs.package }}/dist" ]; then echo "has=true" >> "$GITHUB_OUTPUT"; else echo "has=false" >> "$GITHUB_OUTPUT"; fi
-
-      - if: steps.dist.outputs.has == 'true'
-        uses: actions/upload-artifact@v7
+      # The stage job publishes the tarball that was packed here.
+      - uses: actions/upload-artifact@v7
         with:
-          name: dist
-          path: packages/${{ inputs.package }}/dist/
+          name: tarball
+          path: builder/pack/${{ inputs.package }}.tgz
+          if-no-files-found: error
           retention-days: 1
 
   stage:
@@ -70,25 +64,19 @@ jobs:
     runs-on: ubuntu-latest
     environment: npm-stage
     permissions:
-      contents: read
       id-token: write
     steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-
       - uses: actions/setup-node@v7
         with:
           node-version: "24"
           package-manager-cache: false
 
-      - if: needs.build.outputs.dist == 'true'
-        uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@v8
         with:
-          name: dist
-          path: packages/${{ inputs.package }}/dist/
+          name: tarball
+          path: .
 
       # Nothing third party is installed in this job, so no foreign code runs
       # while the OIDC token is reachable. This only queues the tarball: a
       # maintainer releases it with 'npm stage approve'.
-      - run: npm stage publish --ignore-scripts -w "packages/${{ inputs.package }}"
+      - run: npm stage publish --ignore-scripts "./${{ inputs.package }}.tgz"
