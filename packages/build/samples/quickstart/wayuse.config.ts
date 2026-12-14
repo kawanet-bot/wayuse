@@ -47,11 +47,9 @@ export default defineConfig({
         maxHeight: 1920,
     },
     packages: [
-        "fonts-noto-cjk",
-        "fonts-noto-color-emoji",
+        // "fonts-noto-cjk",
+        // "fonts-noto-color-emoji",
         "fonts-noto-core",
-        "fonts-morisawa-bizud-gothic",
-        "fonts-morisawa-bizud-mincho",
     ],
     terminal: {
         shell: "/usr/bin/bash",

@@ -64,7 +64,7 @@ test-build:
 # What the image does, without Docker: install the generated package.json with the packed server, start it, and ask it.
 # Run through bash: an artifact passed between jobs keeps no executable bit.
 test-server: test-build
-	npm install --prefix tmp/docker/wayuse/rootfs/opt/wayuse --omit=dev --no-audit --no-fund --no-save $(CURDIR)/server.tgz
+	npm install --prefix tmp/docker/wayuse/rootfs/opt/wayuse --omit=dev --no-audit --no-fund --no-save $(CURDIR)/server.tgz $(CURDIR)/wayuse.tgz
 	bash smoke.sh tmp/docker/wayuse/rootfs $(PORT) ../../$(CLIENT_PKG)/bin/wayuse.js
 
 # Run in place against the checkout's own packages, with no tarball installed.
