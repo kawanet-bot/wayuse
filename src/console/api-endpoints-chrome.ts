@@ -5,10 +5,10 @@ import type {Endpoint, Field} from "./api-endpoints.ts"
 const OPEN: Field[] = ["url", "slot", "width", "height", "context"]
 
 export const CHROME_ENDPOINTS: Endpoint[] = [
-    {method: "GET", path: "app/chrome/tab/", app: "chrome", cli: ["chrome", "list"], note: "Every tab of Chrome."},
+    {method: "GET", path: "app/chrome/tab/", app: "chrome", cli: ["chrome", "list"], note: "The state of every tab of Chrome."},
     {method: "PUT", path: "app/chrome/tab/", app: "chrome", body: OPEN, cli: ["chrome", "open", ":url", "--slot", ":slot", "--size", ":size", "--context", ":context"], note: "Closes every window on the slot, sets the screen to the size, and opens the URL in a window that fills it."},
-    {method: "POST", path: "app/chrome/tab/", app: "chrome", body: OPEN, cli: ["chrome", "open", ":url", "--add", "--slot", ":slot", "--size", ":size", "--context", ":context"], note: "Opens the URL in one more window of the size, over what is on the slot."},
-    {method: "GET", path: "app/chrome/tab/:id", app: "chrome", cli: ["chrome", "show", "--tab", ":id"], note: "One tab."},
+    {method: "POST", path: "app/chrome/tab/", app: "chrome", body: OPEN, cli: ["chrome", "open", ":url", "--new-window", "--slot", ":slot", "--size", ":size", "--context", ":context"], note: "Opens the URL in one more window of the size, over what is on the slot."},
+    {method: "GET", path: "app/chrome/tab/:id", app: "chrome", cli: ["chrome", "show", "--tab", ":id"], note: "The state of one tab."},
     {method: "DELETE", path: "app/chrome/tab/:id", app: "chrome", cli: ["chrome", "close", "--tab", ":id"], note: "Closes the tab, and returns it as it was."},
     {method: "GET", path: "app/chrome/tab/:id/capture.jpg", app: "chrome", shows: "image", cli: ["chrome", "capture", "--tab", ":id", "-o", "capture.jpg"], note: "A JPEG of what the tab shows. A click on the picture is sent as a click at that pixel."},
     {method: "GET", path: "app/chrome/tab/:id/capture.html", app: "chrome", shows: "text", cli: ["chrome", "html", "--tab", ":id", "-o", "capture.html"], note: "The tab's DOM as it is now, as HTML without scripts and styles."},

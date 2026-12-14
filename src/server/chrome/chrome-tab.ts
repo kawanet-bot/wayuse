@@ -28,7 +28,7 @@ export const getTabState = async (cdp: CDP, targetId: string): Promise<TabState>
         await cdp.send("Inspector.enable", {}, sessionId).finally(off)
         if (crashed) return {crashed: true}
 
-        const expression = "({visibilityState: document.visibilityState})"
+        const expression = "({visibilityState: document.visibilityState, readyState: document.readyState})"
         const evaluate = cdp.send("Runtime.evaluate", {expression, returnByValue: true}, sessionId)
         const {result} = await withTimeout(evaluate, EVALUATE_TIMEOUT, `Runtime.evaluate timed out: ${targetId}`)
         return {document: result.value}

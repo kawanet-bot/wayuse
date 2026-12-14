@@ -33,7 +33,7 @@ describe(TITLE, () => {
         assert.equal(cliOf(find("GET slot/"), VALUES), "npx wayuse slot list")
         assert.equal(cliOf(find("POST slot/:slot/key"), VALUES), "npx wayuse slot key 'ctrl+l .. Return' --slot HEADLESS-2")
         assert.equal(cliOf(find("PUT clipboard"), VALUES), `printf %s 'it'\\''s a text' | npx wayuse clipboard set`)
-        assert.equal(cliOf(find("POST app/chrome/tab/"), VALUES), "npx wayuse chrome open 'https://example.com/?a=1&b=2' --add --slot HEADLESS-2 --size 1024x768 --context temporary")
+        assert.equal(cliOf(find("POST app/chrome/tab/"), VALUES), "npx wayuse chrome open 'https://example.com/?a=1&b=2' --new-window --slot HEADLESS-2 --size 1024x768 --context temporary")
         assert.equal(cliOf(find("GET ok"), VALUES), undefined)
     })
 
