@@ -63,6 +63,8 @@ The body of PUT and POST:
 | `context` | `"default"` | `"temporary"` opens the window in a context of its own, which shares no login and no cookie with any other. |
 | `wait` | not waited for | A lifecycle event of CDP's `Page` domain to answer after, by its own name: `DOMContentLoaded`, `load`, `networkAlmostIdle`, `networkIdle`. A 504 after 10 seconds without it. |
 
+A window whose URL did not begin to load in 10 seconds is closed, and the answer is a 504. A page that did begin to load stays, also when `wait` ends in a 504.
+
 The other requests of one tab take `wait` too, all but DELETE.
 
 | Request | Where | The event is of |
