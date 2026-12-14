@@ -183,8 +183,8 @@ export declare namespace WayuseClient {
         window: {windowId: number, bounds: {width: number, height: number, windowState: string}}
         /** The renderer has crashed, and the tab shows Chrome's error page. */
         crashed?: true
-        /** Missing for a crashed tab and for a page that does not answer. A tab behind another is "hidden". */
-        document?: {visibilityState: string}
+        /** Missing for a crashed tab and for a page that does not answer. A tab behind another is "hidden". readyState is "loading", "interactive" or "complete". */
+        document?: {visibilityState: string, readyState: string}
         /** The sway window, known only for a window the server opened. */
         sway?: {id: number, output: string}
     }

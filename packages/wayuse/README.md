@@ -65,12 +65,12 @@ Usage: wayuse <command> [options]
   clipboard get                   print the text on the clipboard
   clipboard set                   put the text of STDIN on the clipboard, as it is
   status                          print the load and the memory of the host
-  chrome list                     print every tab of Chrome
-  chrome open <url> [--slot <slot>] [--size <width>x<height>] [--context temporary] [--add] [--wait <event>]
-                                  open the URL in a new window that replaces what is on the slot,
-                                  or with --add in one more window over it
+  chrome list                     print the state of every tab of Chrome
+  chrome open <url> [--slot <slot>] [--size <width>x<height>] [--context temporary] [--new-window] [--wait <event>]
+                                  open the URL over the whole slot, in place of what is on it: --size is the slot's.
+                                  --new-window opens one more window over what is there: --size is the window's
   chrome show [--tab <id>] [--wait <event>]
-                                  print one tab
+                                  print the state of one tab
   chrome close [--tab <id>]       close one tab
   chrome capture [--tab <id>] [-o <file>] [--wait <event>]
                                   write a JPEG of what one tab shows
