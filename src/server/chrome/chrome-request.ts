@@ -5,7 +5,7 @@ import {type Modifier, parseCombo} from "../input/combo.ts"
 type Config = WayuseClient.Config
 
 /** An open request with every default filled in. */
-export type OpenRequest = Required<WayuseClient.ChromeOpenRequest>
+export type OpenRequest = Required<Omit<WayuseClient.ChromeOpenRequest, "wait">> & Pick<WayuseClient.ChromeOpenRequest, "wait">
 
 const PROTOCOLS = ["http:", "https:", "about:"]
 const CONTEXTS = ["default", "temporary"]
@@ -26,11 +26,17 @@ const checkSize = (name: string, value: unknown, min: number, max: number): numb
     return value as number
 }
 
+/** The name of a lifecycle event to wait for goes to CDP as it is, so only its shape is checked. */
+export const checkWait = (wait: unknown): string | undefined => {
+    if (wait != null && (typeof wait !== "string" || !/^\w+$/.test(wait))) throw new HttpError(400, `Invalid wait: ${JSON.stringify(wait)}`)
+    return wait ?? undefined
+}
+
 /**
  * Checks the body of PUT and POST /app/chrome/tab/, and fills in what it leaves out.
  */
 export const resolveOpenRequest = (body: unknown, config: Config, slotIds: string[]): OpenRequest => {
-    const {url, slot, width, height, context = "default"} = (body ?? {}) as Partial<Record<keyof OpenRequest, unknown>>
+    const {url, slot, width, height, context = "default", wait} = (body ?? {}) as Partial<Record<keyof OpenRequest, unknown>>
 
     if (typeof url !== "string" || !PROTOCOLS.includes(URL.parse(url)?.protocol ?? "")) throw new HttpError(400, `Invalid url: ${JSON.stringify(url)}`)
     if (!CONTEXTS.includes(context as string)) throw new HttpError(400, `Invalid context: ${JSON.stringify(context)}`)
@@ -50,6 +56,7 @@ export const resolveOpenRequest = (body: unknown, config: Config, slotIds: strin
         width: width == null ? screen.width : checkSize("width", width, screen.minWidth, screen.maxWidth),
         height: height == null ? screen.height : checkSize("height", height, screen.minHeight, screen.maxHeight),
         context: context as OpenRequest["context"],
+        ...(wait != null && {wait: checkWait(wait)}),
     }
 }
 

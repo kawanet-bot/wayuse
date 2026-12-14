@@ -146,6 +146,14 @@ describe(TITLE, () => {
         assert.deepEqual(sent, [{text: "two\nlines\n"}])
     })
 
+    it("sends the event of chrome open --wait under its own name", async () => {
+        const sent: unknown[] = []
+        const fetch: CLIIO["fetch"] = async (_url, init) => Response.json({sent: sent.push(JSON.parse(String(init?.body)))})
+        const io = {env: {}, stdout: {write: () => 0}, stderr: {write: () => 0}, fetch}
+        assert.equal(await runCLI(["chrome", "open", "about:blank", "--wait", "networkAlmostIdle"], io), 0)
+        assert.deepEqual(sent, [{url: "about:blank", wait: "networkAlmostIdle"}])
+    })
+
     it("evaluates what STDIN gives for an expression of -, as it is", async () => {
         const sent: unknown[] = []
         const fetch: CLIIO["fetch"] = async (_url, init) => Response.json({result: {type: "number", value: sent.push(JSON.parse(String(init?.body)))}})

@@ -4,10 +4,15 @@ import type {ServerDeps} from "../deps.ts"
 import {clearSlot, getSlot} from "../slot/slot.ts"
 import {getSwayWindows, swayCommand} from "../sway/swaymsg.ts"
 import {waitFor} from "../utils/wait-for.ts"
+import {withTimeout} from "../utils/with-timeout.ts"
 import type {BrowserContexts} from "./browser-context.ts"
 import {connectCDP} from "./cdp.ts"
 import type {OpenRequest} from "./chrome-request.ts"
 import {chromeWindowMark} from "./chrome-tab.ts"
+import {watchLifecycle} from "./page-lifecycle.ts"
+
+// A server that holds back its answer would otherwise hold the request open. The same as the time --wait allows.
+const NAVIGATE_TIMEOUT = 10000
 
 /** "replace" closes what is on the slot and fills it. "add" puts one more window over what is there. */
 export type OpenMode = "replace" | "add"
@@ -33,7 +38,7 @@ const prepare = async (deps: ServerDeps, {slot, width, height}: OpenRequest, mod
 }
 
 /**
- * Opens a new Chrome window on the slot and navigates it, and returns the id of its tab.
+ * Opens a new Chrome window on the slot and navigates it, and returns the id of its tab. With request.wait it returns after that event.
  */
 export const openChromeTab = async (deps: ServerDeps, contexts: BrowserContexts, request: OpenRequest, mode: OpenMode): Promise<string> => {
     const {slot, url} = request
@@ -44,7 +49,7 @@ export const openChromeTab = async (deps: ServerDeps, contexts: BrowserContexts,
     const findWindow = async () => [...(await getSwayWindows(exec))].map(([output, list]) => ({output, w: list.find(w => w.name.startsWith(title))})).find(v => v.w)
 
     // The slot's queue is held only until the navigation starts, so a slow URL does not hold back what comes next.
-    const {cdp, sessionId, targetId, navigated} = await locks.withSlot(slot, async () => {
+    const {cdp, sessionId, targetId, navigated, loaded} = await locks.withSlot(slot, async () => {
         const placement = await prepare(deps, request, mode)
         const cdp = await connectCDP(deps.cdpOrigin)
         let browserContextId: string | undefined
@@ -71,8 +76,13 @@ export const openChromeTab = async (deps: ServerDeps, contexts: BrowserContexts,
             })
 
             const {sessionId} = await cdp.send("Target.attachToTarget", {targetId, flatten: true})
+            const lifecycle = request.wait ? await watchLifecycle(cdp, sessionId) : undefined
             const navigated = cdp.send("Page.navigate", {url}, sessionId).catch(error => log(`${slot} ${error}`))
-            return {cdp, sessionId, targetId: targetId!, navigated}
+
+            // Asked for as the navigation starts, so its time limit also covers a server that holds back its answer.
+            const loaded = lifecycle?.loaded(request.wait!)
+            loaded?.catch(() => undefined)
+            return {cdp, sessionId, targetId: targetId!, navigated, loaded}
         } catch (error) {
             // A half-opened window or context must not stay behind.
             if (targetId) await cdp.send("Target.closeTarget", {targetId}).catch(e => log(`${slot} ${e}`))
@@ -88,15 +98,21 @@ export const openChromeTab = async (deps: ServerDeps, contexts: BrowserContexts,
         cdp.on("Target.detachedFromTarget", params => {
             closed ||= params.sessionId === sessionId
         })
-        await navigated
+
+        // The steps before the event end with its failure, at the time limit or as the tab closes. Without --wait this never settles.
+        const failed = new Promise<never>((_, reject) => loaded?.catch(reject))
+        failed.catch(() => undefined)
+        await Promise.race([withTimeout(navigated, NAVIGATE_TIMEOUT, `Navigation timed out: ${url}`), failed])
 
         // The first page must not be reachable by the back button, and the history can be cut only once the URL is in it.
         const committed = async () => closed || ((await cdp.send("Page.getNavigationHistory", {}, sessionId).catch(() => undefined))?.entries.length ?? 0) > 1
-        await waitFor(committed, `History not committed: ${url}`).then(() => closed || cdp.send("Page.resetNavigationHistory", {}, sessionId)).catch(error => log(`${slot} ${error}`))
+        const reset = waitFor(committed, `History not committed: ${url}`).then(() => closed || cdp.send("Page.resetNavigationHistory", {}, sessionId)).catch(error => log(`${slot} ${error}`))
+        await Promise.race([reset, failed])
         if (closed) return targetId
+        await loaded
         await cdp.send("Target.detachFromTarget", {sessionId}).catch(error => log(`${slot} ${error}`))
 
-        // The answer should not carry the temporary title. A slow page is not waited for.
+        // The answer should not carry the temporary title. A slow page is not waited for longer than asked.
         await waitFor(async () => !(await findWindow()), `Title not changed: ${url}`).catch(error => log(`${slot} ${error}`))
         return targetId
     } finally {

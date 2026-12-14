@@ -207,6 +207,8 @@ export declare namespace WayuseClient {
         height?: number
         /** "temporary" shares no login and no cookie with any other window. Default: "default". */
         context?: "default" | "temporary"
+        /** A lifecycle event of CDP's Page domain to answer after: "load", "networkAlmostIdle". Default: the page is not waited for. */
+        wait?: string
     }
 
     /** The body of POST /app/chrome/tab/:id/click. */
