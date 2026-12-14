@@ -22,9 +22,10 @@ Usage: wayuse <command> [options]
   clipboard set                   put the text of STDIN on the clipboard, as it is
   status                          print the load and the memory of the host
   chrome list                     print every tab of Chrome
-  chrome open <url> [--slot <slot>] [--size <width>x<height>] [--context temporary] [--add]
+  chrome open <url> [--slot <slot>] [--size <width>x<height>] [--context temporary] [--add] [--wait <event>]
                                   open the URL in a new window that replaces what is on the slot,
-                                  or with --add in one more window over it
+                                  or with --add in one more window over it.
+                                  --wait answers after an event of the page, by its name in CDP: load, networkAlmostIdle
   chrome show [--tab <id>]        print one tab
   chrome close [--tab <id>]       close one tab
   chrome capture [--tab <id>] [-o <file>]

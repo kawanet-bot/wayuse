@@ -15,6 +15,7 @@ interface ChromeValues {
     size?: string
     context?: string
     add?: boolean
+    wait?: string
     tab?: string
     button?: string
 }
@@ -27,6 +28,7 @@ const OPTIONS = {
     size: {type: "string"},
     context: {type: "string"},
     add: {type: "boolean"},
+    wait: {type: "string"},
     tab: {type: "string"},
     button: {type: "string"},
 } as const
@@ -56,7 +58,7 @@ const runChrome = async (client: Client, command: string | undefined, args: stri
     if (command === "open") {
         const [url] = args
         if (!url) throw new UsageError("chrome open takes a URL")
-        const request = {url, slot: values.slot, ...sizeOf(values.size), context: values.context as WayuseClient.ChromeOpenRequest["context"]}
+        const request = {url, slot: values.slot, ...sizeOf(values.size), context: values.context as WayuseClient.ChromeOpenRequest["context"], wait: values.wait}
         return printJson(io, await (values.add ? client.addChromeTab(request) : client.openChromeTab(request)))
     }
 

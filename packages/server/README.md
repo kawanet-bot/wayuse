@@ -50,7 +50,8 @@ The body of PUT and POST:
   "slot": "HEADLESS-1",
   "width": 1920,
   "height": 1080,
-  "context": "temporary"
+  "context": "temporary",
+  "wait": "load"
 }
 ```
 
@@ -60,6 +61,7 @@ The body of PUT and POST:
 | `slot` | the first screen | The screen the window opens on. |
 | `width`, `height` | the size in the image's configuration | Within the bounds in the image's configuration, given together. |
 | `context` | `"default"` | `"temporary"` opens the window in a context of its own, which shares no login and no cookie with any other. |
+| `wait` | not waited for | A lifecycle event of CDP's `Page` domain to answer after, by its own name: `DOMContentLoaded`, `load`, `networkAlmostIdle`, `networkIdle`. A 504 after 10 seconds without it. |
 
 An error is answered as `{"error": {"message": "..."}}` with its status.
 The server takes its routes from `/`. A reverse proxy may put a path ahead of them.

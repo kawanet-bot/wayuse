@@ -23,6 +23,12 @@ describe(TITLE, () => {
         assert.deepEqual(resolveOpenRequest(request, config, slots), request)
     })
 
+    it("keeps the event to wait for as it is, and refuses what is no name", () => {
+        assert.equal(resolveOpenRequest({url: "about:blank", wait: "networkAlmostIdle"}, config, slots).wait, "networkAlmostIdle")
+        assert.throws(() => resolveOpenRequest({url: "about:blank", wait: "load now"}, config, slots), status(400, /Invalid wait/))
+        assert.throws(() => resolveOpenRequest({url: "about:blank", wait: 5}, config, slots), status(400, /Invalid wait/))
+    })
+
     it("refuses a URL that is not http:, https: or about:", () => {
         for (const url of ["file:///etc/passwd", "javascript:alert(1)", "chrome://settings/", "example.com", "", undefined, 1]) {
             assert.throws(() => resolveOpenRequest({url}, config, slots), status(400, /^Invalid url/), String(url))
