@@ -3,6 +3,9 @@ import {homeOf, sudoSetup, userPathOf, userSetup} from "./dockerfile-user.ts"
 
 type Resolved = WayuseClient.Config
 
+/** What runs the image, which decides the files a build writes beside the Dockerfile. */
+export type Runner = "compose" | "sh"
+
 export interface BuildOptions {
     /** The values of console.vars, with the defaults among them. Default: the defaults alone. */
     vars?: Record<string, string>
@@ -10,6 +13,8 @@ export interface BuildOptions {
     terser?: boolean
     /** The directory of the configuration, as Docker Compose names its project after it. The scripts name the image and the volume the same way. Default: "wayuse". */
     project?: string
+    /** output.runner of the configuration, as runnerOf checks it. Default: "compose". */
+    runner?: Runner
     /** docker of the configuration, as dockerOf checks it. Default: the port published on this host alone. */
     docker?: DockerOptions
 }

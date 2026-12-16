@@ -40,14 +40,19 @@ const POLICIES = "rootfs/etc/opt/chrome/policies/managed/wayuse.json"
 export const generatedFilesOf = (config: Resolved, options: BuildOptions = {}): Record<string, string> => {
     const files: Record<string, string> = {
         "Dockerfile": dockerfileOf(config),
-        "compose.yml": composeOf(config, options),
-        "docker-build.sh": dockerBuildOf(config, options),
-        "docker-run.sh": dockerRunOf(config, options),
         "rootfs/opt/wayuse/wayuse.config.json": JSON.stringify(config, null, 2) + "\n",
         [`rootfs${SWAY_CONFIG}`]: swayConfigOf(config),
         "rootfs/opt/wayuse/package.json": npmPackageOf(config),
         [`${SERVICE}/sway-start.sh`]: swayStartOf(config),
         [`${SERVICE}/wayvnc-start.sh`]: wayvncStartOf(config),
+    }
+
+    // One runner starts the container, and the files of the other would be ones that nothing runs.
+    const runner = options.runner ?? "compose"
+    if (runner === "compose") files["compose.yml"] = composeOf(config, options)
+    if (runner === "sh") {
+        files["docker-build.sh"] = dockerBuildOf(config, options)
+        files["docker-run.sh"] = dockerRunOf(config, options)
     }
 
     // assets/ cannot hold it. npm pack leaves out a directory with a .gitignore in it.

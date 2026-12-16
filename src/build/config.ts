@@ -24,9 +24,6 @@ export const DEFAULT_VARS: Record<string, string> = {icon: "🖥️", title: "wa
 const NODE_VERSION = /^\d+\.\d+\.\d+$/
 const APT_PACKAGE = /^[a-z0-9][a-z0-9+.-]+$/
 
-// A path of the host that builds. It reaches no Dockerfile and no script, so any that is not empty will do.
-const OUTPUT_DIR = /^[^\0]+$/
-
 // The aud of a token. It reaches no Dockerfile and no script, so any that is not empty will do.
 const AUDIENCE = /^[^\0]+$/
 
@@ -70,26 +67,6 @@ export const consoleTerserOf = (input: Input): boolean => {
     const given = isRecord(input) && isRecord(input.console) ? input.console.terser : undefined
     if (given != null && typeof given !== "boolean") throw new ConfigError("config.console.terser must be true or false")
     return given ?? true
-}
-
-const optionalDir = (value: unknown, name: string): string | undefined => {
-    if (value == null) return undefined
-    if (value === "") throw new ConfigError(`${name} must not be empty`)
-    if (typeof value !== "string" || !OUTPUT_DIR.test(value)) throw new ConfigError(`${name} is not valid: ${JSON.stringify(value)}`)
-    return value
-}
-
-/**
- * Where the build directory is written: the one the command line gives, or else config.output.dir.
- * It is a path of the host that builds, and the resolved configuration does not have it.
- */
-export const outputDirOf = (input: Input, given?: string): string => {
-    const output = recordOf(isRecord(input) ? input.output : undefined, "config.output", ["dir"])
-    // Checked even where the command line gives the directory, so a mistake does not wait for the day it is used.
-    const set = optionalDir(output.dir, "config.output.dir")
-    const dir = optionalDir(given, "--dir") ?? set
-    if (!dir) throw new ConfigError("config.output.dir is not set, and --dir is not given")
-    return dir
 }
 
 /**

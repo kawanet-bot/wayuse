@@ -1,7 +1,7 @@
 import type {WayuseBuild} from "@wayuse/build"
 import assert from "node:assert/strict"
 import {describe, it} from "node:test"
-import {consoleTerserOf, consoleVarsOf, outputDirOf, resolveConfig} from "./config.ts"
+import {consoleTerserOf, consoleVarsOf, resolveConfig} from "./config.ts"
 import {ConfigError} from "./config/config-check.ts"
 import {DEFAULT_POLICIES} from "./config/config-chrome.ts"
 import {dockerOf} from "./config/config-docker.ts"
@@ -134,34 +134,6 @@ describe(TITLE, () => {
     it("leaves out a package without a value", () => {
         const packages = ["curl", null, undefined, "git"] as string[]
         assert.deepEqual(resolveConfig({packages}, "wayuse.config.ts").packages, ["curl", "git"])
-    })
-
-    it("takes the build directory from the configuration", () => {
-        assert.equal(outputDirOf({output: {dir: "my-wayuse"}}), "my-wayuse")
-    })
-
-    it("takes the build directory of the command line ahead of the configuration's", () => {
-        assert.equal(outputDirOf({output: {dir: "my-wayuse"}}, "other"), "other")
-        assert.equal(outputDirOf({}, "other"), "other")
-    })
-
-    it("does not take an empty build directory of the command line for none", () => {
-        assert.throws(() => outputDirOf({output: {dir: "my-wayuse"}}, ""), /--dir must not be empty/)
-    })
-
-    it("refuses to build where neither gives the build directory", () => {
-        assert.throws(() => outputDirOf({}), /config\.output\.dir is not set, and --dir is not given/)
-        assert.throws(() => outputDirOf({output: {}}), ConfigError)
-    })
-
-    it("refuses an empty build directory of the configuration, with one of the command line or without", () => {
-        assert.throws(() => outputDirOf({output: {dir: ""}}), /config\.output\.dir must not be empty/)
-        assert.throws(() => outputDirOf({output: {dir: ""}}, "other"), /config\.output\.dir must not be empty/)
-    })
-
-    it("refuses a build directory that is not a string, and an item of output it does not know", () => {
-        assert.throws(() => outputDirOf({output: {dir: 1}} as unknown as WayuseBuild.Config, "other"), ConfigError)
-        assert.throws(() => outputDirOf({output: {file: "my-wayuse"}} as unknown as WayuseBuild.Config, "other"), ConfigError)
     })
 
     it("keeps the build directory out of the resolved configuration", () => {
