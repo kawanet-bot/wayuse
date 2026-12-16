@@ -35,7 +35,8 @@ describe(TITLE, () => {
         assert.equal(runnerOf({output: {dir: "my-wayuse"}}), "compose")
         assert.equal(runnerOf({output: {runner: "compose"}}), "compose")
         assert.equal(runnerOf({output: {runner: "sh"}}), "sh")
-        assert.throws(() => runnerOf({output: {runner: "docker"}} as unknown as WayuseBuild.Config), /config\.output\.runner takes "compose" or "sh": "docker"/)
+        assert.equal(runnerOf({output: {runner: "devcontainer"}}), "devcontainer")
+        assert.throws(() => runnerOf({output: {runner: "docker"}} as unknown as WayuseBuild.Config), /config\.output\.runner takes "compose", "sh" or "devcontainer": "docker"/)
         assert.throws(() => runnerOf({output: {runner: ["sh"]}} as unknown as WayuseBuild.Config), ConfigError)
     })
 

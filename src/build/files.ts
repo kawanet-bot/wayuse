@@ -6,6 +6,7 @@ import {minify} from "terser"
 import type {WayuseClient} from "wayuse"
 import {composeOf} from "./compose.ts"
 import {DEFAULT_VARS} from "./config/config-console.ts"
+import {devcontainerOf} from "./devcontainer.ts"
 import {dockerBuildOf, dockerRunOf} from "./docker-scripts.ts"
 import {type BuildOptions, dockerfileOf} from "./dockerfile.ts"
 import {npmPackageOf} from "./npm-package.ts"
@@ -54,6 +55,7 @@ export const generatedFilesOf = (config: Resolved, options: BuildOptions = {}): 
         files["docker-build.sh"] = dockerBuildOf(config, options)
         files["docker-run.sh"] = dockerRunOf(config, options)
     }
+    if (runner === "devcontainer") files["devcontainer.json"] = devcontainerOf(config, options)
 
     // assets/ cannot hold it. npm pack leaves out a directory with a .gitignore in it.
     files[`${OWNED}/.gitignore`] = "# A build writes this directory anew, so git keeps none of it.\n*\n"

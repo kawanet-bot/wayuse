@@ -4,7 +4,7 @@ import {homeOf, sudoSetup, userPathOf, userSetup} from "./dockerfile-user.ts"
 type Resolved = WayuseClient.Config
 
 /** What runs the image, which decides the files a build writes beside the Dockerfile. */
-export type Runner = "compose" | "sh"
+export type Runner = "compose" | "sh" | "devcontainer"
 
 export interface BuildOptions {
     /** The values of console.vars, with the defaults among them. Default: the defaults alone. */
