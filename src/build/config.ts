@@ -7,6 +7,7 @@ import {ConfigError, isRecord, recordOf, stringOf} from "./config/config-check.t
 import {chromeOf} from "./config/config-chrome.ts"
 import {redirOf} from "./config/config-redir.ts"
 import {screenOf} from "./config/config-screen.ts"
+import {terminalOf} from "./config/config-terminal.ts"
 import {timezoneOf} from "./config/config-timezone.ts"
 import {userOf} from "./config/config-user.ts"
 import {VERSION} from "./version.ts"
@@ -30,18 +31,7 @@ const AUDIENCE = /^[^\0]+$/
 // The entry comes back from there by a path alone, so the address has no scheme and no host of its own.
 const SIGN_IN = /^(?![A-Za-z][A-Za-z0-9+.-]*:|[\/\\]{2})\S+$/
 
-// The server runs it as it is. A path of the image, so it does not depend on the PATH of the server.
-const SHELL = /^\/[^\s\0]+$/
-
 export const defineConfig: typeof declared.defineConfig = config => config
-
-const terminalOf = (value: unknown): WayuseClient.TerminalConfig => {
-    const terminal = recordOf(value, "config.terminal", ["shell", "sudo"])
-    if (terminal.shell == null) throw new ConfigError("config.terminal.shell is required")
-    const sudo = terminal.sudo ?? false
-    if (typeof sudo !== "boolean") throw new ConfigError("config.terminal.sudo must be true or false")
-    return {shell: stringOf(terminal.shell, "config.terminal.shell", SHELL, ""), sudo}
-}
 
 /**
  * The values the pages are written with. They go into the HTML alone, and the resolved configuration does not have them.
