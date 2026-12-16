@@ -1,5 +1,6 @@
 // apps.redir of the configuration, which passes ports of the container on to other addresses.
 
+import type {WayuseBuild} from "@wayuse/build"
 import type {WayuseClient} from "wayuse"
 import {ConfigError, recordOf} from "./config-check.ts"
 
@@ -11,10 +12,10 @@ const PORT_MIN = 1024
 const PORT_MAX = 65535
 
 export const redirOf = (value: unknown): WayuseClient.RedirConfig => {
-    const redir = recordOf(value, "config.apps.redir", ["ports"])
+    const redir = recordOf<WayuseBuild.RedirConfig>(value, "config.apps.redir", ["ports"])
 
     const ports: Record<number, string> = {}
-    for (const [port, target] of Object.entries(recordOf(redir.ports, "config.apps.redir.ports", Object.keys(redir.ports ?? {})))) {
+    for (const [port, target] of Object.entries(recordOf<Record<string, unknown>>(redir.ports, "config.apps.redir.ports", Object.keys(redir.ports ?? {})))) {
         if (!/^\d+$/.test(port) || +port < PORT_MIN || +port > PORT_MAX) {
             throw new ConfigError(`config.apps.redir.ports takes a port from ${PORT_MIN} to ${PORT_MAX}: ${JSON.stringify(port)}`)
         }

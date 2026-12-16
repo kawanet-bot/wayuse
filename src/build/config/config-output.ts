@@ -9,7 +9,7 @@ type Input = WayuseBuild.Config
 // A path of the host that builds. It reaches no Dockerfile and no script, so any that is not empty will do.
 const OUTPUT_DIR = /^[^\0]+$/
 
-const OUTPUT_KEYS = ["dir", "runner"]
+const OUTPUT_KEYS: (keyof WayuseBuild.OutputConfig)[] = ["dir", "runner"]
 const RUNNERS: readonly Runner[] = ["compose", "sh"]
 
 const optionalDir = (value: unknown, name: string): string | undefined => {
@@ -24,7 +24,7 @@ const optionalDir = (value: unknown, name: string): string | undefined => {
  * It is a path of the host that builds, and the resolved configuration does not have it.
  */
 export const outputDirOf = (input: Input, given?: string): string => {
-    const output = recordOf(isRecord(input) ? input.output : undefined, "config.output", OUTPUT_KEYS)
+    const output = recordOf<WayuseBuild.OutputConfig>(isRecord(input) ? input.output : undefined, "config.output", OUTPUT_KEYS)
     // Checked even where the command line gives the directory, so a mistake does not wait for the day it is used.
     const set = optionalDir(output.dir, "config.output.dir")
     const dir = optionalDir(given, "--dir") ?? set
@@ -36,7 +36,7 @@ export const outputDirOf = (input: Input, given?: string): string => {
  * What runs the image. It is the host's, and the resolved configuration does not have it.
  */
 export const runnerOf = (input: Input): Runner => {
-    const output = recordOf(isRecord(input) ? input.output : undefined, "config.output", OUTPUT_KEYS)
+    const output = recordOf<WayuseBuild.OutputConfig>(isRecord(input) ? input.output : undefined, "config.output", OUTPUT_KEYS)
     const runner = output.runner ?? "compose"
     if (!RUNNERS.includes(runner as Runner)) throw new ConfigError(`config.output.runner takes "compose" or "sh": ${JSON.stringify(runner)}`)
     return runner as Runner

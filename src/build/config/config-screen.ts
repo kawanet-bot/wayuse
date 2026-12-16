@@ -1,5 +1,6 @@
 // screen of the configuration, which is the size of the screens and the bounds of a resize.
 
+import type {WayuseBuild} from "@wayuse/build"
 import type {WayuseClient} from "wayuse"
 import {outputsProblemOf} from "../../screen/outputs.ts"
 import {ConfigError, recordOf} from "./config-check.ts"
@@ -16,7 +17,7 @@ const integerOf = (value: unknown, path: string, min: number, max: number, fallb
 }
 
 export const screenOf = (value: unknown): WayuseClient.Config["screen"] => {
-    const screen = recordOf(value, "config.screen", Object.keys(DEFAULT_SCREEN))
+    const screen = recordOf<WayuseBuild.ScreenConfig>(value, "config.screen", Object.keys(DEFAULT_SCREEN) as (keyof typeof DEFAULT_SCREEN)[])
     const of = (key: keyof typeof DEFAULT_SCREEN, min: number, max: number): number =>
         integerOf(screen[key], `config.screen.${key}`, min, max, DEFAULT_SCREEN[key])
 

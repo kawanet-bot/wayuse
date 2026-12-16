@@ -18,7 +18,7 @@ const HOSTNAME = /^(?=.{1,64}$)[A-Za-z0-9_](?:[A-Za-z0-9_-]*[A-Za-z0-9_])?(?:\.[
  * How the host runs the image. It is the host's, and the resolved configuration does not have it.
  */
 export const dockerOf = (input: WayuseBuild.Config): DockerOptions => {
-    const docker = recordOf(isRecord(input) ? input.docker : undefined, "config.docker", ["ports", "hostname", "uts", "shmSize"])
+    const docker = recordOf<WayuseBuild.DockerConfig>(isRecord(input) ? input.docker : undefined, "config.docker", ["ports", "hostname", "uts", "shmSize"])
     // Docker refuses the two together.
     if (docker.hostname != null && docker.uts != null) throw new ConfigError("config.docker.hostname and config.docker.uts do not go together")
     return {
