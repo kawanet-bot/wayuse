@@ -1,5 +1,5 @@
 import type {WayuseClient} from "wayuse"
-import {homeOf, sudoSetup, userPathOf, userSetup} from "./dockerfile-user.ts"
+import {homeOf, runtimeSetup, sudoSetup, userPathOf, userSetup} from "./dockerfile-user.ts"
 
 type Resolved = WayuseClient.Config
 
@@ -107,9 +107,9 @@ export const PORT = 9580
 
 // Fixed paths, so that `docker exec` reaches the same sway as the processes started here.
 export const RUNTIME_ENV = [
-    "XDG_RUNTIME_DIR=/run/wayuse",
+    "XDG_RUNTIME_DIR=/run/wayuse/xdg",
     "WAYLAND_DISPLAY=wayland-1",
-    "SWAYSOCK=/run/wayuse/sway.sock",
+    "SWAYSOCK=/run/wayuse/xdg/sway.sock",
 ]
 
 // container-start.sh reads the directories of the image for what to run, so no setting reaches the command.
@@ -142,6 +142,7 @@ export const dockerfileOf = (config: Resolved, options: BuildOptions = {}): stri
         redir && aptInstall(["redir"]),
         sudo && aptInstall(["sudo"]),
         userSetup(config.user),
+        runtimeSetup(config.user),
         DROP_IN_DIRS,
         sudo && sudoSetup(config.user),
         timezoneSetup(config.timezone),
