@@ -10,8 +10,8 @@ The examples are of a project in the directory `myproject`, with the [sample](co
 | File | What it is |
 |---|---|
 | `Dockerfile` | The image. |
-| `compose.yml` | The service for [Docker Compose](#docker-compose). |
-| `docker-build.sh`, `docker-run.sh` | The image and the container for a host [without Docker Compose](#without-docker-compose). |
+| `compose.yml` | The service for [Docker Compose](#docker-compose). Not with `output.runner: "sh"`. |
+| `docker-build.sh`, `docker-run.sh` | The image and the container for a host [without Docker Compose](#without-docker-compose). Only with `output.runner: "sh"`. |
 | `rootfs/` | What the image has, laid out as its file system. |
 | `rootfs/opt/wayuse/wayuse.config.json` | The resolved configuration. The server reads it, and `GET /wayuse/config` answers with it. |
 | `rootfs/opt/wayuse/package.json` | What npm installs into the image. |
@@ -193,7 +193,13 @@ services:
 
 ## WITHOUT DOCKER COMPOSE
 
-For the sample in `myproject`, on a host named `myhost`, a build writes this `docker-run.sh`. Its header comments are left out here:
+`output.runner: "sh"` of the configuration has a build write two scripts, and no `compose.yml`:
+
+```ts
+output: {dir: "docker/wayuse", runner: "sh"},
+```
+
+For the sample in `myproject` with that item, on a host named `myhost`, a build writes this `docker-run.sh`. Its header comments are left out here:
 
 ```sh
 # A value in the environment wins, such as one that EnvironmentFile= of a systemd unit gives.

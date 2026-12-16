@@ -1,7 +1,7 @@
 import type {WayuseBuild} from "@wayuse/build"
 import assert from "node:assert/strict"
 import {describe, it} from "node:test"
-import {consoleTerserOf, consoleVarsOf, outputDirOf, resolveConfig} from "./config.ts"
+import {consoleTerserOf, consoleVarsOf, outputDirOf, resolveConfig, runnerOf} from "./config.ts"
 import {ConfigError} from "./config/config-check.ts"
 import {DEFAULT_POLICIES} from "./config/config-chrome.ts"
 import {dockerOf} from "./config/config-docker.ts"
@@ -157,6 +157,15 @@ describe(TITLE, () => {
     it("refuses an empty build directory of the configuration, with one of the command line or without", () => {
         assert.throws(() => outputDirOf({output: {dir: ""}}), /config\.output\.dir must not be empty/)
         assert.throws(() => outputDirOf({output: {dir: ""}}, "other"), /config\.output\.dir must not be empty/)
+    })
+
+    it("takes Docker Compose for the runner unless output.runner names the scripts, and refuses any other", () => {
+        assert.equal(runnerOf({}), "compose")
+        assert.equal(runnerOf({output: {dir: "my-wayuse"}}), "compose")
+        assert.equal(runnerOf({output: {runner: "compose"}}), "compose")
+        assert.equal(runnerOf({output: {runner: "sh"}}), "sh")
+        assert.throws(() => runnerOf({output: {runner: "docker"}} as unknown as WayuseBuild.Config), /config\.output\.runner takes "compose" or "sh": "docker"/)
+        assert.throws(() => runnerOf({output: {runner: ["sh"]}} as unknown as WayuseBuild.Config), ConfigError)
     })
 
     it("refuses a build directory that is not a string, and an item of output it does not know", () => {

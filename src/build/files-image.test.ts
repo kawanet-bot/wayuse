@@ -169,7 +169,7 @@ describe(TITLE, () => {
         assert.match(dockerfile, /^USER alice\nWORKDIR \/home\/alice\nENV XDG_RUNTIME_DIR=\/run\/wayuse /m)
         assert.match(dockerfile, /^ENV PATH=\/home\/alice\/\.local\/bin:\$PATH$/m)
         assert.match(files["compose.yml"]!, /^ {6}- "wayuse_home:\/home\/alice"$/m)
-        assert.match(files["docker-run.sh"]!, /^ {4}-v wayuse_wayuse_home:\/home\/alice \\$/m)
+        assert.match(generatedFilesOf(named, {runner: "sh"})["docker-run.sh"]!, /^ {4}-v wayuse_wayuse_home:\/home\/alice \\$/m)
         assert.equal(JSON.parse(files["rootfs/opt/wayuse/wayuse.config.json"]!).user.name, "alice")
     })
 

@@ -38,30 +38,32 @@ describe(TITLE, () => {
     })
 
     it("publishes the ports that docker.ports names, without Docker Compose too", () => {
-        const files = generatedFilesOf(config, {docker: {ports: ["0.0.0.0:19580:9580", "127.0.0.1:9222:9223"]}})
-        assert.match(files["compose.yml"]!, /^ {6}- "0\.0\.0\.0:19580:9580"\n {6}- "127\.0\.0\.1:9222:9223"$/m)
-        assert.match(files["docker-run.sh"]!, /^ {4}-p "0\.0\.0\.0:19580:9580" \\\n {4}-p "127\.0\.0\.1:9222:9223" \\$/m)
-        assert.doesNotMatch(files["compose.yml"]!, /From this host alone/)
+        const docker = {ports: ["0.0.0.0:19580:9580", "127.0.0.1:9222:9223"]}
+        const compose = generatedFilesOf(config, {docker})["compose.yml"]!
+        assert.match(compose, /^ {6}- "0\.0\.0\.0:19580:9580"\n {6}- "127\.0\.0\.1:9222:9223"$/m)
+        assert.doesNotMatch(compose, /From this host alone/)
+        const run = generatedFilesOf(config, {runner: "sh", docker})["docker-run.sh"]!
+        assert.match(run, /^ {4}-p "0\.0\.0\.0:19580:9580" \\\n {4}-p "127\.0\.0\.1:9222:9223" \\$/m)
 
-        const none = generatedFilesOf(config, {docker: {ports: []}})
-        assert.doesNotMatch(none["compose.yml"]!, /^ {4}ports:/m)
-        assert.doesNotMatch(none["docker-run.sh"]!, /^ {4}-p /m)
+        assert.doesNotMatch(generatedFilesOf(config, {docker: {ports: []}})["compose.yml"]!, /^ {4}ports:/m)
+        assert.doesNotMatch(generatedFilesOf(config, {runner: "sh", docker: {ports: []}})["docker-run.sh"]!, /^ {4}-p /m)
     })
 
     it("names the host as docker.hostname or docker.uts says, without Docker Compose too", () => {
-        const named = generatedFilesOf(config, {docker: {ports: ["127.0.0.1:9580:9580"], hostname: "myhost-wayuse"}})
-        assert.match(named["compose.yml"]!, /^ {4}hostname: "myhost-wayuse"$/m)
-        assert.match(named["docker-run.sh"]!, /^ {4}--hostname "myhost-wayuse" \\$/m)
-        const shared = generatedFilesOf(config, {docker: {ports: ["127.0.0.1:9580:9580"], uts: "host"}})
-        assert.match(shared["compose.yml"]!, /^ {4}uts: "host"$/m)
-        assert.match(shared["docker-run.sh"]!, /^ {4}--uts host \\$/m)
+        const named = {ports: ["127.0.0.1:9580:9580"], hostname: "myhost-wayuse"}
+        assert.match(generatedFilesOf(config, {docker: named})["compose.yml"]!, /^ {4}hostname: "myhost-wayuse"$/m)
+        assert.match(generatedFilesOf(config, {runner: "sh", docker: named})["docker-run.sh"]!, /^ {4}--hostname "myhost-wayuse" \\$/m)
+        const shared = {ports: ["127.0.0.1:9580:9580"], uts: "host" as const}
+        assert.match(generatedFilesOf(config, {docker: shared})["compose.yml"]!, /^ {4}uts: "host"$/m)
+        assert.match(generatedFilesOf(config, {runner: "sh", docker: shared})["docker-run.sh"]!, /^ {4}--uts host \\$/m)
     })
 
     it("sizes /dev/shm for the most screens at their largest, unless docker.shmSize says otherwise", () => {
         const sizeOf = (input: Parameters<typeof resolveConfig>[0], docker?: {shmSize: string}) => {
-            const files = generatedFilesOf(resolveConfig(input, "wayuse.config.ts"), {docker: {ports: ["127.0.0.1:9580:9580"], ...docker}})
-            const compose = files["compose.yml"]!.match(/^ {4}shm_size: "(\w+)"$/m)?.[1]
-            const run = files["docker-run.sh"]!.match(/^ {4}--shm-size (\w+) \\$/m)?.[1]
+            const resolved = resolveConfig(input, "wayuse.config.ts")
+            const options = {docker: {ports: ["127.0.0.1:9580:9580"], ...docker}}
+            const compose = generatedFilesOf(resolved, options)["compose.yml"]!.match(/^ {4}shm_size: "(\w+)"$/m)?.[1]
+            const run = generatedFilesOf(resolved, {runner: "sh", ...options})["docker-run.sh"]!.match(/^ {4}--shm-size (\w+) \\$/m)?.[1]
             assert.equal(run, compose)
             return compose
         }
@@ -84,6 +86,13 @@ describe(TITLE, () => {
         assert.match(compose, /^ {6}WAYUSE_JWT_PUBLIC_KEY: "\$\{WAYUSE_JWT_PUBLIC_KEY:-\}"$/m)
     })
 
+    it("writes the files of one runner alone, which is Docker Compose unless output.runner says otherwise", () => {
+        const names = (files: Record<string, string>) => Object.keys(files).filter(name => !name.startsWith("rootfs/")).sort()
+        assert.deepEqual(names(generatedFilesOf(config)), ["Dockerfile", "compose.yml"])
+        assert.deepEqual(names(generatedFilesOf(config, {runner: "compose"})), ["Dockerfile", "compose.yml"])
+        assert.deepEqual(names(generatedFilesOf(config, {runner: "sh"})), ["Dockerfile", "docker-build.sh", "docker-run.sh"])
+    })
+
     it("names the project as Docker Compose does", () => {
         assert.equal(projectOf("my-wayuse"), "my-wayuse")
         assert.equal(projectOf("My.Project_2"), "myproject_2")
@@ -92,7 +101,7 @@ describe(TITLE, () => {
     })
 
     it("names in the scripts the image, the container and the volume Docker Compose would", () => {
-        const files = generatedFilesOf(config, {project: "My.Project"})
+        const files = generatedFilesOf(config, {runner: "sh", project: "My.Project"})
         // A tag or a registry in WAYUSE_IMAGE would make no name of a container.
         assert.match(files["docker-run.sh"]!, /^exec docker run --rm --name myproject-wayuse-1 \\$/m)
         assert.match(files["docker-build.sh"]!, /^export WAYUSE_IMAGE=\$\{WAYUSE_IMAGE:-"myproject-wayuse"\}$/m)
@@ -102,14 +111,14 @@ describe(TITLE, () => {
 
     it("gives docker run the variables compose.yml gives, and the arguments ahead of the image", () => {
         for (const input of [{apps: {chrome: {}}}, {auth: false}] as const) {
-            const files = generatedFilesOf(resolveConfig(input, "wayuse.config.ts"))
-            const composed = [...files["compose.yml"]!.matchAll(/^ {6}(\w+): "\$\{\1:-.*\}"$/gm)].map(match => match[1])
-            const run = files["docker-run.sh"]!
+            const resolved = resolveConfig(input, "wayuse.config.ts")
+            const composed = [...generatedFilesOf(resolved)["compose.yml"]!.matchAll(/^ {6}(\w+): "\$\{\1:-.*\}"$/gm)].map(match => match[1])
+            const run = generatedFilesOf(resolved, {runner: "sh"})["docker-run.sh"]!
             assert.deepEqual([...run.matchAll(/^ {4}-e (\w+) \\$/gm)].map(match => match[1]), composed)
             for (const name of composed) assert.match(run, new RegExp(`^export ${name}=\\$\\{${name}:-".*"\\}$`, "m"))
             assert.match(run, /\n {4}"\$@" \\\n {4}"\$WAYUSE_IMAGE"\n$/)
         }
-        assert.match(generatedFilesOf(config)["docker-build.sh"]!, /^exec docker build -t "\$WAYUSE_IMAGE" "\$@" "\$\(dirname "\$0"\)"$/m)
+        assert.match(generatedFilesOf(config, {runner: "sh"})["docker-build.sh"]!, /^exec docker build -t "\$WAYUSE_IMAGE" "\$@" "\$\(dirname "\$0"\)"$/m)
     })
 
     // The sample's two files are copied together, so nothing but this test holds the path of one in the other.
@@ -175,9 +184,9 @@ describe(TITLE, () => {
         const outdir = await mkdtemp(join(tmpdir(), "wayuse-"))
         try {
             const bare = resolveConfig({console: false}, "wayuse.config.ts")
-            await writeBuildDir(bare, outdir)
+            await writeBuildDir(bare, outdir, {runner: "sh"})
             await chmod(join(outdir, "docker-run.sh"), 0o644)
-            await writeBuildDir(bare, outdir)
+            await writeBuildDir(bare, outdir, {runner: "sh"})
             assert.equal((await stat(join(outdir, "docker-run.sh"))).mode & 0o111, 0o111)
         } finally {
             await rm(outdir, {recursive: true, force: true})

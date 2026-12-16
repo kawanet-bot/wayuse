@@ -9,6 +9,7 @@ import {redirOf} from "./config/config-redir.ts"
 import {screenOf} from "./config/config-screen.ts"
 import {timezoneOf} from "./config/config-timezone.ts"
 import {userOf} from "./config/config-user.ts"
+import type {Runner} from "./dockerfile.ts"
 import {VERSION} from "./version.ts"
 
 type Input = WayuseBuild.Config
@@ -26,6 +27,9 @@ const APT_PACKAGE = /^[a-z0-9][a-z0-9+.-]+$/
 
 // A path of the host that builds. It reaches no Dockerfile and no script, so any that is not empty will do.
 const OUTPUT_DIR = /^[^\0]+$/
+
+const OUTPUT_KEYS = ["dir", "runner"]
+const RUNNERS: readonly Runner[] = ["compose", "sh"]
 
 // The aud of a token. It reaches no Dockerfile and no script, so any that is not empty will do.
 const AUDIENCE = /^[^\0]+$/
@@ -84,12 +88,22 @@ const optionalDir = (value: unknown, name: string): string | undefined => {
  * It is a path of the host that builds, and the resolved configuration does not have it.
  */
 export const outputDirOf = (input: Input, given?: string): string => {
-    const output = recordOf(isRecord(input) ? input.output : undefined, "config.output", ["dir"])
+    const output = recordOf(isRecord(input) ? input.output : undefined, "config.output", OUTPUT_KEYS)
     // Checked even where the command line gives the directory, so a mistake does not wait for the day it is used.
     const set = optionalDir(output.dir, "config.output.dir")
     const dir = optionalDir(given, "--dir") ?? set
     if (!dir) throw new ConfigError("config.output.dir is not set, and --dir is not given")
     return dir
+}
+
+/**
+ * What runs the image. It is the host's, and the resolved configuration does not have it.
+ */
+export const runnerOf = (input: Input): Runner => {
+    const output = recordOf(isRecord(input) ? input.output : undefined, "config.output", OUTPUT_KEYS)
+    const runner = output.runner ?? "compose"
+    if (!RUNNERS.includes(runner as Runner)) throw new ConfigError(`config.output.runner takes "compose" or "sh": ${JSON.stringify(runner)}`)
+    return runner as Runner
 }
 
 /**
