@@ -1,5 +1,6 @@
 // terminal of the configuration, which lets the server run commands in the container.
 
+import type {WayuseBuild} from "@wayuse/build"
 import type {WayuseClient} from "wayuse"
 import {ConfigError, recordOf, stringOf} from "./config-check.ts"
 
@@ -7,7 +8,7 @@ import {ConfigError, recordOf, stringOf} from "./config-check.ts"
 const SHELL = /^\/[^\s\0]+$/
 
 export const terminalOf = (value: unknown): WayuseClient.TerminalConfig => {
-    const terminal = recordOf(value, "config.terminal", ["shell", "sudo"])
+    const terminal = recordOf<WayuseBuild.TerminalConfig>(value, "config.terminal", ["shell", "sudo"])
     if (terminal.shell == null) throw new ConfigError("config.terminal.shell is required")
     const sudo = terminal.sudo ?? false
     if (typeof sudo !== "boolean") throw new ConfigError("config.terminal.sudo must be true or false")

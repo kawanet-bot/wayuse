@@ -1,5 +1,6 @@
 // user of the configuration, which is the user the container runs as.
 
+import type {WayuseBuild} from "@wayuse/build"
 import type {WayuseClient} from "wayuse"
 import {ConfigError, recordOf, stringOf} from "./config-check.ts"
 
@@ -15,7 +16,7 @@ const DEFAULT_UID = 1000
  * The user of the configuration. host is the uid of the user that builds, which Windows does not have.
  */
 export const userOf = (value: unknown, host: number | undefined): WayuseClient.Config["user"] => {
-    const user = recordOf(value, "config.user", ["name", "uid"])
+    const user = recordOf<WayuseBuild.UserConfig>(value, "config.user", ["name", "uid"])
     const name = stringOf(user.name, "config.user.name", NAME, DEFAULT_NAME)
     const uid = user.uid ?? Math.max(host ?? 0, DEFAULT_UID)
     if (Number.isSafeInteger(uid) && (uid as number) >= 1) return {name, uid: uid as number}

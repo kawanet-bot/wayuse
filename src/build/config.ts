@@ -33,9 +33,9 @@ export const defineConfig: typeof declared.defineConfig = config => config
  * file is the file name of the configuration, given without its directory.
  */
 export const resolveConfig = (input: Input, file: string): Resolved => {
-    const config = recordOf(input ?? {}, "config", ["output", "docker", "node", "apps", "timezone", "user", "screen", "packages", "auth", "console", "terminal"])
-    const node = recordOf(config.node, "config.node", ["version"])
-    const apps = recordOf(config.apps, "config.apps", ["chrome", "redir"])
+    const config = recordOf<Input>(input ?? {}, "config", ["output", "docker", "node", "apps", "timezone", "user", "screen", "packages", "auth", "console", "terminal"])
+    const node = recordOf<WayuseBuild.NodeConfig>(config.node, "config.node", ["version"])
+    const apps = recordOf<WayuseBuild.AppsConfig>(config.apps, "config.apps", ["chrome", "redir"])
     const pages = consoleOf(config.console)
 
     const installed: Resolved["apps"] = {}
@@ -45,7 +45,7 @@ export const resolveConfig = (input: Input, file: string): Resolved => {
     if (redir && Object.keys(redir.ports).length) installed.redir = redir
 
     // false alone opens the APIs. true checks tokens as a missing item does, and an object says how.
-    const auth = config.auth === false ? undefined : recordOf(config.auth === true ? {} : config.auth, "config.auth", ["audience"])
+    const auth = config.auth === false ? undefined : recordOf<WayuseBuild.AuthConfig>(config.auth === true ? {} : config.auth, "config.auth", ["audience"])
 
     const given = config.packages ?? []
     if (!Array.isArray(given)) throw new ConfigError("config.packages must be an array")
