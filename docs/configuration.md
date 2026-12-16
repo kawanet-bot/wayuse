@@ -64,7 +64,7 @@ Every item may be left out.
 | `docker.hostname` | the id of the container | The host name in the container, as `docker run --hostname` gives it. Not with `docker.uts`. |
 | `docker.uts` | none | `"host"` gives the container the host name of the host, as `docker run --uts=host` does. Not with `docker.hostname`. |
 | `docker.shmSize` | enough for the screens | The size of `/dev/shm`, as `docker run --shm-size` gives it. |
-| `node.version` | the Node.js that runs `@wayuse/build` | Node.js in the image, as a full version. |
+| `node.version` | the Node.js that runs `@wayuse/build` | Node.js in the image, as a full version. `"none"` installs none, for an image of `docker.from` that has Node.js, as in [samples/node-26/](../packages/build/samples/node-26/). |
 | `apps.chrome` | not installed | Installs Google Chrome. |
 | `apps.chrome.channel` | `"stable"` | `"stable"`, `"beta"` or `"unstable"`. |
 | `apps.chrome.env` | `{}` | Environment variables for Chrome alone. Baked into the image, so no secrets. |

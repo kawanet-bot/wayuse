@@ -45,6 +45,12 @@ describe(TITLE, () => {
         assert.match(files["rootfs/opt/wayuse/.gitignore"]!, /^\*$/m)
     })
 
+    it("installs no Node.js for the version none", () => {
+        assert.match(generatedFilesOf(config)["Dockerfile"]!, /nodejs\.org/)
+        const none = resolveConfig({node: {version: "none"}}, "wayuse.config.ts")
+        assert.doesNotMatch(generatedFilesOf(none)["Dockerfile"]!, /nodejs\.org/)
+    })
+
     it("builds on Ubuntu unless docker.from names another image", () => {
         assert.match(generatedFilesOf(config)["Dockerfile"]!, /^FROM ubuntu:26\.04$/m)
         const docker = {from: "debian:trixie", ports: []}
