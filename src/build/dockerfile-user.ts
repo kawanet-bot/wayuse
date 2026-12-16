@@ -7,13 +7,11 @@ type User = WayuseClient.Config["user"]
 /** The home of the user, where the container has the volume. A new volume takes what the image has there, once. */
 export const homeOf = ({name}: User): string => `/home/${name}`
 
-// A user of another name that holds the uid gives way, as the one Ubuntu ships does. A user of the same name stays as the image has it.
+// The image may have the user already, or another that holds its uid, as Ubuntu does.
 export const userSetup = ({name, uid}: User): string => `
-RUN OLD="$(getent passwd ${uid} | cut -d: -f1)" && \\
-    if [ -n "$OLD" ] && [ "$OLD" != "${name}" ]; then userdel -r "$OLD"; fi
-
+RUN [ "$(id -u ${name} 2> /dev/null || echo ${uid})" = ${uid} ]
+RUN [ "$(id -nu ${uid} 2> /dev/null || echo ${name})" = "${name}" ] || userdel -r "$(id -nu ${uid})"
 RUN id -u ${name} > /dev/null 2>&1 || useradd -m -u ${uid} -s /bin/bash ${name}
-
 RUN install -d -m 700 -o ${name} -g ${name} /run/wayuse
 `.trim()
 

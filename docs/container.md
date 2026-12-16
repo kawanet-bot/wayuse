@@ -105,7 +105,7 @@ docker/wayuse/docker-run.sh -v "$PWD/poststart.d:/etc/wayuse/poststart.d:ro"
 
 The container runs as the user `wayuse`. In an image built with `terminal.sudo`, that user becomes root with `sudo`.
 `user.name` of the configuration gives the user another name. Its home is then `/home/<name>`, where this page says `/home/wayuse`.
-Its uid is `user.uid` of the configuration. The default is the uid of the user that builds. On Linux, a directory of that user is then writable in the container when `-v` mounts it. A file the container makes there is that user's on the host.
+Its uid is `user.uid` of the configuration. Where the image of `docker.from` has a user of that name already, the container runs as that one, and a build stops unless its uid is `user.uid`. The default is the uid of the user that builds. On Linux, a directory of that user is then writable in the container when `-v` mounts it. A file the container makes there is that user's on the host.
 Its `PATH` starts with `/home/wayuse/.local/bin`. A command installed there is found by `wayuse exec` and by the terminal, and stays in the volume.
 The `wayuse` command is on the `PATH` too, as `/usr/local/bin/wayuse`. It reaches the server of the container with no `WAYUSE_URL`, and takes `WAYUSE_JWT` as it does on the host.
 It keeps a session D-Bus, sway, wayvnc, Chrome and @wayuse/server running: one that exits is started again.
