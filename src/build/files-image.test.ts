@@ -31,7 +31,7 @@ describe(TITLE, () => {
         assert.match(dockerfile, /node-v24\.11\.1-linux-/)
         assert.match(dockerfile, /google-chrome-beta_current_/)
         assert.match(dockerfile, /zoneinfo\/Asia\/Tokyo \/etc\/localtime/)
-        assert.match(dockerfile, / useradd -m -u 2000 -s \/bin\/bash wayuse /)
+        assert.match(dockerfile, / useradd -m -u 2000 -s \/bin\/bash wayuse$/m)
         assert.match(dockerfile, /\n {8}fonts-noto-cjk\n/)
         // No setting reaches the command: the container reads its own directories for what to run.
         assert.match(dockerfile, /^CMD \["\/opt\/wayuse\/bin\/container-start\.sh"\]\n$/m)
@@ -164,7 +164,9 @@ describe(TITLE, () => {
         const named = resolveConfig({user: {name: "alice", uid: 2000}, terminal: {shell: "/usr/bin/bash", sudo: true}}, "wayuse.config.ts")
         const files = generatedFilesOf(named)
         const dockerfile = files["Dockerfile"]!
-        assert.match(dockerfile, /^ {4}useradd -m -u 2000 -s \/bin\/bash alice && \\\n {4}install -d -m 700 -o alice -g alice \/run\/wayuse$/m)
+        assert.match(dockerfile, /^RUN OLD="\$\(getent passwd 2000 \| cut -d: -f1\)" && \\\n {4}if \[ -n "\$OLD" \] && \[ "\$OLD" != "alice" \]; then userdel -r "\$OLD"; fi$/m)
+        assert.match(dockerfile, /^RUN id -u alice > \/dev\/null 2>&1 \|\| useradd -m -u 2000 -s \/bin\/bash alice$/m)
+        assert.match(dockerfile, /^RUN install -d -m 700 -o alice -g alice \/run\/wayuse$/m)
         assert.match(dockerfile, /^RUN echo "alice ALL=\(ALL\) NOPASSWD:ALL" > \/etc\/sudoers\.d\/wayuse && \\$/m)
         assert.match(dockerfile, /^USER alice\nWORKDIR \/home\/alice\nENV XDG_RUNTIME_DIR=\/run\/wayuse /m)
         assert.match(dockerfile, /^ENV PATH=\/home\/alice\/\.local\/bin:\$PATH$/m)
@@ -218,7 +220,7 @@ describe(TITLE, () => {
     // The image leaves the directories empty, so nothing but this test holds the two sides together.
     it("makes the directories a project drops its own scripts into, and looks in each of them", () => {
         const start = readFileSync(new URL("../../packages/build/assets/rootfs/opt/wayuse/bin/container-start.sh", import.meta.url), "utf8")
-        const made = generatedFilesOf(config)["Dockerfile"]!.match(/^RUN install -d (.+)$/m)![1]!.split(" ")
+        const made = generatedFilesOf(config)["Dockerfile"]!.match(/^RUN install -d (\/etc\/.+)$/m)![1]!.split(" ")
         assert.deepEqual(made, ["/etc/wayuse/prestart.d", "/etc/wayuse/poststart.d", "/etc/wayuse/service.d"])
         for (const dir of [...made, "/opt/wayuse/service.d"]) assert.ok(start.includes(`${dir}/*.sh`), dir)
     })
