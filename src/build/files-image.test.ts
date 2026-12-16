@@ -45,6 +45,12 @@ describe(TITLE, () => {
         assert.match(files["rootfs/opt/wayuse/.gitignore"]!, /^\*$/m)
     })
 
+    it("builds on Ubuntu unless docker.from names another image", () => {
+        assert.match(generatedFilesOf(config)["Dockerfile"]!, /^FROM ubuntu:26\.04$/m)
+        const docker = {from: "debian:trixie", ports: []}
+        assert.match(generatedFilesOf(config, {docker})["Dockerfile"]!, /^FROM debian:trixie$/m)
+    })
+
     it("leaves Chrome out of an image without it, and what only Chrome needs", () => {
         const files = generatedFilesOf(resolveConfig({}, "wayuse.config.ts"))
         assert.doesNotMatch(files["Dockerfile"]!, /chrome/)

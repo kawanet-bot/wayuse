@@ -39,7 +39,7 @@ const POLICIES = "rootfs/etc/opt/chrome/policies/managed/wayuse.json"
  */
 export const generatedFilesOf = (config: Resolved, options: BuildOptions = {}): Record<string, string> => {
     const files: Record<string, string> = {
-        "Dockerfile": dockerfileOf(config),
+        "Dockerfile": dockerfileOf(config, options),
         "rootfs/opt/wayuse/wayuse.config.json": JSON.stringify(config, null, 2) + "\n",
         [`rootfs${SWAY_CONFIG}`]: swayConfigOf(config),
         "rootfs/opt/wayuse/package.json": npmPackageOf(config),

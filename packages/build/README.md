@@ -53,6 +53,7 @@ Every item may be left out. [docs/configuration.md](https://github.com/kawanet/w
 |---|---|---|
 | `output.dir` | none | The build directory to write. |
 | `output.runner` | `"compose"` | What runs the image: `"compose"` or `"sh"`. |
+| `docker.from` | `"ubuntu:26.04"` | The image to build on. |
 | `docker.ports` | `["127.0.0.1:9580:9580"]` | The ports the host publishes. |
 | `docker.hostname` | the id of the container | The host name in the container. Not with `docker.uts`. |
 | `docker.uts` | none | `"host"` gives the container the host name of the host. Not with `docker.hostname`. |
