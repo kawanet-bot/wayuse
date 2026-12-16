@@ -8,7 +8,7 @@ import {recordOf, stringOf} from "./config-check.ts"
 const DEFAULT_NODE_VERSION = process.versions.node
 
 // It ends up in a Dockerfile, as a part of the URL to download.
-const NODE_VERSION = /^\d+\.\d+\.\d+$/
+const NODE_VERSION = /^(\d+\.\d+\.\d+|none)$/
 
 export const nodeOf = (value: unknown): WayuseClient.Config["node"] => {
     const node = recordOf<WayuseBuild.NodeConfig>(value, "config.node", ["version"])
