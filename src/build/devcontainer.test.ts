@@ -34,6 +34,16 @@ describe(TITLE, () => {
         assert.equal("appPort" in shared, false)
     })
 
+    it("replaces a property with the one of its name in devcontainer of the configuration", () => {
+        const runArgs = ["--shm-size=400m", "--env-file=${localWorkspaceFolder}/.env"]
+        const json = parse(devcontainerOf(config, {devcontainer: {runArgs, build: {dockerfile: "Dockerfile", cacheFrom: "example/wayuse"}, forwardPorts: [9580]}}))
+        assert.deepEqual(json.runArgs, runArgs)
+        assert.deepEqual(json.build, {dockerfile: "Dockerfile", cacheFrom: "example/wayuse"})
+        assert.deepEqual(json.forwardPorts, [9580])
+        assert.equal(json.overrideCommand, false)
+        assert.deepEqual(json.appPort, ["127.0.0.1:9580:9580"])
+    })
+
     it("keeps the home of the user that user.name names", () => {
         const alice = resolveConfig({user: {name: "alice", uid: 2000}}, "wayuse.config.ts")
         assert.deepEqual(parse(devcontainerOf(alice)).mounts, ["source=${localWorkspaceFolderBasename}_wayuse_home,target=/home/alice,type=volume"])

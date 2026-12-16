@@ -33,6 +33,7 @@ export const devcontainerOf = (config: Resolved, options: BuildOptions = {}): st
         runArgs: runArgsOf(config, options),
         ...(ports.length > 0 && {appPort: ports}),
         mounts: [`source=${VOLUME_SOURCE},target=${homeOf(config.user)},type=volume`],
+        ...options.devcontainer,
     }
     return `${headerOf(config)}\n${JSON.stringify(json, null, 2)}\n`
 }

@@ -10,6 +10,8 @@ export declare namespace WayuseBuild {
         output?: OutputConfig
         /** How Docker builds the image and runs it. */
         docker?: DockerConfig
+        /** Properties of devcontainer.json, for output.runner "devcontainer". Each replaces the one of its name that a build writes. */
+        devcontainer?: Record<string, unknown>
         /** Node.js in the image. */
         node?: NodeConfig
         /** Applications in the image. One without a key is not installed. */

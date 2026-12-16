@@ -6,6 +6,7 @@ import {EnvFileError, loadEnvFiles} from "../utils/env-file.ts"
 import {resolveConfig} from "./config.ts"
 import {ConfigError} from "./config/config-check.ts"
 import {consoleTerserOf, consoleVarsOf} from "./config/config-console.ts"
+import {devcontainerOptionsOf} from "./config/config-devcontainer.ts"
 import {dockerOf} from "./config/config-docker.ts"
 import {findConfigFile, isFile} from "./config/config-file.ts"
 import {outputDirOf, runnerOf} from "./config/config-output.ts"
@@ -79,7 +80,7 @@ export const CLI: typeof declared.CLI = async ({args}) => {
         const dir = outputDirOf(input, options.dir)
         // Outside rootfs/, the scripts name the image after the directory, as Docker Compose names its project.
         const project = basename(dirname(resolve(configFile)))
-        const files = await writeBuildDir(config, dir, {vars: consoleVarsOf(input), terser: consoleTerserOf(input), project, runner: runnerOf(input), docker: dockerOf(input)})
+        const files = await writeBuildDir(config, dir, {vars: consoleVarsOf(input), terser: consoleTerserOf(input), project, runner: runnerOf(input), docker: dockerOf(input), devcontainer: devcontainerOptionsOf(input)})
         for (const file of files) process.stdout.write(`${join(dir, file)}\n`)
         return 0
     } catch (error) {

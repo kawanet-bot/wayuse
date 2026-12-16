@@ -17,6 +17,8 @@ export interface BuildOptions {
     runner?: Runner
     /** docker of the configuration, as dockerOf checks it. Default: the port published on this host alone. */
     docker?: DockerOptions
+    /** devcontainer of the configuration, as devcontainerOptionsOf checks it. Default: none. */
+    devcontainer?: Record<string, unknown>
 }
 
 /** How Docker builds the image and runs it. */
