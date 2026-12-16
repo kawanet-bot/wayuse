@@ -6,6 +6,7 @@ import {terminalProblemOf} from "../terminal/terminal-problem.ts"
 import {ConfigError, recordOf, stringOf} from "./config/config-check.ts"
 import {chromeOf} from "./config/config-chrome.ts"
 import {consoleOf} from "./config/config-console.ts"
+import {nodeOf} from "./config/config-node.ts"
 import {redirOf} from "./config/config-redir.ts"
 import {screenOf} from "./config/config-screen.ts"
 import {terminalOf} from "./config/config-terminal.ts"
@@ -16,11 +17,7 @@ import {VERSION} from "./version.ts"
 type Input = WayuseBuild.Config
 type Resolved = WayuseClient.Config
 
-// The Node.js that runs @wayuse/build: the one the image's owner already develops and tests with.
-const DEFAULT_NODE_VERSION = process.versions.node
-
-// Every value below ends up in a Dockerfile or a shell script, so each takes only what its syntax allows.
-const NODE_VERSION = /^\d+\.\d+\.\d+$/
+// It ends up in a Dockerfile, so it takes only what the name of a package does.
 const APT_PACKAGE = /^[a-z0-9][a-z0-9+.-]+$/
 
 // The aud of a token. It reaches no Dockerfile and no script, so any that is not empty will do.
@@ -34,7 +31,6 @@ export const defineConfig: typeof declared.defineConfig = config => config
  */
 export const resolveConfig = (input: Input, file: string): Resolved => {
     const config = recordOf<Input>(input ?? {}, "config", ["output", "docker", "node", "apps", "timezone", "user", "screen", "packages", "auth", "console", "terminal"])
-    const node = recordOf<WayuseBuild.NodeConfig>(config.node, "config.node", ["version"])
     const apps = recordOf<WayuseBuild.AppsConfig>(config.apps, "config.apps", ["chrome", "redir"])
     const pages = consoleOf(config.console)
 
@@ -58,8 +54,7 @@ export const resolveConfig = (input: Input, file: string): Resolved => {
 
     const resolved: Resolved = {
         wayuse: {build: {version: VERSION, config: file}},
-        // The default is checked like a given value: a nightly build of Node.js has no release to download.
-        node: {version: stringOf(node.version ?? DEFAULT_NODE_VERSION, "config.node.version", NODE_VERSION, "")},
+        node: nodeOf(config.node),
         apps: installed,
         timezone: timezoneOf(config.timezone, Intl.DateTimeFormat().resolvedOptions().timeZone),
         user: userOf(config.user, process.getuid?.()),
