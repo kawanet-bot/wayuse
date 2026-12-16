@@ -1,9 +1,12 @@
-// docker of the configuration, which says how compose.yml and docker-run.sh run the image. The image has none of it.
+// docker of the configuration, which says what the image is built on and how the host runs it.
 
 import type {WayuseBuild} from "@wayuse/build"
 import {DEFAULT_PORTS} from "../compose.ts"
-import type {DockerOptions} from "../dockerfile.ts"
+import {DEFAULT_FROM, type DockerOptions} from "../dockerfile.ts"
 import {ConfigError, isRecord, recordOf} from "./config-check.ts"
+
+// A reference to an image is one word of a Dockerfile. Docker checks the rest of its syntax itself.
+const FROM = /^\S+$/
 
 // The characters of Docker's syntax for a port, which the generated files quote as they are. Docker checks the syntax itself.
 const PORT_CHARS = /^[0-9A-Za-z.:\[\]\/-]+$/
@@ -15,18 +18,24 @@ const SIZE = /^[1-9]\d*[kmg]$/
 const HOSTNAME = /^(?=.{1,64}$)[A-Za-z0-9_](?:[A-Za-z0-9_-]*[A-Za-z0-9_])?(?:\.[A-Za-z0-9_](?:[A-Za-z0-9_-]*[A-Za-z0-9_])?)*$/
 
 /**
- * How the host runs the image. It is the host's, and the resolved configuration does not have it.
+ * How Docker builds the image and runs it. The resolved configuration does not have it.
  */
 export const dockerOf = (input: WayuseBuild.Config): DockerOptions => {
-    const docker = recordOf<WayuseBuild.DockerConfig>(isRecord(input) ? input.docker : undefined, "config.docker", ["ports", "hostname", "uts", "shmSize"])
+    const docker = recordOf<WayuseBuild.DockerConfig>(isRecord(input) ? input.docker : undefined, "config.docker", ["from", "ports", "hostname", "uts", "shmSize"])
     // Docker refuses the two together.
     if (docker.hostname != null && docker.uts != null) throw new ConfigError("config.docker.hostname and config.docker.uts do not go together")
     return {
+        ...(docker.from != null && {from: fromOf(docker.from)}),
         ports: portsOf(docker.ports),
         ...(docker.hostname != null && {hostname: hostnameOf(docker.hostname)}),
         ...(docker.uts != null && {uts: utsOf(docker.uts)}),
         ...(docker.shmSize != null && {shmSize: shmSizeOf(docker.shmSize)}),
     }
+}
+
+const fromOf = (input: unknown): string => {
+    if (typeof input === "string" && FROM.test(input)) return input
+    throw new ConfigError(`config.docker.from takes an image as FROM of a Dockerfile takes it, such as ${JSON.stringify(DEFAULT_FROM)}: ${JSON.stringify(input)}`)
 }
 
 const portsOf = (input: unknown): string[] => {

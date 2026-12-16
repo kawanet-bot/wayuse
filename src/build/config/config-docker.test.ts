@@ -15,6 +15,18 @@ describe(TITLE, () => {
         assert.deepEqual(dockerOf({docker: {ports: []}}).ports, [])
     })
 
+    it("builds on the image docker.from names, and leaves the default to the Dockerfile", () => {
+        assert.equal(dockerOf({}).from, undefined)
+        assert.equal(dockerOf({docker: {from: "debian:trixie"}}).from, "debian:trixie")
+        assert.equal(dockerOf({docker: {from: "registry.example.com:5000/base@sha256:0123"}}).from, "registry.example.com:5000/base@sha256:0123")
+    })
+
+    it("refuses an image that would break the Dockerfile", () => {
+        for (const from of ["", "debian trixie", "debian:trixie\nRUN id", 13]) {
+            assert.throws(() => dockerOf({docker: {from}} as unknown as WayuseBuild.Config), ConfigError)
+        }
+    })
+
     it("leaves the syntax of a port to Docker", () => {
         const ports = ["9580", "9580:9580", "[::1]:9580:9580", "127.0.0.1:9000-9010:9000-9010", "127.0.0.1:5353:5353/udp", "999.999.999.999:0:65536"]
         assert.deepEqual(dockerOf({docker: {ports}}).ports, ports)
