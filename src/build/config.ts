@@ -3,8 +3,9 @@ import type {WayuseBuild} from "@wayuse/build"
 import type {WayuseClient} from "wayuse"
 import {DEFAULT_AUDIENCE} from "../jwt/jwt-format.ts"
 import {terminalProblemOf} from "../terminal/terminal-problem.ts"
-import {ConfigError, isRecord, recordOf, stringOf} from "./config/config-check.ts"
+import {ConfigError, recordOf, stringOf} from "./config/config-check.ts"
 import {chromeOf} from "./config/config-chrome.ts"
+import {consoleOf} from "./config/config-console.ts"
 import {redirOf} from "./config/config-redir.ts"
 import {screenOf} from "./config/config-screen.ts"
 import {terminalOf} from "./config/config-terminal.ts"
@@ -18,9 +19,6 @@ type Resolved = WayuseClient.Config
 // The Node.js that runs @wayuse/build: the one the image's owner already develops and tests with.
 const DEFAULT_NODE_VERSION = process.versions.node
 
-// What the pages show where their HTML has {{icon}} and {{title}}, for an image that names neither.
-export const DEFAULT_VARS: Record<string, string> = {icon: "🖥️", title: "wayuse"}
-
 // Every value below ends up in a Dockerfile or a shell script, so each takes only what its syntax allows.
 const NODE_VERSION = /^\d+\.\d+\.\d+$/
 const APT_PACKAGE = /^[a-z0-9][a-z0-9+.-]+$/
@@ -28,36 +26,7 @@ const APT_PACKAGE = /^[a-z0-9][a-z0-9+.-]+$/
 // The aud of a token. It reaches no Dockerfile and no script, so any that is not empty will do.
 const AUDIENCE = /^[^\0]+$/
 
-// The entry comes back from there by a path alone, so the address has no scheme and no host of its own.
-const SIGN_IN = /^(?![A-Za-z][A-Za-z0-9+.-]*:|[\/\\]{2})\S+$/
-
 export const defineConfig: typeof declared.defineConfig = config => config
-
-/**
- * The values the pages are written with. They go into the HTML alone, and the resolved configuration does not have them.
- */
-export const consoleVarsOf = (input: Input): Record<string, string> => {
-    const given = isRecord(input) && isRecord(input.console) ? input.console.vars : undefined
-    if (given != null && !isRecord(given)) throw new ConfigError("config.console.vars must be an object")
-
-    const vars = {...DEFAULT_VARS}
-    for (const [name, value] of Object.entries(given ?? {})) {
-        // An empty string is a value. Only no value at all leaves the default.
-        if (value == null) continue
-        if (typeof value !== "string") throw new ConfigError(`config.console.vars.${name} must be a string`)
-        vars[name] = value
-    }
-    return vars
-}
-
-/**
- * Whether the console's scripts are made small. It decides how the files are written, and the resolved configuration does not have it.
- */
-export const consoleTerserOf = (input: Input): boolean => {
-    const given = isRecord(input) && isRecord(input.console) ? input.console.terser : undefined
-    if (given != null && typeof given !== "boolean") throw new ConfigError("config.console.terser must be true or false")
-    return given ?? true
-}
 
 /**
  * Fills in every default and refuses what the generated files could not carry.
@@ -67,9 +36,7 @@ export const resolveConfig = (input: Input, file: string): Resolved => {
     const config = recordOf(input ?? {}, "config", ["output", "docker", "node", "apps", "timezone", "user", "screen", "packages", "auth", "console", "terminal"])
     const node = recordOf(config.node, "config.node", ["version"])
     const apps = recordOf(config.apps, "config.apps", ["chrome", "redir"])
-    // false alone leaves the console out. Its other items say how it is written, and take an object.
-    const pages = config.console === false ? undefined : recordOf(config.console, "config.console", ["signIn", "vars", "terser"])
-    const signIn = stringOf(pages?.signIn, "config.console.signIn", SIGN_IN, "")
+    const pages = consoleOf(config.console)
 
     const installed: Resolved["apps"] = {}
     if (apps.chrome != null) installed.chrome = chromeOf(apps.chrome)
@@ -100,7 +67,7 @@ export const resolveConfig = (input: Input, file: string): Resolved => {
         packages,
         // Written out either way, so the server opens its APIs for false alone and never for a missing item.
         auth: auth ? {audience: stringOf(auth.audience, "config.auth.audience", AUDIENCE, DEFAULT_AUDIENCE)} : false,
-        ...(pages && {console: signIn ? {signIn} : {}}),
+        ...(pages && {console: pages}),
         // Present only when given, so an image runs no command unless its owner says so.
         ...(config.terminal != null && {terminal: terminalOf(config.terminal)}),
     }

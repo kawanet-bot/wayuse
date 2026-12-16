@@ -1,7 +1,7 @@
 import type {WayuseBuild} from "@wayuse/build"
 import assert from "node:assert/strict"
 import {describe, it} from "node:test"
-import {consoleTerserOf, consoleVarsOf, resolveConfig} from "./config.ts"
+import {resolveConfig} from "./config.ts"
 import {ConfigError} from "./config/config-check.ts"
 import {DEFAULT_POLICIES} from "./config/config-chrome.ts"
 import {dockerOf} from "./config/config-docker.ts"
@@ -81,29 +81,6 @@ describe(TITLE, () => {
         const {default: sample} = await import("../../packages/build/samples/quickstart/wayuse.config.ts")
         const {default: shipped} = await import("@wayuse/build/samples/quickstart/wayuse.config.mjs")
         assert.deepEqual(shipped, sample)
-    })
-
-    it("takes the values of the pages as given, an empty one among them, and the defaults for the rest", () => {
-        assert.deepEqual(consoleVarsOf({}), {icon: "🖥️", title: "wayuse"})
-        assert.deepEqual(consoleVarsOf({console: {vars: {title: "my-wayuse"}}}), {icon: "🖥️", title: "my-wayuse"})
-        assert.deepEqual(consoleVarsOf({console: {vars: {icon: "", notice: "<b>"}}}), {icon: "", title: "wayuse", notice: "<b>"})
-        const title = null as unknown as string
-        assert.deepEqual(consoleVarsOf({console: {vars: {title}}}), {icon: "🖥️", title: "wayuse"})
-    })
-
-    it("refuses a value of the pages that is not a string", () => {
-        const vars = {title: 1} as unknown as Record<string, string>
-        assert.throws(() => consoleVarsOf({console: {vars}}), ConfigError)
-        const list = ["my-wayuse"] as unknown as Record<string, string>
-        assert.throws(() => consoleVarsOf({console: {vars: list}}), ConfigError)
-    })
-
-    it("makes the console's scripts small unless the configuration says not to", () => {
-        assert.equal(consoleTerserOf({}), true)
-        assert.equal(consoleTerserOf({console: {terser: false}}), false)
-        assert.equal(consoleTerserOf({console: {terser: true}}), true)
-        const terser = "no" as unknown as boolean
-        assert.throws(() => consoleTerserOf({console: {terser}}), ConfigError)
     })
 
     it("opens the APIs for false alone", () => {
