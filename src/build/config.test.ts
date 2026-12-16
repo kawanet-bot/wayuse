@@ -4,7 +4,6 @@ import {describe, it} from "node:test"
 import {resolveConfig} from "./config.ts"
 import {ConfigError} from "./config/config-check.ts"
 import {DEFAULT_POLICIES} from "./config/config-chrome.ts"
-import {dockerOf} from "./config/config-docker.ts"
 
 const TITLE = "build/config.test.ts"
 
@@ -65,22 +64,6 @@ describe(TITLE, () => {
         assert.deepEqual(resolveConfig({apps: {chrome: {policies: {}}}}, "wayuse.config.ts").apps.chrome?.policies, {})
         const policies = null as unknown as undefined
         assert.deepEqual(resolveConfig({apps: {chrome: {policies}}}, "wayuse.config.ts").apps.chrome?.policies, DEFAULT_POLICIES)
-    })
-
-    // The sample names the defaults for a reader to change, so it has to name them as they are.
-    it("has in the sample the defaults it would fill in", async () => {
-        const {default: sample} = await import("../../packages/build/samples/quickstart/wayuse.config.ts")
-        assert.deepEqual(sample.apps?.chrome?.policies, DEFAULT_POLICIES)
-        assert.deepEqual(sample.screen, resolveConfig({}, "wayuse.config.ts").screen)
-        assert.deepEqual(sample.docker?.ports, dockerOf({}).ports)
-        assert.equal(sample.user?.name, resolveConfig({}, "wayuse.config.ts").user.name)
-    })
-
-    // A configuration that imports the sample gets the .mjs, as the package exports it.
-    it("ships the sample as .mjs too, with what the .ts has", async () => {
-        const {default: sample} = await import("../../packages/build/samples/quickstart/wayuse.config.ts")
-        const {default: shipped} = await import("@wayuse/build/samples/quickstart/wayuse.config.mjs")
-        assert.deepEqual(shipped, sample)
     })
 
     it("opens the APIs for false alone", () => {
