@@ -50,7 +50,7 @@ export default defineConfig({
         sudo: true
     },
     devcontainer: {
-        initializeCommand: "npx wayuse build",
+        initializeCommand: "npm install && npx wayuse build",
         mounts: [
             "source=${localWorkspaceFolderBasename}_wayuse_home,target=/home/wayuse,type=volume",
             "source=${localWorkspaceFolder}/packages/server,target=/opt/wayuse/node_modules/@wayuse/server,type=bind,readonly",
