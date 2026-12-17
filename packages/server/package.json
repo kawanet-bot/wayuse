@@ -10,9 +10,9 @@
     "url": "https://github.com/kawanet/wayuse/issues"
   },
   "dependencies": {
-    "@hono/node-server": "^2.1.11",
-    "hono": "^4.13.23",
-    "ws": "^8.23.1"
+    "@hono/node-server": "^2.1.13",
+    "hono": "^4.13.27",
+    "ws": "^8.23.3"
   },
   "engines": {
     "node": ">=22.18.0"

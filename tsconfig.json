@@ -1,7 +1,8 @@
 {
   "include": [
     "packages/*/types/",
-    "src/"
+    "src/",
+    "*.ts"
   ],
   "exclude": [
     "node_modules/"

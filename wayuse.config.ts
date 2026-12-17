@@ -1,26 +1,65 @@
-/**
- * @see https://github.com/kawanet/wayuse/blob/main/docs/quickstart.md
- */
+import {defineConfig} from "@wayuse/build"
+import pkg from "./package.json" with {type: "json"}
 
-import config from "@wayuse/build/samples/quickstart/wayuse.config.mjs"
-
-if (process.env.NODE_ENV) {
-    throw new Error(`NODE_ENV=${process.env.NODE_ENV}`)
-}
-
-config.terminal!.sudo = true
-
-config.docker!.ports = ["0.0.0.0:9580:9580"]
-
-config.packages!.push(
-    "fonts-noto-cjk",
-    "fonts-noto-color-emoji",
-    "fonts-morisawa-bizud-gothic",
-    "fonts-morisawa-bizud-mincho",
-)
-
-// CDP
-config.apps!.redir!.ports![9223] = "127.0.0.1:9222"
-config.docker!.ports!.push("127.0.0.1:9222:9223")
-
-export default config
+export default defineConfig({
+    output: {
+        dir: ".devcontainer",
+        runner: "devcontainer",
+    },
+    docker: {
+        ports: [
+            "0.0.0.0:9580:9580",
+            "127.0.0.1:9222:9223",
+        ],
+        hostname: pkg.name,
+    },
+    apps: {
+        chrome: {
+            channel: "stable",
+            env: {
+                LANGUAGE: "en",
+            },
+            policies: {
+                BrowserGuestModeEnabled: false,
+                BrowserAddPersonEnabled: false,
+            },
+        },
+        redir: {
+            ports: {
+                9223: "127.0.0.1:9222",
+            },
+        },
+    },
+    timezone: "Asia/Tokyo",
+    screen: {
+        outputs: 1,
+        width: 1280,
+        height: 960,
+        minWidth: 768,
+        minHeight: 768,
+        maxWidth: 1920,
+        maxHeight: 1920,
+    },
+    packages: [
+        "fonts-noto-core",
+        "fonts-noto-cjk",
+        "fonts-noto-color-emoji",
+        "git",
+        "make",
+    ],
+    terminal: {
+        shell: "/usr/bin/bash",
+        sudo: true,
+    },
+    devcontainer: {
+        initializeCommand: "npm install && npx wayuse build",
+        mounts: [
+            "source=${localWorkspaceFolderBasename}_wayuse_home,target=/home/wayuse,type=volume",
+            "source=${localWorkspaceFolder}/packages/server,target=/opt/wayuse/node_modules/@wayuse/server,type=bind,readonly",
+            "source=${localWorkspaceFolder}/packages/wayuse,target=/opt/wayuse/node_modules/wayuse,type=bind,readonly",
+        ],
+        containerEnv: {
+            WAYUSE_JWT_PUBLIC_KEY: "${localEnv:WAYUSE_JWT_PUBLIC_KEY}",
+        },
+    },
+})
