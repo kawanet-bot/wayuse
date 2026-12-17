@@ -194,7 +194,7 @@ services:
 
 ## WITHOUT DOCKER COMPOSE
 
-`output.runner: "sh"` of the configuration has a build write two scripts, and no `compose.yml`:
+[samples/runner-sh/](../packages/build/samples/runner-sh/) sets `output.runner` to `"sh"` to write two scripts without a `compose.yml`:
 
 ```ts
 output: {dir: "docker/wayuse", runner: "sh"},
@@ -301,6 +301,20 @@ npx wayuse --profile keys/local jwt public-key > .env
 
 `--env-file` passes on every line of the file. Keep the private key out of it.
 A `--shm-size` copied there no longer follows the size of the screens.
+
+## TEST A SAMPLE
+
+Run the [Samples workflow](../.github/workflows/samples.yml) by hand to build and start each sample in a separate job.
+To repeat one job locally, install Docker with Compose, curl and jq. With port 9580 free, run these commands from the repository root.
+
+```sh
+npm install
+./builder/test-sample.sh runner-sh
+```
+
+Use any directory name from [samples/](../packages/build/samples/).
+The script uses a temporary configuration with `auth: false` and omits the terminal in `quickstart`, since a terminal requires authentication.
+It checks for a hostname from `GET /wayuse/status` and at least one screen from `GET /slot/`, then removes the container and its home volume.
 
 ## CHROME DEVTOOLS PROTOCOL
 

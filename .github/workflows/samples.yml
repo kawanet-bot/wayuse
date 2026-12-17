@@ -1,0 +1,29 @@
+name: Samples
+
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        sample:
+          - quickstart
+          - debian-13
+          - node-26
+          - runner-sh
+          - devcontainer
+          - devcontainer-debian-13
+          - devcontainer-node-26
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+      - run: npm install
+      - run: ./builder/test-sample.sh ${{ matrix.sample }}
