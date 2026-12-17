@@ -274,6 +274,7 @@ For that sample, a build writes this `devcontainer.json`. Its header comment is 
 It gives the container what the [`docker run` table](#docker-run) names, but for the public key.
 `overrideCommand` keeps the command of the image, which starts the server.
 `remoteUser` is the user of the container. An image of `docker.from` may name another, as the images of Dev Containers do.
+[samples/devcontainer-node-26/](../packages/build/samples/devcontainer-node-26/) builds on one of those, and runs as its user `node`.
 The volume is named after the folder that is open, as Docker Compose names it after the project.
 On Linux, an editor may give the user of the container the uid of the user on the host. The image runs with that uid too.
 
