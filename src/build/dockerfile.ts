@@ -139,9 +139,10 @@ export const dockerfileOf = (config: Resolved, options: BuildOptions = {}): stri
         // What no setting changes comes first, then one layer per setting: Chrome ahead, so no other setting moves its version.
         aptInstall([...BASE_PACKAGES, ...SCREEN_PACKAGES]),
         chrome && chromeInstall(chrome.channel),
+        // Ahead of Node.js, so a new version of it installs none of them again.
+        config.packages.length > 0 && aptInstall(config.packages),
         // "none" leaves Node.js to the image of docker.from.
         config.node.version !== "none" && nodeInstall(config.node.version),
-        config.packages.length > 0 && aptInstall(config.packages),
         // After the packages, so turning it on or off installs none of them again.
         redir && aptInstall(["redir"]),
         sudo && aptInstall(["sudo"]),

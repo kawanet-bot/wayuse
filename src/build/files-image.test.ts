@@ -167,6 +167,12 @@ describe(TITLE, () => {
         assert.ok(copy > dockerfile.lastIndexOf("apt-get install"))
     })
 
+    // The default version of Node.js is the one of the host, which changes more often than the packages.
+    it("installs the packages before Node.js", () => {
+        const dockerfile = generatedFilesOf(config)["Dockerfile"]!
+        assert.ok(dockerfile.indexOf("fonts-noto-cjk") < dockerfile.indexOf("nodejs.org"))
+    })
+
     it("makes the scripts executable in the image, whatever mode they came with", () => {
         const dockerfile = generatedFilesOf(config)["Dockerfile"]!
         assert.match(dockerfile, /^COPY rootfs\/ \/\nRUN chmod 755 \/opt\/wayuse\/bin\/\*\.sh$/m)
