@@ -1,5 +1,5 @@
 import {EN} from "html-ele"
-import {copyFile, cp, mkdir, readFile, readdir, rm, writeFile} from "node:fs/promises"
+import {chmod, copyFile, cp, mkdir, readFile, readdir, rm, writeFile} from "node:fs/promises"
 import {dirname, join, relative} from "node:path"
 import {fileURLToPath} from "node:url"
 import {minify} from "terser"
@@ -160,9 +160,11 @@ export const writeBuildDir = async (config: Resolved, outdir: string, options: B
     for (const [path, content] of Object.entries(files)) {
         const file = join(outdir, path)
         await mkdir(dirname(file), {recursive: true})
-        // Written anew, so that a link there is not written through and a script gets its mode, which a new file alone takes.
+        // Written anew, so that a link there is not written through.
         await rm(file, {force: true})
-        await writeFile(file, content, path.endsWith(".sh") ? {mode: 0o755} : {})
+        await writeFile(file, content)
+        // Set after the write, as a umask or a default ACL of the directory takes bits from a mode given at creation.
+        if (path.endsWith(".sh")) await chmod(file, 0o755)
     }
 
     const paths = [...copied.filter(path => config.console || !path.startsWith(`${HTDOCS}/`)), ...Object.keys(files)]
