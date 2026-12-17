@@ -169,7 +169,7 @@ describe(TITLE, () => {
 
     // The default version of Node.js is the one of the host, which changes more often than the packages.
     it("installs Node.js after every apt layer", () => {
-        const dockerfile = generatedFilesOf(config)["Dockerfile"]!
+        const dockerfile = generatedFilesOf(resolveConfig({apps: {redir: {ports: {9223: "127.0.0.1:9222"}}}, terminal: {shell: "/usr/bin/bash", sudo: true}}, "wayuse.config.ts"))["Dockerfile"]!
         assert.ok(dockerfile.lastIndexOf("apt-get install") < dockerfile.indexOf("nodejs.org"))
     })
 
