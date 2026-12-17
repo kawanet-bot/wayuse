@@ -44,6 +44,8 @@ export default defineConfig({
         "fonts-noto-core",
         "fonts-noto-cjk",
         "fonts-noto-color-emoji",
+        "git",
+        "make",
     ],
     terminal: {
         shell: "/usr/bin/bash",
