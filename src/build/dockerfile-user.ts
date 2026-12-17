@@ -12,7 +12,13 @@ export const userSetup = ({name, uid}: User): string => `
 RUN [ "$(id -u ${name} 2> /dev/null || echo ${uid})" = ${uid} ]
 RUN [ "$(id -nu ${uid} 2> /dev/null || echo ${name})" = "${name}" ] || userdel -r "$(id -nu ${uid})"
 RUN id -u ${name} > /dev/null 2>&1 || useradd -m -u ${uid} -s /bin/bash ${name}
-RUN install -d -m 700 -o ${name} -g ${name} /run/wayuse
+`.trim()
+
+// Open to a group, as a dev container may give the user another uid after the build.
+export const runtimeSetup = ({name}: User): string => `
+RUN groupadd -r wayusers && \\
+    usermod -aG wayusers ${name} && \\
+    install -d -m 730 -o root -g wayusers /run/wayuse
 `.trim()
 
 // With no password: neither a terminal nor wayuse exec has where to ask for one.

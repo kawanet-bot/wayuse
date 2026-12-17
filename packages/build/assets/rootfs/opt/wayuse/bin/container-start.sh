@@ -5,6 +5,9 @@ set -eu
 # No match for a directory with nothing in it.
 shopt -s nullglob
 
+# The image leaves it to the user of this run, whose uid may not be that of the build.
+mkdir -p -m 700 "${XDG_RUNTIME_DIR:?}"
+
 # A socket left from before `docker restart` would pass for a running sway.
 rm -rf "${XDG_RUNTIME_DIR:?}"/*
 

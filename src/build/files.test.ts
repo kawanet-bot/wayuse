@@ -91,6 +91,7 @@ describe(TITLE, () => {
         assert.deepEqual(names(generatedFilesOf(config)), ["Dockerfile", "compose.yml"])
         assert.deepEqual(names(generatedFilesOf(config, {runner: "compose"})), ["Dockerfile", "compose.yml"])
         assert.deepEqual(names(generatedFilesOf(config, {runner: "sh"})), ["Dockerfile", "docker-build.sh", "docker-run.sh"])
+        assert.deepEqual(names(generatedFilesOf(config, {runner: "devcontainer"})), ["Dockerfile", "devcontainer.json"])
     })
 
     it("names the project as Docker Compose does", () => {

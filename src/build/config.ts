@@ -30,7 +30,7 @@ export const defineConfig: typeof declared.defineConfig = config => config
  * file is the file name of the configuration, given without its directory.
  */
 export const resolveConfig = (input: Input, file: string): Resolved => {
-    const config = recordOf<Input>(input ?? {}, "config", ["output", "docker", "node", "apps", "timezone", "user", "screen", "packages", "auth", "console", "terminal"])
+    const config = recordOf<Input>(input ?? {}, "config", ["output", "docker", "devcontainer", "node", "apps", "timezone", "user", "screen", "packages", "auth", "console", "terminal"])
     const apps = recordOf<WayuseBuild.AppsConfig>(config.apps, "config.apps", ["chrome", "redir"])
     const pages = consoleOf(config.console)
 

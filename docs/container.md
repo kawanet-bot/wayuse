@@ -10,8 +10,9 @@ The examples are of a project in the directory `myproject`, with the [sample](co
 | File | What it is |
 |---|---|
 | `Dockerfile` | The image. |
-| `compose.yml` | The service for [Docker Compose](#docker-compose). Not with `output.runner: "sh"`. |
+| `compose.yml` | The service for [Docker Compose](#docker-compose). Only with `output.runner: "compose"`, the default. |
 | `docker-build.sh`, `docker-run.sh` | The image and the container for a host [without Docker Compose](#without-docker-compose). Only with `output.runner: "sh"`. |
+| `devcontainer.json` | The container for an editor that opens a [dev container](#dev-container). Only with `output.runner: "devcontainer"`. |
 | `rootfs/` | What the image has, laid out as its file system. |
 | `rootfs/opt/wayuse/wayuse.config.json` | The resolved configuration. The server reads it, and `GET /wayuse/config` answers with it. |
 | `rootfs/opt/wayuse/package.json` | What npm installs into the image. |
@@ -238,6 +239,64 @@ docker/wayuse/docker-run.sh -p 127.0.0.1:9222:9223 -e WAYUSE_SCREEN_OUTPUTS=2
 ```
 
 To change an option they already give, write a script of the project's own.
+
+## DEV CONTAINER
+
+`output.runner: "devcontainer"` of the configuration has a build write `devcontainer.json`, and no `compose.yml`.
+[samples/devcontainer/](../packages/build/samples/devcontainer/) writes it into `.devcontainer`, where an editor looks for it:
+
+```ts
+output: {dir: ".devcontainer", runner: "devcontainer"},
+```
+
+For that sample, a build writes this `devcontainer.json`. Its header comment is left out here:
+
+```json
+{
+  "build": {
+    "dockerfile": "Dockerfile"
+  },
+  "overrideCommand": false,
+  "runArgs": [
+    "--shm-size=400m",
+    "--add-host=host.docker.internal:host-gateway"
+  ],
+  "appPort": [
+    "127.0.0.1:9580:9580"
+  ],
+  "mounts": [
+    "source=${localWorkspaceFolderBasename}_wayuse_home,target=/home/wayuse,type=volume"
+  ]
+}
+```
+
+It gives the container what the [`docker run` table](#docker-run) names, but for the public key.
+`overrideCommand` keeps the command of the image, which starts the server.
+The volume is named after the folder that is open, as Docker Compose names it after the project.
+On Linux, an editor may give the user of the container the uid of the user on the host. The image runs with that uid too.
+
+`devcontainer` of the configuration takes properties of `devcontainer.json`.
+Each replaces the whole property of its name that a build writes.
+To add an option to `runArgs`, copy the ones the build wrote, and add it to them:
+
+```ts
+devcontainer: {
+    runArgs: [
+        "--shm-size=400m",
+        "--add-host=host.docker.internal:host-gateway",
+        "--env-file=${localWorkspaceFolder}/.env",
+    ],
+},
+```
+
+That `--env-file` gives the container the public key, from a file in the folder:
+
+```sh
+npx wayuse --profile keys/local jwt public-key > .env
+```
+
+`--env-file` passes on every line of the file. Keep the private key out of it.
+A `--shm-size` copied there no longer follows the size of the screens.
 
 ## CHROME DEVTOOLS PROTOCOL
 

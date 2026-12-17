@@ -52,7 +52,7 @@ Every item may be left out. [docs/configuration.md](https://github.com/kawanet/w
 | Item | Default | Meaning |
 |---|---|---|
 | `output.dir` | none | The build directory to write. |
-| `output.runner` | `"compose"` | What runs the image: `"compose"` or `"sh"`. |
+| `output.runner` | `"compose"` | What runs the image: `"compose"`, `"sh"` or `"devcontainer"`. |
 | `docker.from` | `"ubuntu:26.04"` | The image to build on. |
 | `docker.ports` | `["127.0.0.1:9580:9580"]` | The ports the host publishes. |
 | `docker.hostname` | the id of the container | The host name in the container. Not with `docker.uts`. |
@@ -112,6 +112,8 @@ docker/wayuse/docker-build.sh
 docker/wayuse/docker-run.sh
 ```
 
+With `output.runner: "devcontainer"`, it writes `devcontainer.json`, for an editor that opens the project as a dev container.
+
 A script a project drops into `/etc/wayuse/poststart.d/` runs on every start of the container, beside the services. `prestart.d` takes what must finish first, and `service.d` what must keep running:
 
 ```sh
@@ -143,6 +145,7 @@ npx wayuse slot capture -o screen.png
 - [The options of `docker run`](https://github.com/kawanet/wayuse/blob/main/docs/container.md#docker-run), and the ports of the container.
 - [The `compose.yml` a build writes](https://github.com/kawanet/wayuse/blob/main/docs/container.md#docker-compose), and a setting of the project's own over it.
 - [The two scripts](https://github.com/kawanet/wayuse/blob/main/docs/container.md#without-docker-compose), and how to give them variables and options.
+- [The `devcontainer.json`](https://github.com/kawanet/wayuse/blob/main/docs/container.md#dev-container), and properties of the project's own in it.
 - [The scripts of the container](https://github.com/kawanet/wayuse/blob/main/docs/container.md#startup), and how a project bakes one into the image or mounts one over it.
 - [Chrome DevTools Protocol](https://github.com/kawanet/wayuse/blob/main/docs/container.md#chrome-devtools-protocol), and who may reach its port.
 - [A server on the host](https://github.com/kawanet/wayuse/blob/main/docs/container.md#a-server-on-the-host), and what the container and the server each need for it.

@@ -10,7 +10,7 @@ type Input = WayuseBuild.Config
 const OUTPUT_DIR = /^[^\0]+$/
 
 const OUTPUT_KEYS: (keyof WayuseBuild.OutputConfig)[] = ["dir", "runner"]
-const RUNNERS: readonly Runner[] = ["compose", "sh"]
+const RUNNERS: readonly Runner[] = ["compose", "sh", "devcontainer"]
 
 const optionalDir = (value: unknown, name: string): string | undefined => {
     if (value == null) return undefined
@@ -38,6 +38,6 @@ export const outputDirOf = (input: Input, given?: string): string => {
 export const runnerOf = (input: Input): Runner => {
     const output = recordOf<WayuseBuild.OutputConfig>(isRecord(input) ? input.output : undefined, "config.output", OUTPUT_KEYS)
     const runner = output.runner ?? "compose"
-    if (!RUNNERS.includes(runner as Runner)) throw new ConfigError(`config.output.runner takes "compose" or "sh": ${JSON.stringify(runner)}`)
+    if (!RUNNERS.includes(runner as Runner)) throw new ConfigError(`config.output.runner takes "compose", "sh" or "devcontainer": ${JSON.stringify(runner)}`)
     return runner as Runner
 }

@@ -10,6 +10,8 @@ export declare namespace WayuseBuild {
         output?: OutputConfig
         /** How Docker builds the image and runs it. */
         docker?: DockerConfig
+        /** Properties of devcontainer.json, for output.runner "devcontainer". Each replaces the one of its name that a build writes. */
+        devcontainer?: Record<string, unknown>
         /** Node.js in the image. */
         node?: NodeConfig
         /** Applications in the image. One without a key is not installed. */
@@ -33,8 +35,8 @@ export declare namespace WayuseBuild {
     interface OutputConfig {
         /** The build directory to write, from the current directory. `--dir` of the command comes ahead of it, and one of the two is required. */
         dir?: string
-        /** What runs the image: "compose" for Docker Compose, or "sh" for the shell scripts. A build writes the files of that one alone. Default: "compose". */
-        runner?: "compose" | "sh"
+        /** What runs the image: "compose" for Docker Compose, "sh" for the shell scripts, or "devcontainer" for a dev container. A build writes the files of that one alone. Default: "compose". */
+        runner?: "compose" | "sh" | "devcontainer"
     }
 
     interface DockerConfig {

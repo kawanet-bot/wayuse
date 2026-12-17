@@ -180,11 +180,11 @@ describe(TITLE, () => {
             `RUN [ "$(id -u alice 2> /dev/null || echo 2000)" = 2000 ]`,
             `RUN [ "$(id -nu 2000 2> /dev/null || echo alice)" = "alice" ] || userdel -r "$(id -nu 2000)"`,
             `RUN id -u alice > /dev/null 2>&1 || useradd -m -u 2000 -s /bin/bash alice`,
-            `RUN install -d -m 700 -o alice -g alice /run/wayuse`,
         ]
         assert.ok(dockerfile.includes(`\n\n${steps.join("\n")}\n\n`))
+        assert.match(dockerfile, /^ {4}usermod -aG wayusers alice && \\$/m)
         assert.match(dockerfile, /^RUN echo "alice ALL=\(ALL\) NOPASSWD:ALL" > \/etc\/sudoers\.d\/wayuse && \\$/m)
-        assert.match(dockerfile, /^USER alice\nWORKDIR \/home\/alice\nENV XDG_RUNTIME_DIR=\/run\/wayuse /m)
+        assert.match(dockerfile, /^USER alice\nWORKDIR \/home\/alice\nENV XDG_RUNTIME_DIR=\/run\/wayuse\/xdg /m)
         assert.match(dockerfile, /^ENV PATH=\/home\/alice\/\.local\/bin:\$PATH$/m)
         assert.match(files["compose.yml"]!, /^ {6}- "wayuse_home:\/home\/alice"$/m)
         assert.match(generatedFilesOf(named, {runner: "sh"})["docker-run.sh"]!, /^ {4}-v wayuse_wayuse_home:\/home\/alice \\$/m)
