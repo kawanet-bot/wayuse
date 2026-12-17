@@ -115,6 +115,11 @@ describe(TITLE, () => {
         assert.match(dockerfile, /--no-install-recommends \\\n {8}fonts-noto-cjk \\\n {8}fonts-noto-core\n\n/)
     })
 
+    it("sorts the packages, each of them once", () => {
+        const dockerfile = generatedFilesOf(resolveConfig({packages: ["fonts-noto-core", "fonts-noto-cjk", "fonts-noto-core"]}, "wayuse.config.ts"))["Dockerfile"]!
+        assert.match(dockerfile, /--no-install-recommends \\\n {8}fonts-noto-cjk \\\n {8}fonts-noto-core\n\n/)
+    })
+
     it("installs redir and keeps it running, with a line for each port in its start script", () => {
         const files = generatedFilesOf(resolveConfig({apps: {redir: {ports: {9223: "127.0.0.1:9222", 18081: "host.docker.internal:18081"}}}}, "wayuse.config.ts"))
         const dockerfile = files["Dockerfile"]!
@@ -160,6 +165,12 @@ describe(TITLE, () => {
         const dockerfile = generatedFilesOf(config)["Dockerfile"]!
         const copy = dockerfile.indexOf("COPY rootfs/")
         assert.ok(copy > dockerfile.lastIndexOf("apt-get install"))
+    })
+
+    // The default version of Node.js is the one of the host, which changes more often than the packages.
+    it("installs Node.js after every apt layer", () => {
+        const dockerfile = generatedFilesOf(resolveConfig({apps: {redir: {ports: {9223: "127.0.0.1:9222"}}}, terminal: {shell: "/usr/bin/bash", sudo: true}}, "wayuse.config.ts"))["Dockerfile"]!
+        assert.ok(dockerfile.lastIndexOf("apt-get install") < dockerfile.indexOf("nodejs.org"))
     })
 
     it("makes the scripts executable in the image, whatever mode they came with", () => {
