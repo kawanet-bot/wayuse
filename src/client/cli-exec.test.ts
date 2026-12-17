@@ -98,7 +98,7 @@ describe(TITLE, () => {
             const stdin = Readable.from((function* () {
                 for (; pulled < size; pulled += chunk.length) yield chunk
             })())
-            const done = server.run(["exec", ...node(`setTimeout(() => { let n = 0; process.stdin.on("data", chunk => n += chunk.length).on("end", () => console.log(n)) }, 1000)`)], undefined, stdin)
+            const done = server.run(["exec", ...node(`setTimeout(() => { let n = 0; process.stdin.on("data", chunk => n += chunk.length).on("end", () => console.log(String(n))) }, 1000)`)], undefined, stdin)
 
             // The command reads nothing for a second. Left free, the STDIN would all be sent well within this.
             await new Promise(resolve => setTimeout(resolve, 500))

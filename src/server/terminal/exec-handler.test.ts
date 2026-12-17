@@ -229,7 +229,7 @@ describe(TITLE, () => {
             if (typeof data === "string") texts.push(JSON.parse(data))
         })
         const received = receive(ws)
-        ws.send(JSON.stringify({command: node(`setTimeout(() => { let n = 0; process.stdin.on("data", chunk => n += chunk.length).on("end", () => console.log(n)) }, 500)`)}))
+        ws.send(JSON.stringify({command: node(`setTimeout(() => { let n = 0; process.stdin.on("data", chunk => n += chunk.length).on("end", () => console.log(String(n))) }, 500)`)}))
         const chunk = new Uint8Array(64 * 1024)
         for (let sent = 0; sent < size; sent += chunk.length) ws.send(frameOf(STDIN, chunk))
         ws.send(JSON.stringify({eof: true}))
