@@ -29,10 +29,11 @@ export const swayConfigOf = (config: Resolved): string => {
 output * resolution ${width}x${height}
 ${positions.join("\n")}
 
-default_border none
+# A title bar to move a window by, for one that draws none of its own.
+default_border normal
 
-# A tiled second window, a popup for one, would split the output and shrink the page.
-for_window [app_id="^google-chrome"] floating enable
+# A tiled window would split the output and shrink the others.
+for_window [all] floating enable
 
 # A window may be larger than its output, to capture a page at the size asked for.
 floating_maximum_size -1 x -1
