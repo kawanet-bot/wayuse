@@ -18,6 +18,7 @@ describe(TITLE, () => {
         assert.deepEqual(parse(text), {
             build: {dockerfile: "Dockerfile"},
             overrideCommand: false,
+            remoteUser: "wayuse",
             runArgs: ["--shm-size=400m", "--add-host=host.docker.internal:host-gateway"],
             appPort: ["127.0.0.1:9580:9580"],
             mounts: ["source=${localWorkspaceFolderBasename}_wayuse_home,target=/home/wayuse,type=volume"],
@@ -44,8 +45,9 @@ describe(TITLE, () => {
         assert.deepEqual(json.appPort, ["127.0.0.1:9580:9580"])
     })
 
-    it("keeps the home of the user that user.name names", () => {
+    it("enters as the user that user.name names, and keeps its home", () => {
         const alice = resolveConfig({user: {name: "alice", uid: 2000}}, "wayuse.config.ts")
+        assert.equal(parse(devcontainerOf(alice)).remoteUser, "alice")
         assert.deepEqual(parse(devcontainerOf(alice)).mounts, ["source=${localWorkspaceFolderBasename}_wayuse_home,target=/home/alice,type=volume"])
     })
 })
