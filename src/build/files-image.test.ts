@@ -168,9 +168,9 @@ describe(TITLE, () => {
     })
 
     // The default version of Node.js is the one of the host, which changes more often than the packages.
-    it("installs the packages before Node.js", () => {
+    it("installs Node.js after every apt layer", () => {
         const dockerfile = generatedFilesOf(config)["Dockerfile"]!
-        assert.ok(dockerfile.indexOf("fonts-noto-cjk") < dockerfile.indexOf("nodejs.org"))
+        assert.ok(dockerfile.lastIndexOf("apt-get install") < dockerfile.indexOf("nodejs.org"))
     })
 
     it("makes the scripts executable in the image, whatever mode they came with", () => {

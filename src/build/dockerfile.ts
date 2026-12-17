@@ -141,11 +141,11 @@ export const dockerfileOf = (config: Resolved, options: BuildOptions = {}): stri
         chrome && chromeInstall(chrome.channel),
         // Ahead of Node.js, so a new version of it installs none of them again.
         config.packages.length > 0 && aptInstall(config.packages),
-        // "none" leaves Node.js to the image of docker.from.
-        config.node.version !== "none" && nodeInstall(config.node.version),
         // After the packages, so turning it on or off installs none of them again.
         redir && aptInstall(["redir"]),
         sudo && aptInstall(["sudo"]),
+        // "none" leaves Node.js to the image of docker.from.
+        config.node.version !== "none" && nodeInstall(config.node.version),
         userSetup(config.user),
         runtimeSetup(config.user),
         DROP_IN_DIRS,
