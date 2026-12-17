@@ -6,12 +6,20 @@ export default defineConfig({
         dir: ".devcontainer",
         runner: "devcontainer",
     },
+    user: {
+        name: "wayuse",
+        uid: 1000,
+    },
     docker: {
+        from: "node:26-trixie",
         ports: [
             "0.0.0.0:9580:9580",
             "127.0.0.1:9222:9223",
         ],
         hostname: pkg.name,
+    },
+    node: {
+        version: "none",
     },
     apps: {
         chrome: {
@@ -52,7 +60,7 @@ export default defineConfig({
         sudo: true,
     },
     devcontainer: {
-        initializeCommand: "npm install && npx wayuse build",
+        initializeCommand: "docker run --rm --user 1000 -v \"${localWorkspaceFolder}:/w\" -w /w node:26-trixie sh -c 'npm install && npx wayuse build'",
         mounts: [
             "source=${localWorkspaceFolderBasename}_wayuse_home,target=/home/wayuse,type=volume",
             "source=${localWorkspaceFolder}/packages/server,target=/opt/wayuse/node_modules/@wayuse/server,type=bind,readonly",
