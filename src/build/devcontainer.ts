@@ -30,6 +30,8 @@ export const devcontainerOf = (config: Resolved, options: BuildOptions = {}): st
         build: {dockerfile: "Dockerfile"},
         // The command of the image starts the server. An editor would run one that only waits in its place.
         overrideCommand: false,
+        // The image of docker.from may name another user for an editor to enter as.
+        remoteUser: config.user.name,
         runArgs: runArgsOf(config, options),
         ...(ports.length > 0 && {appPort: ports}),
         mounts: [`source=${VOLUME_SOURCE},target=${homeOf(config.user)},type=volume`],
