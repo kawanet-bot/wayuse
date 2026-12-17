@@ -11,6 +11,8 @@ sample=${1:?Give the name of a directory in packages/build/samples}
     exit 1
 }
 
+make -C builder/pack pack
+
 mkdir -p tmp
 work=$(mktemp -d "$PWD/tmp/smoke-XXXXXXXX")
 cd "$work"
@@ -49,6 +51,18 @@ import sample from "@wayuse/build/samples/$sample/wayuse.config.mjs"
 export default {...sample, auth: false, terminal: undefined}
 CONFIG
 ../../node_modules/.bin/wayuse-build
+
+# Install the checkout's packages even when their minor version is not on npm yet.
+dir=docker/wayuse
+if [[ -f .devcontainer/devcontainer.json ]]; then dir=.devcontainer; fi
+cp ../../builder/pack/{server,wayuse}.tgz "$dir/"
+manifest="$dir/rootfs/opt/wayuse/package.json"
+jq '.dependencies["@wayuse/server"] = "file:./server.tgz" |
+    .dependencies.wayuse = "file:./wayuse.tgz"' "$manifest" >package.tmp
+mv package.tmp "$manifest"
+sed 's|^COPY rootfs/opt/wayuse/package.json /opt/wayuse/$|COPY rootfs/opt/wayuse/package.json server.tgz wayuse.tgz /opt/wayuse/|' \
+    "$dir/Dockerfile" >Dockerfile.tmp
+mv Dockerfile.tmp "$dir/Dockerfile"
 
 if [[ -f .devcontainer/devcontainer.json ]]; then
     npx --yes @devcontainers/cli@0.93.0 up --workspace-folder "$PWD" \

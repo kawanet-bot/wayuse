@@ -313,6 +313,7 @@ npm install
 ```
 
 Use any directory name from [samples/](../packages/build/samples/).
+The test image installs the server and CLI from tarballs packed from the checkout. A regular build still installs them from npm.
 The script uses a temporary configuration with `auth: false` and omits the terminal in `quickstart`, since a terminal requires authentication.
 It checks for a hostname from `GET /wayuse/status` and at least one screen from `GET /slot/`, then removes the container and its home volume.
 
