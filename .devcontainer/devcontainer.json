@@ -19,7 +19,7 @@
     "source=${localWorkspaceFolder}/packages/server,target=/opt/wayuse/node_modules/@wayuse/server,type=bind,readonly",
     "source=${localWorkspaceFolder}/packages/wayuse,target=/opt/wayuse/node_modules/wayuse,type=bind,readonly"
   ],
-  "initializeCommand": "npm install && npx wayuse build",
+  "initializeCommand": "docker run --rm --user \"$(id -u):$(id -g)\" -e HOME=/tmp -v \"${localWorkspaceFolder}:/w\" -w /w node:26-trixie sh -c 'npm install && npx wayuse build'",
   "containerEnv": {
     "WAYUSE_JWT_PUBLIC_KEY": "${localEnv:WAYUSE_JWT_PUBLIC_KEY}"
   }
