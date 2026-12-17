@@ -50,11 +50,15 @@ FROM ${options.docker?.from ?? DEFAULT_FROM}
 `.trim()
 
 // Each apt layer refreshes the index itself: a cached earlier layer may hold one too old to install from.
-const aptInstall = (packages: string[]): string => `
+const aptInstall = (packages: string[]): string => {
+    // Sorted, so the same packages in another order would reuse the layer.
+    const names = [...new Set(packages)].sort()
+    return `
 RUN apt-get update && \\
     DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \\
-${packages.map(name => `        ${name}`).join(" \\\n")}
+${names.map(name => `        ${name}`).join(" \\\n")}
 `.trim()
+}
 
 const nodeInstall = (version: string): string => {
     const dir = `/opt/node-v${version}-linux-\${ARCH}`

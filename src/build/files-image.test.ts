@@ -115,6 +115,11 @@ describe(TITLE, () => {
         assert.match(dockerfile, /--no-install-recommends \\\n {8}fonts-noto-cjk \\\n {8}fonts-noto-core\n\n/)
     })
 
+    it("sorts the packages, each of them once", () => {
+        const dockerfile = generatedFilesOf(resolveConfig({packages: ["fonts-noto-core", "fonts-noto-cjk", "fonts-noto-core"]}, "wayuse.config.ts"))["Dockerfile"]!
+        assert.match(dockerfile, /--no-install-recommends \\\n {8}fonts-noto-cjk \\\n {8}fonts-noto-core\n\n/)
+    })
+
     it("installs redir and keeps it running, with a line for each port in its start script", () => {
         const files = generatedFilesOf(resolveConfig({apps: {redir: {ports: {9223: "127.0.0.1:9222", 18081: "host.docker.internal:18081"}}}}, "wayuse.config.ts"))
         const dockerfile = files["Dockerfile"]!
