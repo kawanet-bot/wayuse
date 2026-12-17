@@ -4,12 +4,12 @@ import pkg from "./package.json" with {type: "json"}
 export default defineConfig({
     output: {
         dir: ".devcontainer",
-        runner: "devcontainer"
+        runner: "devcontainer",
     },
     docker: {
         ports: [
             "0.0.0.0:9580:9580",
-            "127.0.0.1:9222:9223"
+            "127.0.0.1:9222:9223",
         ],
         hostname: pkg.name,
     },
@@ -17,18 +17,18 @@ export default defineConfig({
         chrome: {
             channel: "stable",
             env: {
-                LANGUAGE: "en"
+                LANGUAGE: "en",
             },
             policies: {
                 BrowserGuestModeEnabled: false,
-                BrowserAddPersonEnabled: false
-            }
+                BrowserAddPersonEnabled: false,
+            },
         },
         redir: {
             ports: {
-                9223: "127.0.0.1:9222"
-            }
-        }
+                9223: "127.0.0.1:9222",
+            },
+        },
     },
     timezone: "Asia/Tokyo",
     screen: {
@@ -38,7 +38,7 @@ export default defineConfig({
         minWidth: 768,
         minHeight: 768,
         maxWidth: 1920,
-        maxHeight: 1920
+        maxHeight: 1920,
     },
     packages: [
         "fonts-noto-core",
@@ -47,17 +47,17 @@ export default defineConfig({
     ],
     terminal: {
         shell: "/usr/bin/bash",
-        sudo: true
+        sudo: true,
     },
     devcontainer: {
         initializeCommand: "npm install && npx wayuse build",
         mounts: [
             "source=${localWorkspaceFolderBasename}_wayuse_home,target=/home/wayuse,type=volume",
             "source=${localWorkspaceFolder}/packages/server,target=/opt/wayuse/node_modules/@wayuse/server,type=bind,readonly",
-            "source=${localWorkspaceFolder}/packages/wayuse,target=/opt/wayuse/node_modules/wayuse,type=bind,readonly"
+            "source=${localWorkspaceFolder}/packages/wayuse,target=/opt/wayuse/node_modules/wayuse,type=bind,readonly",
         ],
         containerEnv: {
-            WAYUSE_JWT_PUBLIC_KEY: "${localEnv:WAYUSE_JWT_PUBLIC_KEY}"
-        }
-    }
+            WAYUSE_JWT_PUBLIC_KEY: "${localEnv:WAYUSE_JWT_PUBLIC_KEY}",
+        },
+    },
 })
