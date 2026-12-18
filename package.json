@@ -1,7 +1,7 @@
 {
   "name": "wayuse-workspace",
   "description": "Workspace for @wayuse/build, @wayuse/server and wayuse.",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "author": "Kawanet",
   "devDependencies": {
     "@rollup/plugin-json": "^6.2.0",
