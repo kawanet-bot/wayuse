@@ -127,6 +127,12 @@ test-quick: all
 	cd .. && node_modules/.bin/ts-refine imports --check
 
 clean:
+	@case "$(SKIP_CLEAN)" in \
+		YES) echo "SKIP_CLEAN detected: skipping clean." ;; \
+		*) $(MAKE) clean-full ;; \
+	esac
+
+clean-full:
 	/bin/rm -fr $(ALL) $(dir $(CONSOLE_DST)) $(dir $(SERVER_DST))server
 
-.PHONY: all clean test test-full test-quick is-buildable is-not-buildable
+.PHONY: all clean clean-full test test-full test-quick is-buildable is-not-buildable

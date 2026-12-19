@@ -59,7 +59,7 @@ export default defineConfig({
         sudo: true,
     },
     devcontainer: {
-        initializeCommand: "docker run --rm --user \"$(id -u):$(id -g)\" -e HOME=/tmp -v \"${localWorkspaceFolder}:/w\" -w /w node:26-trixie sh -c 'npm install && npx wayuse build'",
+        initializeCommand: "docker run --rm --user \"$(id -u):$(id -g)\" -e HOME=/tmp -v \"${localWorkspaceFolder}:/w\" -w /w node:26-trixie sh -c 'SKIP_CLEAN=YES npm install && npx wayuse build'",
         mounts: [
             "source=${localWorkspaceFolderBasename}_wayuse_home,target=/home/wayuse,type=volume",
             "source=${localWorkspaceFolder}/packages/server,target=/opt/wayuse/node_modules/@wayuse/server,type=bind,readonly",
