@@ -13,8 +13,8 @@ describe(TITLE, () => {
     const slots = ["HEADLESS-1", "HEADLESS-2"]
 
     it("fills in the first slot, the configured size and the default context", () => {
-        assert.deepEqual(resolveOpenRequest({url: "https://example.com/"}, config, slots), {
-            url: "https://example.com/", slot: "HEADLESS-1", width: 1920, height: 1080, context: "default",
+        assert.deepEqual(resolveOpenRequest({url: "https://example.test/"}, config, slots), {
+            url: "https://example.test/", slot: "HEADLESS-1", width: 1920, height: 1080, context: "default",
         })
     })
 
@@ -30,7 +30,7 @@ describe(TITLE, () => {
     })
 
     it("refuses a URL that is not http:, https: or about:", () => {
-        for (const url of ["file:///etc/passwd", "javascript:alert(1)", "chrome://settings/", "example.com", "", undefined, 1]) {
+        for (const url of ["file:///etc/passwd", "javascript:alert(1)", "chrome://settings/", "example.test", "", undefined, 1]) {
             assert.throws(() => resolveOpenRequest({url}, config, slots), status(400, /^Invalid url/), String(url))
         }
         assert.throws(() => resolveOpenRequest(undefined, config, slots), status(400, /^Invalid url/))

@@ -12,7 +12,7 @@ describe(TITLE, () => {
     const pair = generateKeyPair()
     const auth: AuthOptions = {publicKey: parsePublicKey(pair.publicKey), audience: "wayuse"}
     const keyless: AuthOptions = {audience: "wayuse"}
-    const jwt = signJwt({aud: "wayuse", sub: "user@example.com", iat: 1, admin: true}, pair.privateKey)
+    const jwt = signJwt({aud: "wayuse", sub: "user@example.test", iat: 1, admin: true}, pair.privateKey)
     const bearer = {authorization: `Bearer ${jwt}`}
 
     const run = async (path: string, headers: Record<string, string> = {}, options: AuthOptions = auth) => {
@@ -40,7 +40,7 @@ describe(TITLE, () => {
 
     it("returns the token's claims, the ones it does not read among them", async () => {
         const {res} = await run("/auth/me", bearer)
-        assert.deepEqual(await res.json(), {me: {aud: "wayuse", sub: "user@example.com", iat: 1, admin: true}})
+        assert.deepEqual(await res.json(), {me: {aud: "wayuse", sub: "user@example.test", iat: 1, admin: true}})
     })
 
     it("refuses a request without a valid token", async () => {

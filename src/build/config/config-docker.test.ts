@@ -18,7 +18,7 @@ describe(TITLE, () => {
     it("builds on the image docker.from names, and leaves the default to the Dockerfile", () => {
         assert.equal(dockerOf({}).from, undefined)
         assert.equal(dockerOf({docker: {from: "debian:trixie"}}).from, "debian:trixie")
-        assert.equal(dockerOf({docker: {from: "registry.example.com:5000/base@sha256:0123"}}).from, "registry.example.com:5000/base@sha256:0123")
+        assert.equal(dockerOf({docker: {from: "registry.test:5000/base@sha256:0123"}}).from, "registry.test:5000/base@sha256:0123")
     })
 
     it("refuses an image that would break the Dockerfile", () => {
@@ -51,7 +51,7 @@ describe(TITLE, () => {
     it("names the host as docker.hostname or docker.uts says, and leaves it to Docker otherwise", () => {
         assert.deepEqual(dockerOf({}), {ports: ["127.0.0.1:9580:9580"]})
         assert.deepEqual(dockerOf({docker: {hostname: "myhost-wayuse"}}), {ports: ["127.0.0.1:9580:9580"], hostname: "myhost-wayuse"})
-        assert.equal(dockerOf({docker: {hostname: "wayuse.example.com"}}).hostname, "wayuse.example.com")
+        assert.equal(dockerOf({docker: {hostname: "wayuse.test"}}).hostname, "wayuse.test")
         assert.equal(dockerOf({docker: {hostname: "MyHost-2"}}).hostname, "MyHost-2")
         assert.equal(dockerOf({docker: {hostname: "DESKTOP_01-wayuse"}}).hostname, "DESKTOP_01-wayuse")
         assert.equal(dockerOf({docker: {hostname: "a".repeat(64)}}).hostname, "a".repeat(64))

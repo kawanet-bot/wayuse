@@ -13,7 +13,7 @@ describe(TITLE, () => {
     const pair = generateKeyPair()
     const other = generateKeyPair()
     const auth = {publicKey: parsePublicKey(pair.publicKey), audience: "wayuse"}
-    const claims = {aud: "wayuse", sub: "user@example.com", iat: 1, admin: true}
+    const claims = {aud: "wayuse", sub: "user@example.test", iat: 1, admin: true}
 
     it("verifies what the client signed, and returns its claims", () => {
         assert.deepEqual(verifyJwt(signJwt(claims, pair.privateKey), auth), claims)
@@ -32,7 +32,7 @@ describe(TITLE, () => {
 
     it("refuses a payload changed after signing", () => {
         const [header, , signature] = signJwt(claims, pair.privateKey).split(".")
-        const forged = b64(JSON.stringify({...claims, sub: "other@example.com"}))
+        const forged = b64(JSON.stringify({...claims, sub: "other@example.test"}))
         assert.equal(verifyJwt(`${header}.${forged}.${signature}`, auth), undefined)
     })
 

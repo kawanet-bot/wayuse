@@ -156,7 +156,7 @@ describe(TITLE, () => {
         assert.equal(code, 0)
         assert.match(stdout, /^\[\n  \{\n    "id": "HEADLESS-1",/)
         assert.deepEqual(JSON.parse((await run(["config"])).stdout), server.config)
-        assert.equal(JSON.parse((await run(["auth", "me"])).stdout).sub, "user@example.com")
+        assert.equal(JSON.parse((await run(["auth", "me"])).stdout).sub, "user@example.test")
         assert.equal(JSON.parse((await run(["slot", "show", "--slot", "HEADLESS-2"])).stdout).id, "HEADLESS-2")
     })
 
@@ -333,7 +333,7 @@ describe(TITLE, () => {
             const env: Env = {}
             const {code, stdout} = await run(["auth", "me", "--env-file", file], env)
             assert.equal(code, 0)
-            assert.equal(JSON.parse(stdout).sub, "user@example.com")
+            assert.equal(JSON.parse(stdout).sub, "user@example.test")
 
             // The environment it was given is the caller's: the token of the file is not written back into it.
             assert.deepEqual(env, {})

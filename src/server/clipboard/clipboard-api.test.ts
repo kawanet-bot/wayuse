@@ -30,8 +30,8 @@ describe(TITLE, () => {
 
     it("reads and writes the text through wl-paste and wl-copy", async () => {
         const {calls, client} = createClipboard()
-        assert.equal(await client.setClipboard("https://example.org/ 日本語\n"), "https://example.org/ 日本語\n")
-        assert.equal(await client.getClipboard(), "https://example.org/ 日本語\n")
+        assert.equal(await client.setClipboard("https://example.test/ 日本語\n"), "https://example.test/ 日本語\n")
+        assert.equal(await client.getClipboard(), "https://example.test/ 日本語\n")
         assert.equal(await client.setClipboard(""), "")
         assert.deepEqual([...new Set(calls)], ["wl-copy --type text/plain;charset=utf-8", "wl-paste --no-newline --type text"])
     })

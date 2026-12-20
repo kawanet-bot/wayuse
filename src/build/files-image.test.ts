@@ -94,9 +94,9 @@ describe(TITLE, () => {
     })
 
     it("bakes the User-Agent into Chrome's start script, for no variable to change it", () => {
-        const agent = "Test/1.0 (X11; rv:1.0) +http://a.example/?q=1#top $HOME \"x\" `id` \\"
+        const agent = "Test/1.0 (X11; rv:1.0) +http://example.test/?q=1#top $HOME \"x\" `id` \\"
         const chrome = generatedFilesOf(resolveConfig({apps: {chrome: {userAgent: agent}}}, "wayuse.config.ts"))["rootfs/opt/wayuse/service.d/chrome-start.sh"]!
-        assert.ok(chrome.endsWith("    --disable-dev-shm-usage \\\n    --user-agent=\"Test/1.0 (X11; rv:1.0) +http://a.example/?q=1#top \\$HOME \\\"x\\\" \\`id\\` \\\\\"\n"))
+        assert.ok(chrome.endsWith("    --disable-dev-shm-usage \\\n    --user-agent=\"Test/1.0 (X11; rv:1.0) +http://example.test/?q=1#top \\$HOME \\\"x\\\" \\`id\\` \\\\\"\n"))
 
         const own = generatedFilesOf(resolveConfig({apps: {chrome: {}}}, "wayuse.config.ts"))["rootfs/opt/wayuse/service.d/chrome-start.sh"]!
         assert.ok(own.endsWith("    --disable-dev-shm-usage \\\n    \n"))

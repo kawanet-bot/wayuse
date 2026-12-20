@@ -72,7 +72,7 @@ export const createFakeServer = ({exec = fakeExec, config = resolveConfig({apps:
     return {
         config,
         auth,
-        jwt: signJwt({aud: "wayuse", sub: "user@example.com", iat: 1}, pair.privateKey),
+        jwt: signJwt({aud: "wayuse", sub: "user@example.test", iat: 1}, pair.privateKey),
         lines,
         fetch: async (input, init) => (await app).request(input, init),
     }
