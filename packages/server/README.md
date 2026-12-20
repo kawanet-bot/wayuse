@@ -77,7 +77,7 @@ The server takes its routes from `/`. A reverse proxy may put a path ahead of th
 
 ## TOKENS
 
-By default, each HTTP API needs `Authorization: Bearer <JWT>`. Only `/ok` and the files of `--htdocs` are open.
+Send `Authorization: Bearer <JWT>` with HTTP requests. `/ok` and static files are public.
 
 The server verifies a token with a public key, which it reads from the environment of the container.
 The key is given when the container starts, not when the image is built, so one image serves any number of key pairs:
@@ -99,25 +99,23 @@ In an image it is `/opt/wayuse/htdocs`, where @wayuse/build puts the [console](h
 
 ## WEBSOCKET AUTHENTICATION
 
-For VNC and exec, send `Authorization: Bearer <JWT>` on the upgrade request or offer a one-time ticket as shown below. Sending both returns 400.
-With `auth: false`, both WebSockets and `POST /auth/ticket` return 404.
+VNC and exec accept either `Authorization: Bearer <JWT>` or a one-time ticket. Sending both returns 400.
+With `auth: false`, WebSocket upgrades and `POST /auth/ticket` return 404.
 
 ## VNC
 
-A screen is reached by VNC over a WebSocket, as noVNC speaks it, at the path of that screen: `ws://<host>/wayvnc/HEADLESS-1`.
-A browser cannot send a token with a WebSocket, so a ticket of `POST /auth/ticket` stands in for it. The WebSocket offers its `protocols` as they are:
+To control a screen from a browser, pass the `protocols` from `POST /auth/ticket` to the WebSocket constructor.
 
 ```js
 new WebSocket("ws://<host>/wayvnc/HEADLESS-1", ["v1.wayuse", "ticket.<UUID>"])
 ```
 
-The server answers with `v1.wayuse`. A ticket is for one connection, to whichever screen the path names, and expires in 30 seconds unused.
+The server selects `v1.wayuse`. Tickets expire after one use or 30 seconds.
 The server relays the WebSocket to the wayvnc of the screen, which listens inside the container alone.
 
 ## EXEC
 
-An image built with `terminal.shell` runs commands at `ws://<host>/exec`.
-The CLI sends a Bearer token. The browser terminal uses a ticket.
+Set `terminal.shell` to enable `ws://<host>/exec`.
 The command runs as the server's user, in the server's environment, with `terminal.shell` as its `SHELL`.
 It runs in the server's directory, unless the client names another.
 It runs with pipes, or in a terminal when the client asks for one.

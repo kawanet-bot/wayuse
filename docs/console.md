@@ -1,28 +1,27 @@
 # The console
 
-An image that `@wayuse/build` builds has pages for a person, at `/console/` of its server:
+Open `/console/` in your browser.
 
 | Page | What it is |
 |---|---|
-| `/console/` | The entry. It goes on to the monitor with a token the server accepts, and asks for one otherwise. |
-| `/console/monitor/` | Every screen as a still picture, with the host's load. A click on a picture is sent as a click. |
-| `/console/vnc/#!?slot=HEADLESS-1` | One screen over VNC, seen and operated in the browser. |
-| `/console/terminal/` | A shell of the container in a terminal over the whole window, in an image with `terminal.shell`. |
-| `/console/api/` | A form that tries each API, and shows its URL and the `wayuse` command that does the same. |
+| `/console/` | Prompts for a token if needed, then opens the monitor. |
+| `/console/monitor/` | View the host load and click a screenshot to interact with that screen. |
+| `/console/vnc/#!?slot=HEADLESS-1` | View and control one screen over VNC. Requires authentication. |
+| `/console/terminal/` | Open a shell in the container. Requires `terminal.shell`. |
+| `/console/api/` | Try API requests and see the corresponding `wayuse` commands. |
 
-The monitor and the API page have tabs in their header, for each other and for the terminal. The tab of the terminal shows only in an image with `terminal.shell`.
+Use the tabs to switch between the monitor, the API page and the terminal.
 
-An image leaves the console out with `console: false` in `wayuse.config.ts`. Its `htdocs/` is then empty, and its server answers the API alone.
+Set `console: false` in `wayuse.config.ts` to omit the console from the image.
 
-The pages keep the token in the browser's `localStorage`, as `wayuse:jwt`.
-A link of the form `/console/#!?jwt=<JWT>` signs in with the token in it. A browser sends what follows the `#` to no server.
+The console stores the token in `localStorage` under `wayuse:jwt`.
+Sign in with `/console/#!?jwt=<JWT>`. The browser omits the fragment from HTTP requests.
 `npx wayuse jwt sign --sub <subject> --format url` prints such a link.
-The pages and their scripts need no token to load, as they carry no secret. Every API they call does.
-In an image built with `auth: false`, the entry goes on to the monitor without one. The monitor still shows screen captures and accepts clicks, but has no VNC links.
+With `auth: false`, the console skips sign-in.
 
 ## SIGN IN
 
-Without a token, the entry asks for one to be pasted. An image can send the visitor to a page of its user's own instead, one that knows who is signed in:
+By default, users paste a token to sign in. You can redirect them to your own sign-in page instead.
 
 ```ts
 export default defineConfig({
@@ -32,22 +31,22 @@ export default defineConfig({
 })
 ```
 
-`signIn` is the address of that page, written up to where the entry adds the path to come back to. Opened as `/some/prefix/console/`, the entry goes to:
+The console appends the encoded return path to `signIn`. For example, opening `/some/prefix/console/` redirects to
 
 ```
 /sign-in/?next=%2Fsome%2Fprefix%2Fconsole%2F%23!%3Fjwt%3D
 ```
 
-The page adds a JWT at the end of what it was given, and goes there:
+The sign-in page appends the JWT to the return path and redirects the browser there.
 
 ```
 /some/prefix/console/#!?jwt=<JWT>
 ```
 
-- The page is on the origin of the console. `signIn` is a path, or an address relative to the entry, and what comes back is a path.
+- Host the sign-in page on the same origin as the console. Relative URLs resolve against the console URL.
 - The page must go only to a path of its own site. Such a path starts with `/` and has none of `/`, `\`, a tab or a line break as its second character. As a regular expression, `/^\/[^\/\\\t\r\n]/`. A browser reads `/\example.com` as it reads `//example.com`, as another site, and the token would go there.
-- A token that comes back and is refused is not sent for again. The entry shows the refusal and asks for a token.
-- The other pages come back to the entry when the server refuses their token, so a token that has run out takes the same way.
+- If the server rejects the returned token, the console prompts for a token to avoid a redirect loop.
+- If a token expires during use, the console returns to the login page.
 
 ## ICON AND TITLE
 
@@ -106,7 +105,7 @@ The image has it as `/opt/wayuse/htdocs/console/`, and [@wayuse/server](../packa
 | `css/` | Their styles. |
 | `js/` | Their scripts, built from `src/console/` and made small with terser. |
 | `vendor/novnc.js` | [noVNC](https://github.com/novnc/noVNC), bundled into one file when the build directory is written. It is under the MPL 2.0, and its notices stay in the file. |
-| `config.json` | The `console` of the configuration, which the entry reads before it has a token. |
+| `config.json` | Console settings loaded before sign-in. |
 | `vendor/html-ele.js` | [html-ele](https://github.com/kawanet/html-ele), bundled the same way. The pages build their elements with it. |
 | `vendor/xterm.js`, `vendor/xterm-addon-fit.js` | [xterm.js](https://github.com/xtermjs/xterm.js) and its fit addon, from the builds for the browser in their packages. They are under the MIT license, and their notices stay in the files. |
 | `vendor/xterm.css` | The style sheet of xterm.js, as its package has it. |

@@ -81,7 +81,7 @@ Every item may be left out.
 | `screen.minWidth`, `screen.minHeight` | `768`, `768` | The smallest size a client may resize a screen to. |
 | `screen.maxWidth`, `screen.maxHeight` | `1920`, `1920` | The largest size a client may resize a screen to. |
 | `packages` | `[]` | Additional apt packages, fonts among them. |
-| `auth` | tokens are checked | `false` opens the HTTP APIs without a token and disables WebSockets and ticket issuance. |
+| `auth` | tokens are checked | `false` allows anonymous HTTP access and disables WebSockets. |
 | `auth.audience` | `"wayuse"` | The `aud` a token must carry. |
 | `console` | in the image | `false` leaves the [console](console.md) out of the image. |
 | `console.vars` | `icon` and `title` | What the [console](console.md#icon-and-title)'s pages show as their icon and title. |
