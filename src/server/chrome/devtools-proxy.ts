@@ -60,7 +60,7 @@ export const createDevtoolsProxy = ({auth, tickets, cdpOrigin, log, connectTimeo
             const started = Date.now()
             try {
                 const url = new URL(await browserUrlOf(cdpOrigin, signal))
-                const chrome = connect({host: url.hostname, port: Number(url.port), signal})
+                const chrome = connect({host: url.hostname, port: Number(url.port), signal, noDelay: true})
                 let failure: Error | undefined
                 chrome.on("error", error => {
                     failure = error
@@ -73,6 +73,8 @@ export const createDevtoolsProxy = ({auth, tickets, cdpOrigin, log, connectTimeo
                 })
                 if (!/^HTTP\/1\.1 101 /.test(answer.head)) throw new Error(answer.head.split("\r\n", 1)[0])
                 clearTimeout(timer)
+                // From here the pipe hands the end of the client on to Chrome, which may still answer.
+                socket.off("end", abort)
 
                 // A client that offered protocols refuses an answer that names none.
                 const protocol = req.headers["sec-websocket-protocol"] ? `\r\nSec-WebSocket-Protocol: ${WAYUSE_PROTOCOL}` : ""
@@ -88,9 +90,9 @@ export const createDevtoolsProxy = ({auth, tickets, cdpOrigin, log, connectTimeo
                 })
             } catch (error) {
                 clearTimeout(timer)
-                const gone = socket.destroyed
+                const gone = socket.destroyed || socket.readableEnded
                 abort()
-                if (gone) return
+                if (gone) return void socket.destroy()
                 log(`chrome devtools ${error}`)
                 refuse(socket, "503 Service Unavailable")
             }

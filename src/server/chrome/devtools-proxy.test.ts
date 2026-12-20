@@ -5,7 +5,7 @@ import {after, before, beforeEach, describe, it} from "node:test"
 import {WebSocket, WebSocketServer} from "ws"
 import {generateKeyPair, signJwt} from "../../jwt/jwt-sign.ts"
 import {parsePublicKey} from "../../jwt/jwt-verify.ts"
-import {statusOf} from "../../test-utils/ws-client.ts"
+import {socketOf, statusOf} from "../../test-utils/ws-client.ts"
 import {createAuthTickets} from "../auth/auth-ticket.ts"
 import {createDevtoolsProxy} from "./devtools-proxy.ts"
 
@@ -317,6 +317,23 @@ describe(TITLE, () => {
         } finally {
             ws.close()
         }
+    })
+
+    it("answers a client that ends its side right after a frame", async () => {
+        const socket = await socketOf(`http://${proxyOrigin}/app/chrome/devtools/browser`, `v1.wayuse, ticket.${tickets.issue()}`)
+        let received = ""
+        socket.on("data", chunk => {
+            received += chunk.toString()
+        })
+
+        // A text frame, masked as a client's frames are.
+        const payload = Buffer.from(JSON.stringify({id: 7, method: "Browser.getVersion"}))
+        const mask = Buffer.from([1, 2, 3, 4])
+        socket.end(Buffer.concat([Buffer.from([0x81, 0x80 | payload.length]), mask, payload.map((byte, i) => byte ^ mask[i % 4]!)]))
+
+        await waitFor(() => received.includes("Browser.getVersion"))
+        assert.match(received, /"echo":"Browser\.getVersion"/)
+        socket.destroy()
     })
 
     it("delivers all frames of a burst to a client that reads late", async () => {
