@@ -27,5 +27,5 @@ export const refusalOf = (req: IncomingMessage, tickets: AuthTickets, auth: Auth
     if (!jwt || !verifyJwt(jwt, auth)) return "401 Unauthorized"
 }
 
-// Never echo the ticket, even when it was offered first.
+// By default ws echoes the first protocol, which could expose the ticket.
 export const createWss = (): WebSocketServer => new WebSocketServer({noServer: true, perMessageDeflate: false, handleProtocols: () => WAYUSE_PROTOCOL})

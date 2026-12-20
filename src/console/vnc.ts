@@ -39,8 +39,8 @@ const setState = (name: State, message: string = STATES[name].message ?? ""): vo
 
 // A person who opens an empty screen wants something on it. POST adds a window, where PUT would resize the screen.
 const openIfEmpty = async (): Promise<void> => {
-    const [slot, config] = await Promise.all([client.getSlot(SLOT), client.getConfig()])
-    if (slot.sway.windows.length || !config.apps.chrome) return
+    const slot = await client.getSlot(SLOT)
+    if (slot.sway.windows.length) return
     const {width, height} = slot.sway.output.rect
     await client.addChromeTab({url: "about:blank", slot: SLOT, width, height})
 }
@@ -76,7 +76,11 @@ client.getStatus().then(status => {
 
 // The window is opened before the connection starts: wayvnc 0.9.1 may crash when the two overlap.
 const start = async (): Promise<void> => {
-    if (SLOT) await openIfEmpty().catch(error => console.warn(error))
+    if (SLOT) {
+        const config = await client.getConfig()
+        if (config.auth === false) return setState("disconnected", "VNC is disabled")
+        if (config.apps.chrome) await openIfEmpty().catch(error => console.warn(error))
+    }
     await connect()
 }
 
