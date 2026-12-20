@@ -7,6 +7,7 @@ import {createAppsApp} from "./apps/apps-api.ts"
 import {createAuthApp} from "./auth/auth-api.ts"
 import {type AuthTickets, createAuthTickets} from "./auth/auth-ticket.ts"
 import {createClipboardApp} from "./clipboard/clipboard-api.ts"
+import {DEFAULT_CDP_ORIGIN} from "./defaults.ts"
 import type {ServerDeps} from "./deps.ts"
 import {type Exec, exec as realExec} from "./exec.ts"
 import {HttpError} from "./http-error.ts"
@@ -15,9 +16,6 @@ import {createSlotApp} from "./slot/slot-api.ts"
 import {createStaticApp} from "./static.ts"
 import {createSwayLocks} from "./sway/sway-lock.ts"
 import {createWayuseApp} from "./wayuse/wayuse-api.ts"
-
-// The port the Chrome service gives Chrome, reachable inside the container alone.
-const CDP_ORIGIN = "http://127.0.0.1:9222"
 
 export interface AppOptions {
     /** The resolved configuration the image was built from. */
@@ -48,7 +46,7 @@ export const defaultVncPort = (n: number): number => 5900 + n
 /**
  * The application apart from the socket it listens on, so a test reaches it without one.
  */
-export const createApp = async ({config, stderr, auth, runtimeDir, exec = realExec, cdpOrigin = CDP_ORIGIN, vncPort = defaultVncPort, tickets = createAuthTickets(), htdocsDir = HTDOCS_DIR}: AppOptions): Promise<Hono<AuthEnv>> => {
+export const createApp = async ({config, stderr, auth, runtimeDir, exec = realExec, cdpOrigin = DEFAULT_CDP_ORIGIN, vncPort = defaultVncPort, tickets = createAuthTickets(), htdocsDir = HTDOCS_DIR}: AppOptions): Promise<Hono<AuthEnv>> => {
     const app = new Hono<AuthEnv>()
 
     const deps: ServerDeps = {config, exec, runtimeDir, cdpOrigin, vncPort, tickets, locks: createSwayLocks(), log: message => stderr.write(`${message}\n`)}

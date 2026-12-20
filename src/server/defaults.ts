@@ -8,3 +8,6 @@ export const DEFAULT_HTDOCS = "/opt/wayuse/htdocs"
 
 // Where @wayuse/build puts the resolved configuration in the image, outside what the server serves without a token.
 export const DEFAULT_CONFIG = "/opt/wayuse/wayuse.config.json"
+
+// Chrome listens on loopback inside the container alone.
+export const DEFAULT_CDP_ORIGIN = "http://127.0.0.1:9222"
