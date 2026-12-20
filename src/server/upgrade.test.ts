@@ -148,16 +148,4 @@ describe(TITLE, () => {
         while (!lines.some(line => line.startsWith("wayvnc HEADLESS-2 closed")) && Date.now() < until) await new Promise(resolve => setTimeout(resolve, 12))
         assert.match(lines.join("\n"), /^wayvnc HEADLESS-2 closed /m)
     })
-
-    it("pings and closes an idle WebSocket to Chrome DevTools, and logs the end of the relay", async () => {
-        const socket = await socketOf(`http://${origin}/app/chrome/devtools/browser`, `v1.wayuse, ticket.${tickets.issue()}`)
-        const ping = await new Promise<Buffer>(resolve => socket.once("data", resolve))
-        assert.deepEqual(ping, Buffer.from([0x89, 0x00]))
-        socket.resume()
-        await new Promise(resolve => socket.once("close", resolve))
-
-        const until = Date.now() + 2000
-        while (!lines.some(line => line.startsWith("chrome devtools closed")) && Date.now() < until) await new Promise(resolve => setTimeout(resolve, 12))
-        assert.match(lines.join("\n"), /^chrome devtools closed /m)
-    })
 })

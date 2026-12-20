@@ -156,6 +156,8 @@ await browser.close()
 
 Browser-side tools can also connect using a one-time ticket from `POST /auth/ticket`, as VNC does.
 The server resolves `/json/version` inside the container on each connection and strips client authentication and `Origin` headers before forwarding to Chrome.
+The frames pass as they are, and the server sends no ping on this WebSocket.
+Behind a load balancer that closes an idle connection, the client sends a command such as `Browser.getVersion` now and then.
 
 ## LICENSES
 
