@@ -99,7 +99,7 @@ In an image it is `/opt/wayuse/htdocs`, where @wayuse/build puts the [console](h
 
 ## WEBSOCKET AUTHENTICATION
 
-VNC and exec accept either `Authorization: Bearer <JWT>` or a one-time ticket. Sending both returns 400.
+VNC, exec and Chrome DevTools accept either `Authorization: Bearer <JWT>` or a one-time ticket. Sending both returns 400.
 With `auth: false`, WebSocket upgrades and `POST /auth/ticket` return 404.
 
 ## VNC
@@ -120,6 +120,42 @@ The command runs as the server's user, in the server's environment, with `termin
 It runs in the server's directory, unless the client names another.
 It runs with pipes, or in a terminal when the client asks for one.
 [docs/terminal.md](https://github.com/kawanet/wayuse/blob/main/docs/terminal.md#protocol) shows the messages on the WebSocket.
+
+## CHROME DEVTOOLS
+
+An image built with `apps.chrome` relays Chrome's browser DevTools Protocol at `ws://<host>/app/chrome/devtools/browser`.
+Without `apps.chrome` or with `auth: false`, that path returns 404.
+
+Connect with Puppeteer using `Authorization: Bearer <JWT>`. Pass `defaultViewport: null` to keep the window size, and call `browser.disconnect()` rather than `browser.close()` so the shared Chrome keeps running:
+
+```js
+import puppeteer from "puppeteer-core"
+
+const browser = await puppeteer.connect({
+    browserWSEndpoint: "wss://wayuse.example.org/app/chrome/devtools/browser",
+    wsOptions: {headers: {Authorization: `Bearer ${process.env.WAYUSE_JWT}`}},
+    defaultViewport: null,
+})
+const page = await browser.newPage()
+await page.goto("https://example.com/")
+await browser.disconnect()
+```
+
+With Playwright:
+
+```js
+import {chromium} from "playwright-core"
+
+const browser = await chromium.connectOverCDP("wss://wayuse.example.org/app/chrome/devtools/browser", {
+    headers: {Authorization: `Bearer ${process.env.WAYUSE_JWT}`},
+})
+const page = await browser.contexts()[0].newPage()
+await page.goto("https://example.com/")
+await browser.close()
+```
+
+Browser-side tools can also connect using a one-time ticket from `POST /auth/ticket`, as VNC does.
+The server resolves `/json/version` inside the container on each connection and strips client authentication and `Origin` headers before forwarding to Chrome.
 
 ## LICENSES
 

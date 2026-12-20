@@ -74,7 +74,7 @@ export declare namespace WayuseBuild {
     }
 
     interface RedirConfig {
-        /** The ports to listen on, each with where it forwards to. {9223: "127.0.0.1:9222"} forwards port 9223 to Chrome DevTools Protocol. Without one, redir is not installed. */
+        /** The ports to listen on, each with where it forwards to, such as {8787: "host.docker.internal:8787"}. Without one, redir is not installed. */
         ports?: Record<number, string>
     }
 

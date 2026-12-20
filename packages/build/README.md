@@ -121,17 +121,7 @@ A script a project drops into `/etc/wayuse/poststart.d/` runs on every start of 
 claude --version >/dev/null 2>&1 || curl -fsSL https://claude.ai/install.sh | bash
 ```
 
-`apps.redir` opens Chrome DevTools Protocol to a client on the host, such as Playwright or Puppeteer:
-
-```ts
-export default defineConfig({
-    docker: {ports: ["127.0.0.1:9580:9580", "127.0.0.1:9222:9223"]},
-    apps: {
-        chrome: {},
-        redir: {ports: {9223: "127.0.0.1:9222"}},
-    },
-})
-```
+An image built with `apps.chrome` and authentication enabled relays Chrome DevTools Protocol at `ws://<host>/app/chrome/devtools/browser` on the server's own port, so clients such as Puppeteer and Playwright connect with a Bearer token and no extra port mapping.
 
 A development server on the host, such as `wrangler dev`, is opened in the container as `http://host.docker.internal:<port>/`:
 
@@ -147,7 +137,7 @@ npx wayuse slot capture -o screen.png
 - [The two scripts](https://github.com/kawanet/wayuse/blob/main/docs/container.md#without-docker-compose), and how to give them variables and options.
 - [The `devcontainer.json`](https://github.com/kawanet/wayuse/blob/main/docs/container.md#dev-container), and properties of the project's own in it.
 - [The scripts of the container](https://github.com/kawanet/wayuse/blob/main/docs/container.md#startup), and how a project bakes one into the image or mounts one over it.
-- [Chrome DevTools Protocol](https://github.com/kawanet/wayuse/blob/main/docs/container.md#chrome-devtools-protocol), and who may reach its port.
+- [Chrome DevTools Protocol](https://github.com/kawanet/wayuse/blob/main/docs/container.md#chrome-devtools-protocol), relayed over an authenticated WebSocket on @wayuse/server.
 - [A server on the host](https://github.com/kawanet/wayuse/blob/main/docs/container.md#a-server-on-the-host), and what the container and the server each need for it.
 
 ## SEE ALSO

@@ -176,8 +176,7 @@ The service is `wayuse` and the volume is `wayuse_home`. Docker Compose names th
 | Volume | `myproject_wayuse_home` |
 
 A build writes `compose.yml` again, so a setting of the project's own goes in the project's compose file, under `wayuse`.
-Docker Compose merges it into the service of `compose.yml`. A variable written there wins over the shell and the file, and a port is added.
-This one publishes the port of `apps.redir` for [Chrome DevTools Protocol](#chrome-devtools-protocol):
+Docker Compose merges it into the service of `compose.yml`. A variable written there wins over the shell and the file:
 
 ```yaml
 include:
@@ -185,8 +184,6 @@ include:
 
 services:
   wayuse:
-    ports:
-      - "127.0.0.1:9222:9223"
     environment:
       WAYUSE_SCREEN_OUTPUTS: "2"
 ```
@@ -234,7 +231,7 @@ Their arguments go to `docker build` and `docker run` as options. A variable giv
 
 ```sh
 docker/wayuse/docker-build.sh --pull
-docker/wayuse/docker-run.sh -p 127.0.0.1:9222:9223 -e WAYUSE_SCREEN_OUTPUTS=2
+docker/wayuse/docker-run.sh -e WAYUSE_SCREEN_OUTPUTS=2
 ```
 
 To change an option they already give, write a script of the project's own.
@@ -318,57 +315,24 @@ It checks for a hostname from `GET /wayuse/status` and at least one screen from 
 
 ## CHROME DEVTOOLS PROTOCOL
 
-Chrome listens on 127.0.0.1 inside the container, so `-p 9222:9222` alone reaches nothing.
-`apps.redir` forwards another port to it:
+Chrome listens on `127.0.0.1:9222` inside the container alone, and is not published directly.
+Instead, an image built with `apps.chrome` and authentication enabled relays Chrome's browser DevTools Protocol through @wayuse/server at `ws://<host>/app/chrome/devtools/browser`.
 
-```ts
-export default defineConfig({
-    apps: {
-        chrome: {},
-        redir: {ports: {9223: "127.0.0.1:9222"}},
-    },
+A client such as Puppeteer or Playwright connects with `Authorization: Bearer <JWT>` on the same port as the HTTP API (`9580` by default), with no extra port mapping or `apps.redir`:
+
+```js
+import puppeteer from "puppeteer-core"
+
+const browser = await puppeteer.connect({
+    browserWSEndpoint: "wss://wayuse.example.org/app/chrome/devtools/browser",
+    wsOptions: {headers: {Authorization: `Bearer ${process.env.WAYUSE_JWT}`}},
+    defaultViewport: null,
 })
 ```
 
-Publish that port to the host's `127.0.0.1` only. The host may give it any number, 9222 included:
-
-```sh
-docker run --rm --shm-size 400m -p 127.0.0.1:9580:9580 -p 127.0.0.1:9222:9223 my-wayuse
-curl http://127.0.0.1:9222/json/version
-```
-
-`docker.ports` of the configuration takes the same two, for `compose.yml` and `docker-run.sh` alike:
-
-```ts
-docker: {ports: ["127.0.0.1:9580:9580", "127.0.0.1:9222:9223"]},
-```
-
-redir listens on every address of the container, one redir for each port.
-
-A client of the protocol, such as Playwright or Puppeteer, connects to `webSocketDebuggerUrl` of the answer:
-
-```json
-{
-  "Browser": "Chrome/...",
-  "Protocol-Version": "1.3",
-  "webSocketDebuggerUrl": "ws://127.0.0.1:9222/devtools/browser/<id>"
-}
-```
-
-Chrome DevTools Protocol has no authentication, and it passes by the token of @wayuse/server.
-Whoever reaches the port drives Chrome, reads its cookies and opens `file://` in the container.
-
-Chrome takes a request whose `Host` header is an IP address or `localhost`, and refuses one with another name:
-
-```sh
-curl http://127.0.0.1:9222/json/version    # answered
-curl http://localhost:9222/json/version    # answered
-curl -H "Host: myhost:9222" http://127.0.0.1:9222/json/version
-# Host header is specified and is not an IP address or localhost.
-```
-
-`webSocketDebuggerUrl` in the answer has the host and the port of the request.
-A host that publishes the port as 9333 gets `ws://127.0.0.1:9333/devtools/browser/<id>`, so a client connects through the same port.
+The server resolves Chrome's current `webSocketDebuggerUrl` from `127.0.0.1:9222/json/version` on each connection, so clients do not need to track Chrome's restart UUID, and strips client authentication and `Origin` headers before connecting to Chrome.
+With `auth: false`, `/app/chrome/devtools/browser` returns 404 along with the other WebSockets.
+See [@wayuse/server](../packages/server/README.md#chrome-devtools) for both Puppeteer and Playwright examples.
 
 ## A SERVER ON THE HOST
 
