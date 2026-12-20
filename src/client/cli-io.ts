@@ -1,5 +1,4 @@
-import {mkdir, writeFile} from "node:fs/promises"
-import {dirname} from "node:path"
+import {writeFile} from "node:fs/promises"
 import type {Readable} from "node:stream"
 import type {WayuseClient} from "wayuse"
 
@@ -59,13 +58,12 @@ export const printJson = (io: CLIIO, value: unknown): void => {
 
 // JWT output creates a new file. Captures may replace an earlier one.
 export const writeOutput = async (io: CLIIO, file: string | undefined, data: string | Uint8Array, createMode?: number): Promise<void> => {
-    if (file == null || file === "-" || (file === "" && createMode == null)) {
+    if (!file || file === "-") {
         io.stdout.write(data)
         return
     }
     if (createMode == null) return writeFile(file, data)
 
-    await mkdir(dirname(file), {recursive: true, mode: 0o700})
     await writeFile(file, data, {flag: "wx", mode: createMode})
 }
 

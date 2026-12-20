@@ -1,5 +1,5 @@
 import assert from "node:assert/strict"
-import {mkdtemp, readFile, rm, stat, writeFile} from "node:fs/promises"
+import {mkdir, mkdtemp, readFile, rm, stat, writeFile} from "node:fs/promises"
 import {tmpdir} from "node:os"
 import {join} from "node:path"
 import {Readable} from "node:stream"
@@ -22,10 +22,26 @@ describe(TITLE, () => {
         return {code, out, stdout: out.join(""), stderr: err.join("")}
     }
 
+    it("never prints a key or creates directories for an invalid output path", async () => {
+        const dir = await mkdtemp(join(tmpdir(), "wayuse-"))
+        try {
+            const missing = join(dir, "missing")
+            for (const file of ["", join(missing, "sign.env")]) {
+                const result = await run(["jwt", "keygen", "-o", file], {})
+                assert.notEqual(result.code, 0)
+                assert.equal(result.stdout, "")
+            }
+            await assert.rejects(stat(missing), {code: "ENOENT"})
+        } finally {
+            await rm(dir, {recursive: true})
+        }
+    })
+
     it("writes a key pair, the public key and a token to separate new profiles", async () => {
         const config = await mkdtemp(join(tmpdir(), "wayuse-"))
         try {
             const dir = join(config, "wayuse")
+            await mkdir(dir)
             const env = {XDG_CONFIG_HOME: config}
             const sign = ["--profile", "sign", "jwt"]
             const save = async (args: string[], name: string, mode: number) => {
@@ -43,7 +59,6 @@ describe(TITLE, () => {
                 return parseEnv(data)
             }
             const pair = await save(["jwt", "keygen"], "sign.env", 0o600)
-            if (process.platform !== "win32") assert.equal((await stat(dir)).mode & 0o777, 0o700 & ~process.umask())
             const pub = await save([...sign, "public-key"], "server.env", 0o644)
             assert.deepEqual(pub, {WAYUSE_JWT_PUBLIC_KEY: publicKeyOf(pair.WAYUSE_JWT_PRIVATE_KEY!)})
             assert.equal(pair.WAYUSE_JWT_PUBLIC_KEY, pub.WAYUSE_JWT_PUBLIC_KEY)
@@ -59,7 +74,7 @@ describe(TITLE, () => {
         try {
             const env = parseEnv((await run(["jwt", "keygen", "-o", "-"], {})).stdout)
             const args = ["jwt", "public-key", "--format", "json"]
-            const file = join(dir, "nested", "key.env")
+            const file = join(dir, "key.env")
             assert.equal((await run([...args, "-o", file], env)).code, 0)
             assert.equal(await readFile(file, "utf8"), (await run([...args, "-o", "-"], env)).stdout)
             assert.equal(JSON.parse(await readFile(file, "utf8")), env.WAYUSE_JWT_PUBLIC_KEY)

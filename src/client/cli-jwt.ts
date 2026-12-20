@@ -67,6 +67,7 @@ const runJwt = (command: string | undefined, {sub, aud, claim, format}: {sub?: s
 /** The jwt commands, which need the keys and never the server. */
 export const jwtCommand: CommandHandler = async (args, io) => {
     const {positionals: [command], values} = parseArgs({args, allowPositionals: true, options: OPTIONS})
+    if (values.output === "") throw new UsageError("--output requires a file name or -")
     const {env} = withEnvFiles(io, values["env-file"])
     const format = formatOf(["jwt", command].filter(Boolean).join(" "), values.format)
     const data = runJwt(command, {...values, format}, env)

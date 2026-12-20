@@ -27,6 +27,7 @@ Run these commands once. The JWT commands create new files and refuse to overwri
 Where `XDG_CONFIG_HOME` is set, write `$XDG_CONFIG_HOME/wayuse` in the place of `~/.config/wayuse`, here and below.
 
 ```sh
+mkdir -p -m 700 ~/.config/wayuse
 npx wayuse jwt keygen -o ~/.config/wayuse/sign.env
 npx wayuse --profile sign jwt public-key -o ~/.config/wayuse/server.env
 npx wayuse --profile sign jwt sign --sub guest --format env -o ~/.config/wayuse/default.env

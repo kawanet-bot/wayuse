@@ -7,12 +7,13 @@ The private key stays with whoever issues the tokens, outside the container.
 ## THE KEY PAIR
 
 ```sh
+mkdir -p -m 700 ~/.config/wayuse
 npx wayuse jwt keygen -o ~/.config/wayuse/sign.env
 npx wayuse --profile sign jwt public-key -o ~/.config/wayuse/server.env
 ```
 
 Keep the pair in `sign.env` and give the server only `server.env`. See [Profiles](profiles.md#keys).
-JWT commands create missing directories and refuse to overwrite files. Omit `-o` or use `-o -` for standard output.
+JWT commands refuse to overwrite files. Omit `-o` or use `-o -` for standard output.
 
 | Environment variable | Read by | Meaning |
 |---|---|---|

@@ -83,6 +83,7 @@ The server verifies a token with a public key, which it reads from the environme
 The key is given when the container starts, not when the image is built, so one image serves any number of key pairs:
 
 ```sh
+mkdir -p -m 700 ~/.config/wayuse
 npx wayuse jwt keygen -o ~/.config/wayuse/sign.env
 npx wayuse --profile sign jwt public-key -o ~/.config/wayuse/server.env
 docker run --env-file ~/.config/wayuse/server.env ... my-wayuse

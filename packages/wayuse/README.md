@@ -136,6 +136,7 @@ A command of another package, such as `build`, exits with the code that package 
 The private key stays with whoever issues the tokens, outside the container.
 
 ```sh
+mkdir -p -m 700 ~/.config/wayuse
 npx wayuse jwt keygen -o ~/.config/wayuse/sign.env
 npx wayuse --profile sign jwt public-key -o ~/.config/wayuse/server.env
 npx wayuse --profile sign jwt sign --sub alice --format env -o ~/.config/wayuse/default.env
