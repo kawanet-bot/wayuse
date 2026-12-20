@@ -19,7 +19,7 @@ WAYUSE_JWT=...
 That is `$XDG_CONFIG_HOME/wayuse/`, or `~/.config/wayuse/` without the variable.
 The file has the form that `--env-file` reads.
 
-`wayuse` neither makes the file nor checks its mode. A token is for its owner alone.
+If you create a profile by hand, keep its token private.
 
 ```sh
 mkdir -p ~/.config/wayuse

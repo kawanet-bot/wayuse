@@ -49,7 +49,7 @@ docker compose --env-file ~/.config/wayuse/server.env up -d --build
 The first build installs Chrome, sway and wayvnc, and takes a few minutes. The ones after it are shorter.
 
 The `docker-compose.yml` of the sample includes the `compose.yml` the build writes, which is where the service is.
-Docker Compose reads the public key from `server.env` via `--env-file`. No key is copied into the project.
+Pass `--env-file ~/.config/wayuse/server.env` on every `docker compose up`. Without a public key, the server returns `503`.
 `compose.yml` passes on `WAYUSE_JWT_PUBLIC_KEY` and names no private key, so the private one stays out of the container.
 
 [The sample configuration](../packages/build/samples/quickstart/wayuse.config.ts) is the whole image: Chrome and its policies, the fonts, the size of the screen, the time zone, the shell that `wayuse exec` runs.
