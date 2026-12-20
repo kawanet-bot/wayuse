@@ -60,6 +60,7 @@ export const createApp = async ({config, stderr, auth, runtimeDir, exec = realEx
 
     // The console's pages come before the check: a browser sends no token when it loads a page.
     app.route("/", createStaticApp(htdocsDir))
+    if (config.console) app.get("/", c => c.redirect("console/"))
 
     // Every route below needs a token, one that does not exist included. Only an image built without the check leaves it out.
     if (config.auth !== false) app.use(jwtCheck(auth, c => c.json({error: {message: "invalid token"}}, 401)))
