@@ -14,13 +14,28 @@ interface Waiting {
     method: string
 }
 
-export const connectCDP = async (origin: string): Promise<CDP> => {
+/** Resolves Chrome's current browser WebSocket URL from /json/version. */
+export const browserUrlOf = async (origin: string, signal?: AbortSignal): Promise<string> => {
     // Chrome is started again by the supervisor, so the client may try again.
-    const version = await fetch(`${origin}/json/version`).then(res => res.json() as Promise<{webSocketDebuggerUrl: string}>).catch(error => {
+    const res = await fetch(`${origin}/json/version`, {signal}).catch(error => {
         throw new HttpError(503, `Chrome is not running: ${error?.cause?.code || error}`)
     })
+    if (!res.ok) throw new HttpError(503, `Chrome returned ${res.status}`)
 
-    const ws = new WebSocket(version.webSocketDebuggerUrl)
+    let version: {webSocketDebuggerUrl?: unknown}
+    try {
+        version = await res.json() as {webSocketDebuggerUrl?: unknown}
+    } catch (error) {
+        throw new HttpError(503, `Chrome returned invalid /json/version: ${error}`)
+    }
+    if (typeof version?.webSocketDebuggerUrl !== "string" || !version.webSocketDebuggerUrl) {
+        throw new HttpError(503, "Chrome returned no webSocketDebuggerUrl")
+    }
+    return version.webSocketDebuggerUrl
+}
+
+export const connectCDP = async (origin: string): Promise<CDP> => {
+    const ws = new WebSocket(await browserUrlOf(origin))
     await new Promise((resolve, reject) => {
         ws.addEventListener("open", resolve, {once: true})
         ws.addEventListener("error", () => reject(new HttpError(503, "Chrome refused the DevTools connection")), {once: true})

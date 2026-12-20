@@ -2,6 +2,7 @@ import assert from "node:assert/strict"
 import http from "node:http"
 import net from "node:net"
 import {after, before, describe, it} from "node:test"
+import {WebSocketServer} from "ws"
 import {resolveConfig} from "../build/config.ts"
 import {generateKeyPair, signJwt} from "../jwt/jwt-sign.ts"
 import {parsePublicKey} from "../jwt/jwt-verify.ts"
@@ -16,29 +17,46 @@ describe(TITLE, () => {
     const auth = {publicKey: parsePublicKey(pair.publicKey), audience: "custom"}
     const bearer = `Bearer ${signJwt({aud: auth.audience, sub: "alice"}, pair.privateKey)}`
     const tickets = createAuthTickets()
-    const config = resolveConfig({auth: {audience: auth.audience}, terminal: {shell: "/bin/sh"}}, "wayuse.config.ts")
+    const config = resolveConfig({apps: {chrome: {}}, auth: {audience: auth.audience}, terminal: {shell: "/bin/sh"}}, "wayuse.config.ts")
     const lines: string[] = []
     // A wayvnc that never speaks, so nothing but the pings reaches the WebSocket.
     const wayvnc = net.createServer()
+    // A fake Chrome CDP endpoint that never speaks, for upgrade and keep-alive checks.
+    const chromeWss = new WebSocketServer({noServer: true})
+    let chrome: http.Server
     let server: http.Server
     let origin: string
 
     before(async () => {
         await new Promise<void>(resolve => wayvnc.listen(0, "127.0.0.1", resolve))
         const vncPort = () => (wayvnc.address() as net.AddressInfo).port
+
+        chrome = http.createServer((req, res) => {
+            if (req.url !== "/json/version") return void res.writeHead(404).end()
+            const {port} = chrome.address() as net.AddressInfo
+            res.writeHead(200, {"content-type": "application/json"}).end(JSON.stringify({webSocketDebuggerUrl: `ws://127.0.0.1:${port}/devtools/browser/test`}))
+        }).on("upgrade", (req, socket, head) => {
+            chromeWss.handleUpgrade(req, socket, head, ws => chromeWss.emit("connection", ws, req))
+        })
+        await new Promise<void>(resolve => chrome.listen(0, "127.0.0.1", resolve))
+        const cdpOrigin = `http://127.0.0.1:${(chrome.address() as net.AddressInfo).port}`
+
         // A ping every half second rather than every 30, so a test waits a second at most.
-        server = http.createServer().on("upgrade", await createUpgradeHandler({config, auth, tickets, vncPort, log: line => lines.push(line), keepAliveMsec: 500}))
+        server = http.createServer().on("upgrade", await createUpgradeHandler({config, auth, tickets, vncPort, cdpOrigin, log: line => lines.push(line), keepAliveMsec: 500}))
         await new Promise<void>(resolve => server.listen(0, "127.0.0.1", resolve))
         origin = `127.0.0.1:${(server.address() as net.AddressInfo).port}`
     })
 
     after(async () => {
+        for (const ws of chromeWss.clients) ws.terminate()
         server.closeAllConnections()
+        chrome.closeAllConnections()
         await new Promise(resolve => server.close(resolve))
+        await new Promise(resolve => chrome.close(resolve))
         await new Promise(resolve => wayvnc.close(resolve))
     })
 
-    for (const path of ["/exec", "/wayvnc/HEADLESS-1"]) {
+    for (const path of ["/exec", "/wayvnc/HEADLESS-1", "/app/chrome/devtools/browser"]) {
         it(`accepts a Bearer token or a ticket at ${path}, never both`, async () => {
             const url = `http://${origin}${path}`
             const protocols = `v1.wayuse, ticket.${tickets.issue()}`
@@ -59,13 +77,13 @@ describe(TITLE, () => {
     }
 
     it("exposes no WebSockets when auth is false", async () => {
-        const config = resolveConfig({auth: false}, "wayuse.config.ts")
+        const config = resolveConfig({apps: {chrome: {}}, auth: false}, "wayuse.config.ts")
         const handler = await createUpgradeHandler({config, auth, tickets, vncPort: () => 9, log: () => 0})
         const other = http.createServer().on("upgrade", handler)
         await new Promise<void>(resolve => other.listen(0, "127.0.0.1", resolve))
         try {
             const {port} = other.address() as net.AddressInfo
-            for (const path of ["/exec", "/wayvnc/HEADLESS-1"]) {
+            for (const path of ["/exec", "/wayvnc/HEADLESS-1", "/app/chrome/devtools/browser"]) {
                 const url = `http://127.0.0.1:${port}${path}`
                 assert.equal(await statusOf(url), 404)
                 assert.equal(await statusOf(url, undefined, bearer), 404)
@@ -76,9 +94,24 @@ describe(TITLE, () => {
         }
     })
 
-    it("answers 404 for a path of neither /exec nor /wayvnc/, and leaves the ticket unused", async () => {
+    it("has no /app/chrome/devtools/browser in an image without Chrome", async () => {
+        const noChrome = resolveConfig({auth: {audience: auth.audience}}, "wayuse.config.ts")
+        const other = http.createServer().on("upgrade", await createUpgradeHandler({config: noChrome, auth, tickets, vncPort: () => 9, log: () => 0}))
+        await new Promise<void>(resolve => other.listen(0, "127.0.0.1", resolve))
+        try {
+            const {port} = other.address() as net.AddressInfo
+            const ticket = tickets.issue()
+            assert.equal(await statusOf(`http://127.0.0.1:${port}/app/chrome/devtools/browser`, `v1.wayuse, ticket.${ticket}`), 404)
+            assert.equal(await statusOf(`http://127.0.0.1:${port}/app/chrome/devtools/browser`, undefined, bearer), 404)
+            assert.equal(tickets.take(ticket), true)
+        } finally {
+            other.close()
+        }
+    })
+
+    it("answers 404 for unknown paths and leaves the ticket unused", async () => {
         const ticket = tickets.issue()
-        for (const path of ["/", "/nosuch", "/exec/", "/wayvnc"]) {
+        for (const path of ["/", "/nosuch", "/exec/", "/wayvnc", "/app/chrome/devtools/browser/", "/app/chrome/devtools/page/1"]) {
             assert.equal(await statusOf(`http://${origin}${path}`, `v1.wayuse, ticket.${ticket}`), 404, path)
         }
         const socket = await socketOf(`http://${origin}/exec`, `v1.wayuse, ticket.${ticket}`)
@@ -114,5 +147,17 @@ describe(TITLE, () => {
         const until = Date.now() + 2000
         while (!lines.some(line => line.startsWith("wayvnc HEADLESS-2 closed")) && Date.now() < until) await new Promise(resolve => setTimeout(resolve, 12))
         assert.match(lines.join("\n"), /^wayvnc HEADLESS-2 closed /m)
+    })
+
+    it("pings and closes an idle WebSocket to Chrome DevTools, and logs the end of the relay", async () => {
+        const socket = await socketOf(`http://${origin}/app/chrome/devtools/browser`, `v1.wayuse, ticket.${tickets.issue()}`)
+        const ping = await new Promise<Buffer>(resolve => socket.once("data", resolve))
+        assert.deepEqual(ping, Buffer.from([0x89, 0x00]))
+        socket.resume()
+        await new Promise(resolve => socket.once("close", resolve))
+
+        const until = Date.now() + 2000
+        while (!lines.some(line => line.startsWith("chrome devtools closed")) && Date.now() < until) await new Promise(resolve => setTimeout(resolve, 12))
+        assert.match(lines.join("\n"), /^chrome devtools closed /m)
     })
 })

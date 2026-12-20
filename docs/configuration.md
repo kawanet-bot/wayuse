@@ -66,13 +66,13 @@ Every item may be left out.
 | `docker.shmSize` | enough for the screens | The size of `/dev/shm`, as `docker run --shm-size` gives it. |
 | `devcontainer` | none | Properties of `devcontainer.json`, for `output.runner: "devcontainer"`. Each replaces the one of its name that a build writes. |
 | `node.version` | the Node.js that runs `@wayuse/build` | Node.js in the image, as a full version. `"none"` installs none, for an image of `docker.from` that has Node.js, as in [samples/node-26/](../packages/build/samples/node-26/). |
-| `apps.chrome` | not installed | Installs Google Chrome. |
+| `apps.chrome` | not installed | Installs Google Chrome, with its HTTP API and authenticated DevTools WebSocket relay. |
 | `apps.chrome.channel` | `"stable"` | `"stable"`, `"beta"` or `"unstable"`. |
 | `apps.chrome.env` | `{}` | Environment variables for Chrome alone. Baked into the image, so no secrets. |
 | `apps.chrome.userAgent` | Chrome's own | Chrome's User-Agent. |
 | `apps.chrome.policies` | the two of the [sample](../packages/build/samples/quickstart/wayuse.config.ts) | Chrome's [managed policies](https://chromeenterprise.google/policies/). Given, they replace the defaults. |
 | `apps.redir` | not installed | Installs [redir](https://github.com/troglobit/redir), which forwards TCP ports inside the container. |
-| `apps.redir.ports` | `{}` | The ports to listen on, each with where it forwards to, such as `{9223: "127.0.0.1:9222"}`. |
+| `apps.redir.ports` | `{}` | The ports to listen on, each with where it forwards to, such as `{8787: "host.docker.internal:8787"}`. |
 | `timezone` | the time zone of the host that builds | IANA time zone of the container. |
 | `user.name` | `"wayuse"` | The name of the user the container runs as. Its home is `/home/<name>`. |
 | `user.uid` | the uid of the user that builds, or `1000` for one below it | The uid of that user. A directory the host mounts is then that user's in the container too. |
