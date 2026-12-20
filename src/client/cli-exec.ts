@@ -35,10 +35,13 @@ export const commandAt = (args: string[], options: ParseArgsOptionsConfig): numb
     return args[at] === "--" ? at + 1 : at
 }
 
-// Resolves to how the command ended, or to nothing when the upgrade is refused.
+// The DOM declaration omits the headers supported by Node.js.
+const NodeWebSocket = WebSocket as typeof WebSocket & {new(url: string, options: {headers: Record<string, string>}): WebSocket}
+
 // Node.js's WebSocket tells neither the status of a refusal nor closes after it, so the error alone settles it.
-const execOf = (url: string, protocols: string[], command: string[], cwd: string | undefined, tty: boolean, io: CLIIO) => new Promise<ExecExit | undefined>(resolve => {
-    const ws = new WebSocket(url, protocols)
+const execOf = (url: string, command: string[], cwd: string | undefined, tty: boolean, io: CLIIO) => new Promise<ExecExit | undefined>(resolve => {
+    const token = io.env.WAYUSE_JWT
+    const ws = new NodeWebSocket(url, {headers: token ? {authorization: `Bearer ${token}`} : {}})
     ws.binaryType = "arraybuffer"
     let opened = false
     let exit: ExecExit | undefined
@@ -129,9 +132,8 @@ const runExec = async (command: string[], {tty = false, workdir}: {tty?: boolean
     }
 
     const client = clientOf(io)
-    const {protocols} = await client.createAuthTicket()
     const url = client.wsUrlOf("exec")
-    const exit = await execOf(url, protocols, command, workdir, tty, io)
+    const exit = await execOf(url, command, workdir, tty, io)
     if (exit) {
         if (exit.message) io.stderr.write(`${exit.message}\n`)
         return exit.code

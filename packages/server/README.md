@@ -77,7 +77,7 @@ The server takes its routes from `/`. A reverse proxy may put a path ahead of th
 
 ## TOKENS
 
-Every API needs `Authorization: Bearer <JWT>`. Only `/ok` and the files of `--htdocs` are open.
+By default, each HTTP API needs `Authorization: Bearer <JWT>`. Only `/ok` and the files of `--htdocs` are open.
 
 The server verifies a token with a public key, which it reads from the environment of the container.
 The key is given when the container starts, not when the image is built, so one image serves any number of key pairs:
@@ -97,6 +97,11 @@ The private key never goes to the container. [wayuse](../wayuse/README.md) makes
 The server serves the files of one directory without a token, the one `--htdocs` names.
 In an image it is `/opt/wayuse/htdocs`, where @wayuse/build puts the [console](https://github.com/kawanet/wayuse/blob/main/docs/console.md). Its pages are at `/console/`.
 
+## WEBSOCKET AUTHENTICATION
+
+For VNC and exec, send `Authorization: Bearer <JWT>` on the upgrade request or offer a one-time ticket as shown below. Sending both returns 400.
+With `auth: false`, both WebSockets and `POST /auth/ticket` return 404.
+
 ## VNC
 
 A screen is reached by VNC over a WebSocket, as noVNC speaks it, at the path of that screen: `ws://<host>/wayvnc/HEADLESS-1`.
@@ -112,7 +117,7 @@ The server relays the WebSocket to the wayvnc of the screen, which listens insid
 ## EXEC
 
 An image built with `terminal.shell` runs commands at `ws://<host>/exec`.
-The WebSocket takes a ticket of `POST /auth/ticket`, as the one of a screen does.
+The CLI sends a Bearer token. The browser terminal uses a ticket.
 The command runs as the server's user, in the server's environment, with `terminal.shell` as its `SHELL`.
 It runs in the server's directory, unless the client names another.
 It runs with pipes, or in a terminal when the client asks for one.

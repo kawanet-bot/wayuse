@@ -49,7 +49,7 @@ const connect = async (): Promise<void> => {
     if (!SLOT) return setState("disconnected", "Name the slot as vnc/#!?slot=HEADLESS-1")
     setState("connecting")
 
-    // A WebSocket carries no token, so each connection takes a ticket of its own, and names the screen itself.
+    // A browser cannot set Authorization on a WebSocket, so each connection takes a ticket of its own, and names the screen itself.
     const {protocols} = await client.createAuthTicket()
     const rfb = new RFB($("screen"), client.wsUrlOf(`wayvnc/${encodeURIComponent(SLOT)}`), {wsProtocols: protocols})
 

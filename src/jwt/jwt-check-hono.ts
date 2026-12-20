@@ -1,6 +1,6 @@
 import type {Context, MiddlewareHandler} from "hono"
 import type {WayuseClient} from "wayuse"
-import {type AuthOptions, verifyJwt} from "./jwt-verify.ts"
+import {type AuthOptions, bearerOf, verifyJwt} from "./jwt-verify.ts"
 
 /** The Hono environment of a route behind jwtCheck(). */
 export type AuthEnv = {Variables: {jwt: WayuseClient.JwtClaims}}
@@ -12,7 +12,7 @@ type Refuse = (c: Context<AuthEnv>) => Response | Promise<Response>
  * Lets a request through only with a valid Bearer token, whose claims the handler reads as c.get("jwt").
  */
 export const jwtCheck = (options: AuthOptions, refuse: Refuse): MiddlewareHandler<AuthEnv> => async (c, next) => {
-    const jwt = c.req.header("authorization")?.match(/^Bearer\s+(\S+)$/)?.[1]
+    const jwt = bearerOf(c.req.header("authorization"))
     const claims = jwt && verifyJwt(jwt, options)
     if (!claims) {
         // A 401 has to name the scheme the server wants.

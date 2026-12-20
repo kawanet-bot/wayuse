@@ -29,7 +29,7 @@ describe(TITLE, () => {
         before(async () => {
             wayvnc = await createFakeWayvnc()
             vncPort = wayvnc.port
-            server = http.createServer().on("upgrade", createWayvncProxy({tickets, vncPort: () => vncPort, log: line => lines.push(line)}))
+            server = http.createServer().on("upgrade", createWayvncProxy({auth: {audience: "wayuse"}, tickets, vncPort: () => vncPort, log: line => lines.push(line)}))
             await new Promise<void>(resolve => server.listen(0, "127.0.0.1", resolve))
             const {port} = server.address() as net.AddressInfo
             origin = `ws://127.0.0.1:${port}`
@@ -69,7 +69,7 @@ describe(TITLE, () => {
 
             assert.equal(await statusOf(`${httpOrigin}/wayvnc/HEADLESS-1`, `v1.wayuse, ticket.${used}`), 403)
             assert.equal(await statusOf(`${httpOrigin}/wayvnc/HEADLESS-1`, "v1.wayuse, ticket.00000000-0000-0000-0000-000000000000"), 403)
-            assert.equal(await statusOf(`${httpOrigin}/wayvnc/HEADLESS-1`, "v1.wayuse"), 403)
+            assert.equal(await statusOf(`${httpOrigin}/wayvnc/HEADLESS-1`, "v1.wayuse"), 401)
         })
 
         // The ticket stands in for the token, which opens any screen: the path decides which one, once.
@@ -96,7 +96,7 @@ describe(TITLE, () => {
 
         it("refuses a client of another version, and any other path", async () => {
             assert.equal(await statusOf(`${httpOrigin}/wayvnc/HEADLESS-1`, `v2.wayuse, ticket.${tickets.issue()}`), 400)
-            assert.equal(await statusOf(`${httpOrigin}/wayvnc/HEADLESS-1`), 400)
+            assert.equal(await statusOf(`${httpOrigin}/wayvnc/HEADLESS-1`), 401)
             assert.equal(await statusOf(`${httpOrigin}/slot/HEADLESS-1`, `v1.wayuse, ticket.${tickets.issue()}`), 404)
 
             // The number is read one way alone, as /slot/HEADLESS-01 reads it: there is no second name for a screen.

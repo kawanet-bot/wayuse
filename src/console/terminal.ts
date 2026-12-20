@@ -65,7 +65,7 @@ const start = async (): Promise<void> => {
     // No button where starting again would end the same way.
     if (!shell) return setState("ended", {message: "The image runs no shell: its configuration has no terminal.shell"})
 
-    // A WebSocket carries no token, so the shell takes a ticket of its own.
+    // A browser cannot set Authorization on a WebSocket, so the shell takes a ticket of its own.
     const {protocols} = await client.createAuthTicket()
     const exit = await runInTerminal({
         url: client.wsUrlOf("exec"),

@@ -13,15 +13,16 @@ export const connect = (url: string, protocols: string[]) => new Promise<WebSock
 })
 
 // The upgrade as a WebSocket sends it, for the requests below that are made by hand.
-const upgradeOf = (url: string, protocols?: string): http.ClientRequest => {
+export const upgradeOf = (url: string, protocols?: string, authorization?: string): http.ClientRequest => {
     const headers: Record<string, string> = {connection: "Upgrade", upgrade: "websocket", "sec-websocket-version": "13", "sec-websocket-key": randomBytes(16).toString("base64")}
     if (protocols != null) headers["sec-websocket-protocol"] = protocols
+    if (authorization != null) headers.authorization = authorization
     return http.get(url, {headers})
 }
 
 /** The status the server answers the upgrade with. A WebSocket that is refused does not tell it, so the upgrade is sent by hand. */
-export const statusOf = (url: string, protocols?: string) => new Promise<number>((resolve, reject) => {
-    upgradeOf(url, protocols)
+export const statusOf = (url: string, protocols?: string, authorization?: string) => new Promise<number>((resolve, reject) => {
+    upgradeOf(url, protocols, authorization)
         .on("response", res => {
             res.resume()
             resolve(res.statusCode ?? 0)

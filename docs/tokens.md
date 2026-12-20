@@ -47,7 +47,7 @@ The server is not asked for it. Set `WAYUSE_URL` to where the browser reaches th
 
 ## THE SERVER
 
-Every API needs `Authorization: Bearer <JWT>`, and answers 401 without a valid one. Only `/ok` and the files of `--htdocs` are open.
+By default, each HTTP API needs `Authorization: Bearer <JWT>`, and answers 401 without a valid one. Only `/ok` and the files of `--htdocs` are open.
 
 The server verifies a token with a public key, which it reads from the environment of the container.
 The key is given when the container starts, not when the image is built, so one image serves any number of key pairs:
@@ -67,7 +67,8 @@ The private key never goes to the container.
 
 ## WITHOUT TOKENS
 
-An image built with `auth: false` asks for no token. Every API is open to whoever reaches the port, and `GET /auth/me` answers `{"me": {}}`. The server says so when it starts.
+An image built with `auth: false` opens its HTTP APIs to anyone who reaches the port. `GET /auth/me` answers `{"me": {}}`.
+WebSockets and `POST /auth/ticket` are unavailable (404).
 
 ## OUT OF SERVICE
 

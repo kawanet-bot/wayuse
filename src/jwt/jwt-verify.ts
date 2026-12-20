@@ -17,6 +17,8 @@ export const parsePublicKey = (base64: string): KeyObject => {
     return key
 }
 
+export const bearerOf = (header?: string): string | undefined => header?.match(/^Bearer\s+(\S+)$/i)?.[1]
+
 /**
  * The claims of a token this server accepts, or undefined for any other.
  */

@@ -2,8 +2,9 @@ import type {IncomingMessage} from "node:http"
 import type {Duplex} from "node:stream"
 import type {WayuseClient} from "wayuse"
 import {sizeOf} from "../../api/exec-protocol.ts"
+import type {AuthOptions} from "../../jwt/jwt-verify.ts"
 import type {AuthTickets} from "../auth/auth-ticket.ts"
-import {createTicketWss, refusalOf, refuse} from "../auth/auth-upgrade.ts"
+import {createWss, refusalOf, refuse} from "../auth/auth-upgrade.ts"
 import {keepAlive} from "../utils/keep-alive.ts"
 import {runWithPipes} from "./exec-pipes.ts"
 import {type ExecRunOptions, failureOf} from "./exec-run.ts"
@@ -11,6 +12,7 @@ import {type ExecRunOptions, failureOf} from "./exec-run.ts"
 type ExecRequest = WayuseClient.ExecRequest
 
 export interface ExecHandlerOptions extends ExecRunOptions {
+    auth: AuthOptions
     tickets: AuthTickets
     /** The milliseconds between the pings of each WebSocket. */
     keepAliveMsec?: number
@@ -35,8 +37,8 @@ const requestOf = (text: string): ExecRequest | undefined => {
 /**
  * The handler of the HTTP server's "upgrade" at /exec: runs the command the first message names, and sends its output.
  */
-export const createExecHandler = async ({tickets, keepAliveMsec, ...options}: ExecHandlerOptions) => {
-    const wss = createTicketWss()
+export const createExecHandler = async ({auth, tickets, keepAliveMsec, ...options}: ExecHandlerOptions) => {
+    const wss = createWss()
 
     // Imported before any request, so a run is there for the messages that follow the first. A server that cannot load it runs commands with pipes alone.
     const pty = await import("./exec-pty.ts").catch((error: Error) => {
@@ -45,7 +47,7 @@ export const createExecHandler = async ({tickets, keepAliveMsec, ...options}: Ex
     })
 
     return (req: IncomingMessage, socket: Duplex, head: Buffer): void => {
-        const refusal = refusalOf(req, tickets)
+        const refusal = refusalOf(req, tickets, auth)
         if (refusal) return refuse(socket, refusal)
 
         wss.handleUpgrade(req, socket, head, ws => {

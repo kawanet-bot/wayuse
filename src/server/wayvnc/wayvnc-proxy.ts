@@ -3,12 +3,14 @@ import net from "node:net"
 import type {Duplex} from "node:stream"
 import {pipeline} from "node:stream/promises"
 import {createWebSocketStream} from "ws"
+import type {AuthOptions} from "../../jwt/jwt-verify.ts"
 import {MAX_OUTPUTS} from "../../screen/outputs.ts"
 import type {AuthTickets} from "../auth/auth-ticket.ts"
-import {createTicketWss, refusalOf, refuse} from "../auth/auth-upgrade.ts"
+import {createWss, refusalOf, refuse} from "../auth/auth-upgrade.ts"
 import {keepAlive} from "../utils/keep-alive.ts"
 
 export interface WayvncProxyOptions {
+    auth: AuthOptions
     tickets: AuthTickets
     /** The port the wayvnc of HEADLESS-n listens on. */
     vncPort(n: number): number
@@ -23,8 +25,8 @@ const SLOT_PATH = /^\/wayvnc\/HEADLESS-([1-9]\d*)$/
 /**
  * The handler of the HTTP server's "upgrade": relays a WebSocket at /wayvnc/HEADLESS-n to the TCP of that wayvnc.
  */
-export const createWayvncProxy = ({tickets, vncPort, log, keepAliveMsec}: WayvncProxyOptions) => {
-    const wss = createTicketWss()
+export const createWayvncProxy = ({auth, tickets, vncPort, log, keepAliveMsec}: WayvncProxyOptions) => {
+    const wss = createWss()
 
     return (req: IncomingMessage, socket: Duplex, head: Buffer): void => {
         const slot = SLOT_PATH.exec(req.url ?? "")?.[1]
@@ -35,7 +37,7 @@ export const createWayvncProxy = ({tickets, vncPort, log, keepAliveMsec}: Wayvnc
         const n = Number(slot)
         if (n > MAX_OUTPUTS) return refuse(socket, "404 Not Found")
 
-        const refusal = refusalOf(req, tickets)
+        const refusal = refusalOf(req, tickets, auth)
         if (refusal) return refuse(socket, refusal)
 
         const name = `wayvnc HEADLESS-${n}`
