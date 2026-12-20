@@ -261,4 +261,23 @@ describe(TITLE, () => {
         await new Promise(resolve => setTimeout(resolve, 180))
         assert.equal(upstreamSockets.length, 0)
     })
+
+    it("releases the upstream Chrome connection if ws rejects the client handshake", async () => {
+        const status = await new Promise<number>((resolve, reject) => {
+            http.get(`http://${proxyOrigin}/app/chrome/devtools/browser`, {
+                headers: {
+                    connection: "Upgrade",
+                    upgrade: "websocket",
+                    "sec-websocket-version": "13",
+                    authorization: bearer,
+                },
+            }).on("response", res => {
+                res.resume()
+                resolve(res.statusCode ?? 0)
+            }).on("error", reject)
+        })
+        assert.equal(status, 400)
+        await waitFor(() => chromeWss.clients.size === 0)
+        assert.equal(chromeWss.clients.size, 0)
+    })
 })

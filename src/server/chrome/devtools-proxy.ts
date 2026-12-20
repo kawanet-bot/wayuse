@@ -137,8 +137,15 @@ export const createDevtoolsProxy = ({auth, tickets, cdpOrigin, log, keepAliveMse
                 return
             }
 
+            const releaseUpstream = () => upstream.terminate()
+            // Release Chrome if ws rejects the handshake and closes the socket without calling the callback.
+            socket.once("close", releaseUpstream)
+            upstream.once("error", releaseUpstream)
+
             wss.handleUpgrade(req, socket, head, client => {
                 upgraded = true
+                socket.off("close", releaseUpstream)
+                upstream.off("error", releaseUpstream)
                 keepAlive(client, keepAliveMsec)
                 const started = Date.now()
                 let bytes = 0
