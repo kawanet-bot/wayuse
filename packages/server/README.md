@@ -155,9 +155,8 @@ await browser.close()
 ```
 
 Browser-side tools can also connect using a one-time ticket from `POST /auth/ticket`, as VNC does.
-The server resolves `/json/version` inside the container on each connection and strips client authentication and `Origin` headers before forwarding to Chrome.
-The frames pass as they are, and the server sends no ping on this WebSocket.
-Behind a load balancer that closes an idle connection, the client sends a command such as `Browser.getVersion` now and then.
+The path stays the same when Chrome restarts. Chrome receives none of the client's `Authorization`, ticket or `Origin`.
+[docs/container.md](https://github.com/kawanet/wayuse/blob/main/docs/container.md#chrome-devtools-protocol) tells how to keep an idle connection open behind a load balancer.
 
 ## LICENSES
 

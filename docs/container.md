@@ -323,6 +323,11 @@ The path stays fixed across Chrome restarts.
 With `auth: false`, `/app/chrome/devtools/browser` returns 404 along with the other WebSockets.
 See [@wayuse/server](../packages/server/README.md#chrome-devtools) for Puppeteer and Playwright connection examples.
 
+The relay passes the frames between the client and Chrome as bytes. A ping from the client reaches Chrome, and Chrome answers it.
+The terminal and VNC WebSockets get a ping from the server every 30 seconds. This one gets none.
+Behind a load balancer that closes an idle connection, the client sends a command such as `Browser.getVersion` now and then.
+Chrome answers it while a command in a page is still running.
+
 ## A SERVER ON THE HOST
 
 A development server on the host, such as `wrangler dev`, is opened in the container as `http://host.docker.internal:<port>/`.
