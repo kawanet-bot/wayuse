@@ -362,7 +362,7 @@ The address the server on the host listens on decides who reaches it:
 | the address of Docker's bridge, which `ip -4 addr show docker0` tells, such as `172.17.0.1` | Reached, and by the containers alone. |
 | `127.0.0.1` | Not reached: Chrome shows that the connection was refused. |
 
-`apps.redir` gives the page the same server as `http://127.0.0.1:8787/`, where a page is in a secure context:
+`apps.redir` gives the page the same server as `http://127.0.0.1:8787/`, where a page is in a secure context. [samples/redir/](../packages/build/samples/redir/) sets it up:
 
 ```ts
 export default defineConfig({
