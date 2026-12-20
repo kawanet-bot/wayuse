@@ -1,9 +1,10 @@
 import assert from "node:assert/strict"
-import {mkdtemp, readFile, rm, writeFile} from "node:fs/promises"
+import {mkdtemp, readFile, rm, stat, writeFile} from "node:fs/promises"
 import {tmpdir} from "node:os"
 import {join} from "node:path"
 import {Readable} from "node:stream"
 import {describe, it} from "node:test"
+import {parseEnv} from "node:util"
 import {publicKeyOf} from "../jwt/jwt-sign.ts"
 import {PNG_SIGNATURE, createFakeServer} from "../test-utils/fake-server.ts"
 import type {CLIIO, Env} from "./cli-io.ts"
@@ -20,6 +21,52 @@ describe(TITLE, () => {
         const code = await runCLI(args, {env, stdout: {write: data => out.push(data)}, stderr: {write: data => err.push(String(data))}, fetch: server.fetch, load})
         return {code, out, stdout: out.join(""), stderr: err.join("")}
     }
+
+    it("writes a key pair, the public key and a token to separate new profiles", async () => {
+        const config = await mkdtemp(join(tmpdir(), "wayuse-"))
+        try {
+            const dir = join(config, "wayuse")
+            const env = {XDG_CONFIG_HOME: config}
+            const sign = ["--profile", "sign", "jwt"]
+            const save = async (args: string[], name: string, mode: number) => {
+                const path = join(dir, name)
+                const first = await run([...args, "--output", path], env)
+                assert.equal(first.code, 0, first.stderr)
+                assert.equal(first.stdout, "")
+                const data = await readFile(path, "utf8")
+                if (process.platform !== "win32") assert.equal((await stat(path)).mode & 0o777, mode & ~process.umask())
+                const again = await run([...args, "-o", path], env)
+                assert.notEqual(again.code, 0)
+                assert.match(again.stderr, /EEXIST/)
+                assert.equal(again.stdout, "")
+                assert.equal(await readFile(path, "utf8"), data)
+                return parseEnv(data)
+            }
+            const pair = await save(["jwt", "keygen"], "sign.env", 0o600)
+            if (process.platform !== "win32") assert.equal((await stat(dir)).mode & 0o777, 0o700 & ~process.umask())
+            const pub = await save([...sign, "public-key"], "server.env", 0o644)
+            assert.deepEqual(pub, {WAYUSE_JWT_PUBLIC_KEY: publicKeyOf(pair.WAYUSE_JWT_PRIVATE_KEY!)})
+            assert.equal(pair.WAYUSE_JWT_PUBLIC_KEY, pub.WAYUSE_JWT_PUBLIC_KEY)
+            const token = await save([...sign, "sign", "--sub", "alice", "--format", "env"], "default.env", 0o600)
+            assert.match(token.WAYUSE_JWT!, /^[^.]+\.[^.]+\.[^.]+$/)
+        } finally {
+            await rm(config, {recursive: true})
+        }
+    })
+
+    it("keeps the requested format for files and accepts - for stdout", async () => {
+        const dir = await mkdtemp(join(tmpdir(), "wayuse-"))
+        try {
+            const env = parseEnv((await run(["jwt", "keygen", "-o", "-"], {})).stdout)
+            const args = ["jwt", "public-key", "--format", "json"]
+            const file = join(dir, "nested", "key.env")
+            assert.equal((await run([...args, "-o", file], env)).code, 0)
+            assert.equal(await readFile(file, "utf8"), (await run([...args, "-o", "-"], env)).stdout)
+            assert.equal(JSON.parse(await readFile(file, "utf8")), env.WAYUSE_JWT_PUBLIC_KEY)
+        } finally {
+            await rm(dir, {recursive: true})
+        }
+    })
 
     it("hands what follows build to the package of that name, and returns its exit code", async () => {
         const seen: unknown[] = []
@@ -101,15 +148,26 @@ describe(TITLE, () => {
     it("writes a capture to STDOUT as bytes, or to the file -o names", async () => {
         const {out} = await run(["slot", "capture", "--slot", "HEADLESS-1"])
         assert.deepEqual(Buffer.from(out[0] as Uint8Array), PNG_SIGNATURE)
+        assert.deepEqual((await run(["slot", "capture", "-o", "-"])).out, out)
 
         const dir = await mkdtemp(join(tmpdir(), "wayuse-"))
         try {
             const file = join(dir, "shot.png")
+            await writeFile(file, "old")
             const saved = await run(["slot", "capture", "--slot", "HEADLESS-1", "-o", file])
             assert.equal(saved.stdout, "")
             assert.deepEqual(await readFile(file), PNG_SIGNATURE)
         } finally {
             await rm(dir, {recursive: true, force: true})
+        }
+    })
+
+    it("writes Chrome captures and HTML to stdout for -o -", async () => {
+        for (const command of ["capture", "html"]) {
+            const out: (string | Uint8Array)[] = []
+            const io = {env: {}, stdout: {write: (data: string | Uint8Array) => out.push(data)}, stderr: {write: () => 0}, fetch: async () => new Response("body")}
+            assert.equal(await runCLI(["chrome", command, "--tab", "T", "-o", "-"], io), 0)
+            assert.equal(Buffer.from(out[0]!).toString(), "body")
         }
     })
 

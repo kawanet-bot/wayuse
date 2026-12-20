@@ -83,10 +83,9 @@ The server verifies a token with a public key, which it reads from the environme
 The key is given when the container starts, not when the image is built, so one image serves any number of key pairs:
 
 ```sh
-npx wayuse jwt keygen > ~/.config/wayuse/keys/local.env  # once: WAYUSE_JWT_PRIVATE_KEY= and WAYUSE_JWT_PUBLIC_KEY=
-chmod 600 ~/.config/wayuse/keys/local.env                # the private key is for its owner alone
-set -a; . ~/.config/wayuse/keys/local.env; set +a
-docker run -e WAYUSE_JWT_PUBLIC_KEY ... my-wayuse
+npx wayuse jwt keygen -o ~/.config/wayuse/sign.env
+npx wayuse --profile sign jwt public-key -o ~/.config/wayuse/server.env
+docker run --env-file ~/.config/wayuse/server.env ... my-wayuse
 ```
 
 The private key never goes to the container. [wayuse](../wayuse/README.md) makes the key pair and signs the tokens with it.

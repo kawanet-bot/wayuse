@@ -60,21 +60,10 @@ A command of another package, such as `build`, reads no `default.env`.
 
 ## KEYS
 
-The private key signs tokens, and no other command reads it.
-So it may have a file of its own, apart from the tokens that every command reads.
-A directory such as `keys/` keeps the two apart.
+| File under `~/.config/wayuse/` | Contents | How to read it |
+|---|---|---|
+| `sign.env` | Private and public keys | `wayuse --profile sign jwt sign --sub alice` |
+| `server.env` | Public key only | `wayuse-server --env-file ~/.config/wayuse/server.env` |
+| `default.env` | Token | The client reads it by default. |
 
-```
-~/.config/wayuse/production.env             WAYUSE_URL and WAYUSE_JWT
-~/.config/wayuse/keys/production.env        WAYUSE_JWT_PRIVATE_KEY and WAYUSE_JWT_PUBLIC_KEY
-```
-
-```sh
-mkdir -p ~/.config/wayuse/keys
-chmod 700 ~/.config/wayuse/keys
-npx wayuse jwt keygen > ~/.config/wayuse/keys/production.env
-npx wayuse --profile keys/production jwt sign --sub alice --format env >> ~/.config/wayuse/production.env
-```
-
-Then `~/.config/wayuse/*.env` are the tokens alone, and a copy of them to another machine takes no key along.
-`wayuse` knows nothing of `keys/`. Any name does.
+Only `default.env` is read automatically. See [Tokens](tokens.md) to create these files.

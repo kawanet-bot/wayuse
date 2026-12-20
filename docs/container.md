@@ -153,11 +153,10 @@ It gives the container what the [`docker run` table](#docker-run) names.
 It passes on the `-e` variables there from the shell or from the file that `--env-file` names, or else the values the image has.
 A variable the image does not read is left out, such as the key for an image built with `auth: false`.
 
-The shell takes the public key from the file that `npx wayuse jwt keygen` writes, from where [Profiles](profiles.md#keys) keeps it:
+Use the public key from [server.env](profiles.md#keys):
 
 ```sh
-export "$(grep ^WAYUSE_JWT_PUBLIC_KEY= ~/.config/wayuse/keys/local.env)"
-WAYUSE_SCREEN_OUTPUTS=2 docker compose up -d --build
+WAYUSE_SCREEN_OUTPUTS=2 docker compose --env-file ~/.config/wayuse/server.env up -d --build
 ```
 
 The container then has two screens.
@@ -296,7 +295,7 @@ devcontainer: {
 That `--env-file` gives the container the public key, from a file in the folder:
 
 ```sh
-npx wayuse --profile keys/local jwt public-key > .env
+npx wayuse --profile sign jwt public-key -o .env
 ```
 
 `--env-file` passes on every line of the file. Keep the private key out of it.

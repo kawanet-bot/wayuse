@@ -86,11 +86,12 @@ Usage: wayuse <command> [options]
   exec [-t] [-w <dir>] <command> [<arg>...]
                                   run the command in the container, from <dir> with -w, and exit with its exit code,
                                   or with -t in a terminal, as docker exec -it does
-  jwt keygen                      print a new key pair, as lines for an .env file
-  jwt public-key                  print the public key of WAYUSE_JWT_PRIVATE_KEY
-  jwt sign --sub <subject> [--aud <audience>] [--claim <name>[=<value>]]... [--format env|url]
+  jwt keygen [-o <file>]          print a new key pair, as lines for an .env file
+  jwt public-key [-o <file>]      print the public key of WAYUSE_JWT_PRIVATE_KEY
+  jwt sign --sub <subject> [--aud <audience>] [--claim <name>[=<value>]]... [--format env|url] [-o <file>]
                                   print a JWT signed with WAYUSE_JWT_PRIVATE_KEY, for the audience (default: wayuse):
                                   as it is, as a line for an .env file, or as a link that signs in to the console
+  -o, --output <file>             write to a file or - for stdout. JWT commands require a new file.
   --profile <name>                read variables from ~/.config/wayuse/<name>.env, before the command
                                   (default: default, when there is that file and no --env-file)
   --env-file <file>               read variables from the file, as node --env-file does, after the command
@@ -135,18 +136,13 @@ A command of another package, such as `build`, exits with the code that package 
 The private key stays with whoever issues the tokens, outside the container.
 
 ```sh
-mkdir -p ~/.config/wayuse/keys
-npx wayuse jwt keygen > ~/.config/wayuse/keys/local.env            # WAYUSE_JWT_PRIVATE_KEY= and WAYUSE_JWT_PUBLIC_KEY=
-npx wayuse --profile keys/local jwt sign --sub alice               # a JWT for "alice"
-npx wayuse --profile keys/local jwt sign --sub alice --format env  # the same as a line for an .env file: WAYUSE_JWT=
-npx wayuse --profile keys/local jwt sign --sub alice --format url  # the same in a link that signs in to the console
-npx wayuse --profile keys/local jwt public-key                     # WAYUSE_JWT_PUBLIC_KEY= again, from the private key
-chmod -R go-rwx ~/.config/wayuse                                   # a key and a token are for their owner alone
+npx wayuse jwt keygen -o ~/.config/wayuse/sign.env
+npx wayuse --profile sign jwt public-key -o ~/.config/wayuse/server.env
+npx wayuse --profile sign jwt sign --sub alice --format env -o ~/.config/wayuse/default.env
 ```
 
-`--profile keys/local` reads `~/.config/wayuse/keys/local.env`, so the keys stay out of the project.
-Put the line of `--format env` in `~/.config/wayuse/default.env`, and every command finds the token there.
-Give the container `WAYUSE_JWT_PUBLIC_KEY`, and never the private key.
+JWT commands refuse to overwrite files. Give the server only `server.env` and keep `sign.env` private.
+The client reads `default.env` automatically.
 
 - [docs/tokens.md](https://github.com/kawanet/wayuse/blob/main/docs/tokens.md) has the claims of a token, and how the server checks it.
 - [docs/profiles.md](https://github.com/kawanet/wayuse/blob/main/docs/profiles.md) has the files of `--profile`, and the one read by default.

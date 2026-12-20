@@ -23,19 +23,16 @@ Every command below runs from that directory.
 The server in the container takes a JWT signed with Ed25519, and holds the public key alone.
 The private key stays on this side, and signs a token for whoever is to reach the server.
 
-The key and the token belong to the user, not to the project, and are made once.
-Skip this step where `~/.config/wayuse/keys/local.env` is there already. `jwt keygen` would write a new pair over it.
+Run these commands once. The JWT commands create new files and refuse to overwrite existing ones.
 Where `XDG_CONFIG_HOME` is set, write `$XDG_CONFIG_HOME/wayuse` in the place of `~/.config/wayuse`, here and below.
 
 ```sh
-mkdir -p ~/.config/wayuse/keys                           # where wayuse looks for both
-npx wayuse jwt keygen > ~/.config/wayuse/keys/local.env  # the pair, in a file of its own
-# a token for "guest", in the file every wayuse reads when no --profile names another
-npx wayuse --profile keys/local jwt sign --sub guest --format env > ~/.config/wayuse/default.env
-chmod -R go-rwx ~/.config/wayuse                         # a key and a token are for their owner alone
+npx wayuse jwt keygen -o ~/.config/wayuse/sign.env
+npx wayuse --profile sign jwt public-key -o ~/.config/wayuse/server.env
+npx wayuse --profile sign jwt sign --sub guest --format env -o ~/.config/wayuse/default.env
 ```
 
-`--profile keys/local` reads `~/.config/wayuse/keys/local.env`, which is where the private key is.
+`--profile sign` reads `~/.config/wayuse/sign.env`, which is where the private key is.
 The commands further down carry no token of their own. They find it in `default.env`.
 [Profiles](profiles.md) has the rest, including a second server and the order the files are read in.
 
@@ -45,11 +42,8 @@ The commands further down carry no token of their own. They find it in `default.
 # writes docker/wayuse/Dockerfile, etc. from wayuse.config.ts
 npx wayuse build
 
-# takes the public key alone from the file
-export "$(grep ^WAYUSE_JWT_PUBLIC_KEY= ~/.config/wayuse/keys/local.env)"
-
-# builds the image and starts the container
-docker compose up -d --build
+# builds the image and starts the container with the public key
+docker compose --env-file ~/.config/wayuse/server.env up -d --build
 ```
 
 The first build installs Chrome, sway and wayvnc, and takes a few minutes. The ones after it are shorter.
@@ -79,7 +73,7 @@ npx wayuse status                             # the load and the memory of the h
 
 ```sh
 # a link that signs a browser in, with the token in its fragment
-npx wayuse --profile keys/local jwt sign --sub guest --format url
+npx wayuse --profile sign jwt sign --sub guest --format url
 ```
 
 It prints `http://127.0.0.1:9580/console/#!?jwt=...`. Open that in a browser.
@@ -97,7 +91,6 @@ docker compose down -v  # the same, and the home goes with it, Chrome's profile 
 
 The home of `wayuse` is a Docker volume, so Chrome's profile and whatever is signed in there outlive the container.
 A build writes `docker/wayuse/` again each time. To change the image, change the configuration and run the commands of [THE IMAGE AND THE CONTAINER](#the-image-and-the-container) again.
-A new shell needs the `export` line again before `docker compose up`. A container started without it has no key, and its server answers every request with `503`.
 
 ## WHERE TO GO NEXT
 
