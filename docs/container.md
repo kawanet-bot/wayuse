@@ -318,21 +318,10 @@ It checks for a hostname from `GET /wayuse/status` and at least one screen from 
 Chrome listens on `127.0.0.1:9222` inside the container alone, and is not published directly.
 Instead, an image built with `apps.chrome` and authentication enabled relays Chrome's browser DevTools Protocol through @wayuse/server at `ws://<host>/app/chrome/devtools/browser`.
 
-A client such as Puppeteer or Playwright connects with `Authorization: Bearer <JWT>` on the same port as the HTTP API (`9580` by default), with no extra port mapping or `apps.redir`:
-
-```js
-import puppeteer from "puppeteer-core"
-
-const browser = await puppeteer.connect({
-    browserWSEndpoint: "wss://wayuse.example.org/app/chrome/devtools/browser",
-    wsOptions: {headers: {Authorization: `Bearer ${process.env.WAYUSE_JWT}`}},
-    defaultViewport: null,
-})
-```
-
-The server resolves Chrome's current `webSocketDebuggerUrl` from `127.0.0.1:9222/json/version` on each connection, so clients do not need to track Chrome's restart UUID, and strips client authentication and `Origin` headers before connecting to Chrome.
+Clients such as Puppeteer and Playwright connect on the server's own port (`9580` by default) with `Authorization: Bearer <JWT>`, requiring no extra port mapping or `apps.redir`.
+The path stays fixed across Chrome restarts.
 With `auth: false`, `/app/chrome/devtools/browser` returns 404 along with the other WebSockets.
-See [@wayuse/server](../packages/server/README.md#chrome-devtools) for both Puppeteer and Playwright examples.
+See [@wayuse/server](../packages/server/README.md#chrome-devtools) for Puppeteer and Playwright connection examples.
 
 ## A SERVER ON THE HOST
 

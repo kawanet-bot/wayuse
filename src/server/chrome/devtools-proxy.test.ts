@@ -63,6 +63,11 @@ describe(TITLE, () => {
                 if (message.method === "Test.terminate") return ws.terminate()
                 if (message.method === "Test.closeCode") return ws.close(4000, "bye")
                 if (message.method === "Test.closeNoCode") return ws.close()
+                if (message.method === "Test.burst") {
+                    const chunk = "x".repeat(512 * 1024)
+                    for (let i = 0; i < 16; i++) ws.send(JSON.stringify({id: i, chunk}))
+                    return
+                }
                 ws.send(JSON.stringify({id: message.id, result: {echo: message.method, browserId}}))
             })
         })
@@ -279,5 +284,28 @@ describe(TITLE, () => {
         assert.equal(status, 400)
         await waitFor(() => chromeWss.clients.size === 0)
         assert.equal(chromeWss.clients.size, 0)
+    })
+
+    it("applies backpressure and delivers all frames when a burst exceeds the high-water mark", async () => {
+        const ws = await openWs(`ws://${proxyOrigin}/app/chrome/devtools/browser`, undefined, {authorization: bearer})
+        try {
+            const ids: number[] = []
+            const done = new Promise<void>((resolve, reject) => {
+                ws.on("message", data => {
+                    ids.push((JSON.parse(String(data)) as {id: number}).id)
+                    if (ids.length === 16) resolve()
+                })
+                ws.once("error", reject)
+            })
+            ws.pause()
+            ws.send(JSON.stringify({id: 1, method: "Test.burst"}))
+            // Keep the client paused briefly while Chrome bursts 8 MiB (above the 4 MiB high-water mark).
+            await new Promise(resolve => setTimeout(resolve, 60))
+            ws.resume()
+            await done
+            assert.deepEqual(ids, Array.from({length: 16}, (_, i) => i))
+        } finally {
+            ws.close()
+        }
     })
 })

@@ -2,6 +2,7 @@ import type {IncomingMessage} from "node:http"
 import type {Duplex} from "node:stream"
 import {type RawData, WebSocket} from "ws"
 import type {AuthOptions} from "../../jwt/jwt-verify.ts"
+import {createOutputFlow} from "../../terminal/output-flow.ts"
 import type {AuthTickets} from "../auth/auth-ticket.ts"
 import {createWss, refusalOf, refuse} from "../auth/auth-upgrade.ts"
 import {keepAlive} from "../utils/keep-alive.ts"
@@ -21,6 +22,9 @@ export interface DevtoolsProxyOptions {
 
 // Match Puppeteer's 256 MiB frame limit so large screenshots do not trip ws's 100 MiB default.
 const CHROME_MAX_PAYLOAD = 256 * 1024 * 1024
+
+// Pause the sender once 4 MiB wait to be written, and resume at 2 MiB so a stalled peer cannot exhaust memory.
+const HIGH_WATER_BYTES = 4 * 1024 * 1024
 
 const CONNECT_TIMEOUT_MSEC = 5_000
 
@@ -163,10 +167,20 @@ export const createDevtoolsProxy = ({auth, tickets, cdpOrigin, log, keepAliveMse
                 }
 
                 const forward = (from: WebSocket, to: WebSocket) => {
+                    const flow = createOutputFlow({
+                        high: HIGH_WATER_BYTES,
+                        low: HIGH_WATER_BYTES / 2,
+                        pause: () => from.pause(),
+                        resume: () => {
+                            if (from.readyState === WebSocket.OPEN) from.resume()
+                        },
+                    })
                     from.on("message", (data, isBinary) => {
                         if (to.readyState !== WebSocket.OPEN) return
-                        bytes += byteLengthOf(data)
-                        to.send(data, {binary: isBinary})
+                        const length = byteLengthOf(data)
+                        bytes += length
+                        const done = flow(length)
+                        to.send(data, {binary: isBinary}, () => done())
                     })
                 }
 
