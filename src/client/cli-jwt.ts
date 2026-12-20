@@ -4,11 +4,12 @@ import {DEFAULT_AUDIENCE} from "../jwt/jwt-format.ts"
 import {generateKeyPair, publicKeyOf, signJwt} from "../jwt/jwt-sign.ts"
 import {DEFAULT_URL} from "./cli-api.ts"
 import {type Format, formatOf} from "./cli-format.ts"
-import {type CommandHandler, ENV_FILE_OPTION, type Env, UsageError, jsonOf} from "./cli-io.ts"
+import {type CommandHandler, ENV_FILE_OPTION, EXIT_FAILURE, type Env, UsageError, jsonOf, writeOutput} from "./cli-io.ts"
 import {withEnvFiles} from "./cli-profile.ts"
 
 const OPTIONS = {
     ...ENV_FILE_OPTION,
+    output: {type: "string", short: "o"},
     sub: {type: "string"},
     aud: {type: "string"},
     claim: {type: "string", multiple: true},
@@ -64,10 +65,18 @@ const runJwt = (command: string | undefined, {sub, aud, claim, format}: {sub?: s
 }
 
 /** The jwt commands, which need the keys and never the server. */
-export const jwtCommand: CommandHandler = (args, io) => {
+export const jwtCommand: CommandHandler = async (args, io) => {
     const {positionals: [command], values} = parseArgs({args, allowPositionals: true, options: OPTIONS})
+    if (values.output === "") throw new UsageError("--output requires a file name or -")
     const {env} = withEnvFiles(io, values["env-file"])
     const format = formatOf(["jwt", command].filter(Boolean).join(" "), values.format)
-    io.stdout.write(runJwt(command, {...values, format}, env))
+    const data = runJwt(command, {...values, format}, env)
+    try {
+        await writeOutput(io, values.output, data, command === "public-key" ? 0o644 : 0o600)
+    } catch (error) {
+        if (!(error instanceof Error && "syscall" in error)) throw error
+        io.stderr.write(error.message + "\n")
+        return EXIT_FAILURE
+    }
     return 0
 }

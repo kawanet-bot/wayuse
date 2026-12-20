@@ -56,9 +56,16 @@ export const printJson = (io: CLIIO, value: unknown): void => {
     io.stdout.write(jsonOf(value))
 }
 
-// A capture is written as it is, to the file or else to STDOUT for a pipe.
-export const writeOutput = (io: CLIIO, file: string | undefined, data: string | Uint8Array): Promise<void> | void =>
-    (file ? writeFile(file, data) : void io.stdout.write(data))
+// JWT output creates a new file. Captures may replace an earlier one.
+export const writeOutput = async (io: CLIIO, file: string | undefined, data: string | Uint8Array, createMode?: number): Promise<void> => {
+    if (!file || file === "-") {
+        io.stdout.write(data)
+        return
+    }
+    if (createMode == null) return writeFile(file, data)
+
+    await writeFile(file, data, {flag: "wx", mode: createMode})
+}
 
 // Two whole numbers, as both click commands take a pixel.
 export const pointOf = (args: string[], usage: string): {x: number, y: number} => {

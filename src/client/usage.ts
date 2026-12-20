@@ -42,11 +42,12 @@ Usage: wayuse <command> [options]
   exec [-t] [-w <dir>] <command> [<arg>...]
                                   run the command in the container, from <dir> with -w, and exit with its exit code,
                                   or with -t in a terminal, as docker exec -it does
-  jwt keygen                      print a new key pair, as lines for an .env file
-  jwt public-key                  print the public key of WAYUSE_JWT_PRIVATE_KEY
-  jwt sign --sub <subject> [--aud <audience>] [--claim <name>[=<value>]]... [--format env|url]
+  jwt keygen [-o <file>]          print a new key pair, as lines for an .env file
+  jwt public-key [-o <file>]      print the public key of WAYUSE_JWT_PRIVATE_KEY
+  jwt sign --sub <subject> [--aud <audience>] [--claim <name>[=<value>]]... [--format env|url] [-o <file>]
                                   print a JWT signed with WAYUSE_JWT_PRIVATE_KEY, for the audience (default: wayuse):
                                   as it is, as a line for an .env file, or as a link that signs in to the console
+  -o, --output <file>             write to a file or - for stdout. JWT commands require a new file.
   --profile <name>                read variables from ~/.config/wayuse/<name>.env, before the command
                                   (default: default, when there is that file and no --env-file)
   --env-file <file>               read variables from the file, as node --env-file does, after the command
