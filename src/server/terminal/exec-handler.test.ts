@@ -55,7 +55,7 @@ describe(TITLE, () => {
     }
 
     before(async () => {
-        ({server, origin} = await listen(await createUpgradeHandler({config, tickets, vncPort: () => 9, log: line => lines.push(line)})))
+        ({server, origin} = await listen(await createUpgradeHandler({auth: {audience: "wayuse"}, config, tickets, vncPort: () => 9, log: line => lines.push(line)})))
     })
 
     after(async () => {
@@ -79,7 +79,7 @@ describe(TITLE, () => {
     it("gives the command the shell of the image as its SHELL", async () => {
         // No host has this shell, so the SHELL the tests run with cannot pass for it.
         const shell = "/wayuse/test/sh"
-        const other = await listen(await createUpgradeHandler({config: resolveConfig({terminal: {shell}}, "wayuse.config.ts"), tickets, vncPort: () => 9, log: () => 0}))
+        const other = await listen(await createUpgradeHandler({auth: {audience: "wayuse"}, config: resolveConfig({terminal: {shell}}, "wayuse.config.ts"), tickets, vncPort: () => 9, log: () => 0}))
         try {
             const ws = await connect(`ws://${other.origin}/exec`, ["v1.wayuse", `ticket.${tickets.issue()}`])
             const received = receive(ws)
@@ -303,11 +303,11 @@ describe(TITLE, () => {
         const ws = await connect(`ws://${origin}/exec`, ["v1.wayuse", `ticket.${ticket}`])
         ws.close()
         assert.equal(await statusOf(`http://${origin}/exec`, `v1.wayuse, ticket.${ticket}`), 403)
-        assert.equal(await statusOf(`http://${origin}/exec`), 400)
+        assert.equal(await statusOf(`http://${origin}/exec`), 401)
     })
 
     it("has no /exec in an image that names no shell", async () => {
-        const other = await listen(await createUpgradeHandler({config: resolveConfig({}, "wayuse.config.ts"), tickets, vncPort: () => 9, log: () => 0}))
+        const other = await listen(await createUpgradeHandler({auth: {audience: "wayuse"}, config: resolveConfig({}, "wayuse.config.ts"), tickets, vncPort: () => 9, log: () => 0}))
         try {
             assert.equal(await statusOf(`http://${other.origin}/exec`, `v1.wayuse, ticket.${tickets.issue()}`), 404)
         } finally {

@@ -17,7 +17,7 @@ export declare namespace WayuseClient {
         /** The size a screen has until a client resizes it, and the bounds of a resize. */
         screen: {outputs: number, width: number, height: number, minWidth: number, minHeight: number, maxWidth: number, maxHeight: number}
         packages: string[]
-        /** How the server checks a token. Only false opens every API. */
+        /** `false` allows anonymous HTTP access and disables WebSockets. */
         auth: AuthConfig | false
         /** Present only in an image that has the console. */
         console?: ConsoleConfig

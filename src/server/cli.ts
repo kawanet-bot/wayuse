@@ -109,7 +109,7 @@ export const CLI: typeof declared.CLI = async ({args}) => {
     }
 
     const publicKey = WAYUSE_JWT_PUBLIC_KEY ? parsePublicKey(WAYUSE_JWT_PUBLIC_KEY) : undefined
-    if (!publicKey) process.stderr.write("config.auth is false: every API is open, with no token\n")
+    if (!publicKey) process.stderr.write("config.auth is false: HTTP APIs are open, WebSockets are disabled\n")
 
     // auth false has no audience, nor does the configuration of an earlier build.
     const auth = {publicKey, audience: (config.auth && config.auth.audience) || DEFAULT_AUDIENCE}
@@ -117,7 +117,7 @@ export const CLI: typeof declared.CLI = async ({args}) => {
     const app = await createApp({config, stderr: process.stderr, auth, runtimeDir: process.env.XDG_RUNTIME_DIR ?? "", tickets, htdocsDir: options.htdocs})
 
     // Made before the port opens, so a client that finds /ok answered finds the WebSockets too.
-    const upgrade = await createUpgradeHandler({config, tickets, vncPort: defaultVncPort, log: message => process.stderr.write(`${message}\n`)})
+    const upgrade = await createUpgradeHandler({config, auth, tickets, vncPort: defaultVncPort, log: message => process.stderr.write(`${message}\n`)})
 
     const server = listen(app.fetch)
 

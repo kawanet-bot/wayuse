@@ -21,11 +21,6 @@ const loadStatus = async (): Promise<void> => {
     }
 }
 
-const showTerminal = async (): Promise<void> => {
-    const {terminal} = await client.getConfig()
-    $("terminal").hidden = !terminal
-}
-
 // One after another, so more screens do not mean more grims running at once.
 const captureAll = async (): Promise<void> => {
     void loadStatus()
@@ -36,7 +31,9 @@ const captureAll = async (): Promise<void> => {
 const loadSlots = async (): Promise<void> => {
     setStatus($("status"), "...")
     try {
-        tiles = (await client.getSlots()).map(createTile)
+        const [slots, config] = await Promise.all([client.getSlots(), client.getConfig()])
+        $("terminal").hidden = !config.terminal
+        tiles = slots.map(slot => createTile(slot, config.auth !== false))
         $("grid").replaceChildren(...tiles.map(tile => tile.el))
         setStatus($("status"), "")
     } catch (error) {
@@ -109,7 +106,6 @@ const init = async (): Promise<void> => {
         void loop()
     })
     $("recapture-all").addEventListener("click", () => void captureAll())
-    showTerminal().catch(error => console.warn(error))
 
     await loadSlots()
     void loop()

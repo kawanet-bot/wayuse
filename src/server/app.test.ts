@@ -74,6 +74,7 @@ describe(TITLE, () => {
         const get = (path: string, headers: Record<string, string> = {}) => app.request(path, {headers})
 
         assert.deepEqual(await (await get("/wayuse/config")).json(), open)
+        assert.equal((await app.request("/auth/ticket", {method: "POST", headers: bearer})).status, 404)
         assert.deepEqual(await (await get("/auth/me")).json(), {me: {}})
         assert.deepEqual(await (await get("/auth/me", bearer)).json(), {me: {}})
         assert.deepEqual(await (await get("/auth/me", {authorization: "Bearer x.y.z"})).json(), {me: {}})

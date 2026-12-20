@@ -34,12 +34,11 @@ const terminalOf = (size?: {columns: number, rows: number}) => {
     return {stdin, stdout, stderr, steps, shown: () => shown}
 }
 
-// The application answers the ticket, and a server of its own beside it the WebSocket, with the same tickets.
 const listen = async () => {
     const config = resolveConfig({terminal: {shell: "/bin/sh"}}, "wayuse.config.ts")
     const tickets = createAuthTickets()
-    const fake = createFakeServer({config, tickets})
-    const server = http.createServer().on("upgrade", await createUpgradeHandler({config, tickets, vncPort: () => 9, log: () => 0}))
+    const fake = createFakeServer({config})
+    const server = http.createServer().on("upgrade", await createUpgradeHandler({config, auth: fake.auth, tickets, vncPort: () => 9, log: () => 0}))
     await new Promise<void>(resolve => server.listen(0, "127.0.0.1", resolve))
     const {port} = server.address() as net.AddressInfo
 

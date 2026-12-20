@@ -4,7 +4,7 @@ import {readFileSync} from "node:fs"
 import type {WayuseClient} from "wayuse"
 import {resolveConfig} from "../build/config.ts"
 import {generateKeyPair, signJwt} from "../jwt/jwt-sign.ts"
-import {parsePublicKey} from "../jwt/jwt-verify.ts"
+import {type AuthOptions, parsePublicKey} from "../jwt/jwt-verify.ts"
 import {createApp} from "../server/app.ts"
 import type {AuthTickets} from "../server/auth/auth-ticket.ts"
 import type {Exec} from "../server/exec.ts"
@@ -29,6 +29,7 @@ export const fakeExec: Exec = async (file, args) => {
 }
 
 export interface FakeServer {
+    auth: AuthOptions
     config: WayuseClient.Config
     /** A token the server accepts. */
     jwt: string
@@ -51,13 +52,14 @@ export interface FakeServerOptions {
 
 export const createFakeServer = ({exec = fakeExec, config = resolveConfig({apps: {chrome: {}}}, "wayuse.config.ts"), vncPort, tickets, htdocsDir}: FakeServerOptions = {}): FakeServer => {
     const pair = generateKeyPair()
+    const auth = {publicKey: parsePublicKey(pair.publicKey), audience: "wayuse"}
     const lines: string[] = []
 
     // Not awaited here, so a test may make its server where it declares its values: each request waits for it.
     const app = createApp({
         config,
         stderr: {write: text => lines.push(text)},
-        auth: {publicKey: parsePublicKey(pair.publicKey), audience: "wayuse"},
+        auth,
         runtimeDir: "/run/test",
         exec,
         // Nothing listens there, so a route that reaches for Chrome answers that Chrome is not running.
@@ -69,6 +71,7 @@ export const createFakeServer = ({exec = fakeExec, config = resolveConfig({apps:
 
     return {
         config,
+        auth,
         jwt: signJwt({aud: "wayuse", sub: "user@example.com", iat: 1}, pair.privateKey),
         lines,
         fetch: async (input, init) => (await app).request(input, init),

@@ -22,12 +22,11 @@ const errorOf = (code: string) => Object.assign(new Error(`write ${code}`), {cod
 // An output that fails at its first write. Node.js tells it to the callback, and then as an error event.
 const failingOutput = (code: string) => new Writable({write: (_chunk, _encoding, callback) => callback(errorOf(code))})
 
-// The application answers the ticket, and a server of its own beside it the WebSocket, with the same tickets.
 const listen = async (config: WayuseClient.Config) => {
     const tickets = createAuthTickets()
-    const fake = createFakeServer({config, tickets})
+    const fake = createFakeServer({config})
     const lines: string[] = []
-    const server = http.createServer().on("upgrade", await createUpgradeHandler({config, tickets, vncPort: () => 9, log: line => lines.push(line)}))
+    const server = http.createServer().on("upgrade", await createUpgradeHandler({config, auth: fake.auth, tickets, vncPort: () => 9, log: line => lines.push(line)}))
     await new Promise<void>(resolve => server.listen(0, "127.0.0.1", resolve))
     const {port} = server.address() as net.AddressInfo
 

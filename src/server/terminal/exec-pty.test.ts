@@ -63,7 +63,7 @@ describe(TITLE, () => {
 
     before(async () => {
         const config = resolveConfig({terminal: {shell}}, "wayuse.config.ts")
-        server = http.createServer().on("upgrade", await createUpgradeHandler({config, tickets, vncPort: () => 9, log: line => lines.push(line)}))
+        server = http.createServer().on("upgrade", await createUpgradeHandler({auth: {audience: "wayuse"}, config, tickets, vncPort: () => 9, log: line => lines.push(line)}))
         await new Promise<void>(resolve => server.listen(0, "127.0.0.1", resolve))
         origin = `127.0.0.1:${(server.address() as net.AddressInfo).port}`
     })

@@ -94,7 +94,7 @@ const clickImage = async (tile: Tile, event: MouseEvent): Promise<void> => {
     await capture(tile)
 }
 
-export const createTile = (slot: WayuseClient.Slot): Tile => {
+export const createTile = (slot: WayuseClient.Slot, vnc: boolean): Tile => {
     const {width, height} = slot.sway.output.rect
 
     // The link's target names the server and the slot, so opening the same screen twice returns to its tab.
@@ -114,6 +114,8 @@ export const createTile = (slot: WayuseClient.Slot): Tile => {
             </div>
         </section>
     `
+
+    if (!vnc) el.querySelector("a")?.remove()
 
     const tile: Tile = {
         id: slot.id,
