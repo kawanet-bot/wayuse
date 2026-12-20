@@ -32,7 +32,7 @@ export const createUpgradeHandler = async ({config, auth, tickets, vncPort, cdpO
     // An image that names no shell has no /exec, and answers 404 there as for any other path.
     const exec = config.terminal && await createExecHandler({shell: config.terminal.shell, auth, tickets, log, keepAliveMsec})
     // Imported only in an image with Chrome, as apps-api.ts does for /app/chrome/.
-    const devtools = config.apps.chrome && (await import("./chrome/devtools-proxy.ts")).createDevtoolsProxy({auth, tickets, cdpOrigin, log, keepAliveMsec})
+    const devtools = config.apps.chrome && (await import("./chrome/devtools-proxy.ts")).createDevtoolsProxy({auth, tickets, cdpOrigin, log})
 
     return (req: IncomingMessage, socket: Duplex, head: Buffer): void => {
         if (exec && req.url === "/exec") return exec(req, socket, head)

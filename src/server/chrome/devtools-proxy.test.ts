@@ -5,7 +5,7 @@ import {after, before, beforeEach, describe, it} from "node:test"
 import {WebSocket, WebSocketServer} from "ws"
 import {generateKeyPair, signJwt} from "../../jwt/jwt-sign.ts"
 import {parsePublicKey} from "../../jwt/jwt-verify.ts"
-import {statusOf} from "../../test-utils/ws-client.ts"
+import {socketOf, statusOf} from "../../test-utils/ws-client.ts"
 import {createAuthTickets} from "../auth/auth-ticket.ts"
 import {createDevtoolsProxy} from "./devtools-proxy.ts"
 
@@ -267,7 +267,7 @@ describe(TITLE, () => {
         assert.equal(upstreamSockets.length, 0)
     })
 
-    it("releases the upstream Chrome connection if ws rejects the client handshake", async () => {
+    it("answers 400 to a handshake without a key, and opens no connection to Chrome", async () => {
         const status = await new Promise<number>((resolve, reject) => {
             http.get(`http://${proxyOrigin}/app/chrome/devtools/browser`, {
                 headers: {
@@ -286,7 +286,57 @@ describe(TITLE, () => {
         assert.equal(chromeWss.clients.size, 0)
     })
 
-    it("applies backpressure and delivers all frames when a burst exceeds the high-water mark", async () => {
+    it("answers 400 to a handshake of another version", async () => {
+        const status = await new Promise<number>((resolve, reject) => {
+            http.get(`http://${proxyOrigin}/app/chrome/devtools/browser`, {
+                headers: {
+                    connection: "Upgrade",
+                    upgrade: "websocket",
+                    "sec-websocket-version": "8",
+                    "sec-websocket-key": Buffer.from("0123456789abcdef").toString("base64"),
+                    authorization: bearer,
+                },
+            }).on("response", res => {
+                res.resume()
+                resolve(res.statusCode ?? 0)
+            }).on("error", reject)
+        })
+        assert.equal(status, 400)
+        assert.equal(upstreamRequests.length, 0)
+    })
+
+    it("passes a ping on to Chrome, which answers it", async () => {
+        const ws = await openWs(`ws://${proxyOrigin}/app/chrome/devtools/browser`, undefined, {authorization: bearer})
+        try {
+            await waitFor(() => upstreamSockets.length === 1)
+            const pinged = new Promise<string>(resolve => upstreamSockets[0]!.once("ping", data => resolve(data.toString())))
+            const ponged = new Promise<string>(resolve => ws.once("pong", data => resolve(data.toString())))
+            ws.ping("hello")
+            assert.equal(await pinged, "hello")
+            assert.equal(await ponged, "hello")
+        } finally {
+            ws.close()
+        }
+    })
+
+    it("answers a client that ends its side right after a frame", async () => {
+        const socket = await socketOf(`http://${proxyOrigin}/app/chrome/devtools/browser`, `v1.wayuse, ticket.${tickets.issue()}`)
+        let received = ""
+        socket.on("data", chunk => {
+            received += chunk.toString()
+        })
+
+        // A text frame, masked as a client's frames are.
+        const payload = Buffer.from(JSON.stringify({id: 7, method: "Browser.getVersion"}))
+        const mask = Buffer.from([1, 2, 3, 4])
+        socket.end(Buffer.concat([Buffer.from([0x81, 0x80 | payload.length]), mask, payload.map((byte, i) => byte ^ mask[i % 4]!)]))
+
+        await waitFor(() => received.includes("Browser.getVersion"))
+        assert.match(received, /"echo":"Browser\.getVersion"/)
+        socket.destroy()
+    })
+
+    it("delivers all frames of a burst to a client that reads late", async () => {
         const ws = await openWs(`ws://${proxyOrigin}/app/chrome/devtools/browser`, undefined, {authorization: bearer})
         try {
             const ids: number[] = []
@@ -299,7 +349,7 @@ describe(TITLE, () => {
             })
             ws.pause()
             ws.send(JSON.stringify({id: 1, method: "Test.burst"}))
-            // Keep the client paused briefly while Chrome bursts 8 MiB (above the 4 MiB high-water mark).
+            // Keep the client paused briefly while Chrome bursts 8 MiB.
             await new Promise(resolve => setTimeout(resolve, 60))
             ws.resume()
             await done
