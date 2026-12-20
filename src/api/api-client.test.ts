@@ -15,7 +15,7 @@ describe(TITLE, () => {
         error instanceof ApiError && error.status === status && message.test(error.message)
 
     it("getMe() returns the claims of its own token", async () => {
-        assert.deepEqual(await client.getMe(), {aud: "wayuse", sub: "user@example.com", iat: 1})
+        assert.deepEqual(await client.getMe(), {aud: "wayuse", sub: "user@example.test", iat: 1})
     })
 
     it("getConfig() returns the resolved configuration", async () => {

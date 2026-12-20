@@ -3,6 +3,7 @@ import {mkdirSync, mkdtempSync, rmSync, writeFileSync} from "node:fs"
 import {tmpdir} from "node:os"
 import {dirname, join} from "node:path"
 import {after, describe, it} from "node:test"
+import {resolveConfig} from "../build/config.ts"
 import {createFakeServer} from "../test-utils/fake-server.ts"
 
 const TITLE = "server/static.test.ts"
@@ -38,10 +39,21 @@ describe(TITLE, () => {
         assert.equal(await (await get("/console/vendor/novnc.js")).text(), "export default class RFB {}\n")
     })
 
-    it("sends /console to /console/, relative to where it is", async () => {
-        const res = await get("/console")
-        assert.equal(res.status, 302)
-        assert.equal(res.headers.get("location"), "console/")
+    it("redirects / and /console with a relative Location to preserve proxy prefixes", async () => {
+        for (const path of ["/", "/console"]) {
+            const res = await get(path)
+            assert.equal(res.status, 302, path)
+            assert.equal(res.headers.get("location"), "console/", path)
+        }
+    })
+
+    it("prefers a custom index.html over the console redirect", async () => {
+        const dir = join(base, "custom")
+        mkdirSync(dir)
+        writeFileSync(join(dir, "index.html"), "Home")
+        const custom = createFakeServer({htdocsDir: dir})
+        const res = await custom.fetch(new URL("http://wayuse.test/"))
+        assert.equal(await res.text(), "Home")
     })
 
     it("serves nothing above the directory", async () => {
@@ -53,7 +65,9 @@ describe(TITLE, () => {
 
     it("has no console where the image has none in the directory, or no such directory", async () => {
         mkdirSync(join(base, "empty"))
-        const empty = createFakeServer({htdocsDir: join(base, "empty")})
+        const config = resolveConfig({console: false}, "wayuse.config.ts")
+        const empty = createFakeServer({config, htdocsDir: join(base, "empty")})
+        assert.equal((await empty.fetch(new URL("/", "http://wayuse.test/"))).status, 401)
         assert.equal((await empty.fetch(new URL("/console", "http://wayuse.test/"))).status, 401)
 
         const bare = createFakeServer({htdocsDir: join(base, "nosuch")})

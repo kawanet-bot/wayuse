@@ -52,7 +52,7 @@ describe(TITLE, () => {
         assert.equal(await sign("env"), "WAYUSE_JWT=<JWT>\n")
         assert.equal(await sign("json"), `"<JWT>"\n`)
         assert.equal(await sign("url"), "http://127.0.0.1:9580/console/#!?jwt=<JWT>\n")
-        assert.equal(await sign("url", {WAYUSE_URL: "https://example.com/some/prefix"}), "https://example.com/some/prefix/console/#!?jwt=<JWT>\n")
+        assert.equal(await sign("url", {WAYUSE_URL: "https://wayuse.test/some/prefix"}), "https://wayuse.test/some/prefix/console/#!?jwt=<JWT>\n")
     })
 
     it("prints the public key alone, as a line for an .env file, or as JSON", async () => {

@@ -14,7 +14,7 @@ const shellSplit = (command: string): string[] =>
     [...command.matchAll(/(?:'((?:[^']|'\\'')*)'|(\S+))/g)].map(([, quoted, bare]) => (quoted != null ? quoted.replaceAll(`'\\''`, "'") : bare!))
 
 const VALUES: Values = {
-    slot: "HEADLESS-2", id: "0123456789ABCDEF0123456789ABCDEF", url: "https://example.com/?a=1&b=2", width: "1024", height: "768", context: "temporary",
+    slot: "HEADLESS-2", id: "0123456789ABCDEF0123456789ABCDEF", url: "https://example.test/?a=1&b=2", width: "1024", height: "768", context: "temporary",
     x: "100", y: "200", button: "ctrl+button1", keys: "ctrl+l .. Return", text: "it's a text", expression: "document.title",
 }
 
@@ -33,7 +33,7 @@ describe(TITLE, () => {
         assert.equal(cliOf(find("GET slot/"), VALUES), "npx wayuse slot list")
         assert.equal(cliOf(find("POST slot/:slot/key"), VALUES), "npx wayuse slot key 'ctrl+l .. Return' --slot HEADLESS-2")
         assert.equal(cliOf(find("PUT clipboard"), VALUES), `printf %s 'it'\\''s a text' | npx wayuse clipboard set`)
-        assert.equal(cliOf(find("POST app/chrome/tab/"), VALUES), "npx wayuse chrome open 'https://example.com/?a=1&b=2' --new-window --slot HEADLESS-2 --size 1024x768 --context temporary")
+        assert.equal(cliOf(find("POST app/chrome/tab/"), VALUES), "npx wayuse chrome open 'https://example.test/?a=1&b=2' --new-window --slot HEADLESS-2 --size 1024x768 --context temporary")
         assert.equal(cliOf(find("GET ok"), VALUES), undefined)
     })
 

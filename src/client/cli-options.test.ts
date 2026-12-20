@@ -27,7 +27,7 @@ describe(TITLE, () => {
             [["slot", "show", "--size", "800x600"], "--size"],
             [["slot", "capture", "-t"], "-t"],
             [["chrome", "list", "--tty"], "--tty"],
-            [["chrome", "open", "https://example.com", "--sub", "alice"], "--sub"],
+            [["chrome", "open", "https://example.test", "--sub", "alice"], "--sub"],
             [["jwt", "keygen", "--tab", "T"], "--tab"],
             [["jwt", "sign", "--slot", "HEADLESS-2"], "--slot"],
             [["exec", "--slot", "HEADLESS-2", "ls"], "--slot"],
@@ -59,9 +59,9 @@ describe(TITLE, () => {
         const prev = process.cwd()
 
         try {
-            await writeFile(first, `WAYUSE_JWT_PRIVATE_KEY=${privateKey}\nWAYUSE_URL=http://first.example/\n`)
-            await writeFile(join(dir, second), "WAYUSE_URL=http://second.example/\n")
-            await writeFile(third, "WAYUSE_URL=http://third.example/\n")
+            await writeFile(first, `WAYUSE_JWT_PRIVATE_KEY=${privateKey}\nWAYUSE_URL=http://first.test/\n`)
+            await writeFile(join(dir, second), "WAYUSE_URL=http://second.test/\n")
+            await writeFile(third, "WAYUSE_URL=http://third.test/\n")
             process.chdir(dir)
 
             const callerEnv: Record<string, string | undefined> = {}
@@ -69,12 +69,12 @@ describe(TITLE, () => {
             assert.equal(dashFirst.code, 0)
             assert.equal(dashFirst.stderr, "")
             assert.equal("WAYUSE_JWT_PRIVATE_KEY" in callerEnv, false)
-            assert.match(dashFirst.stdout, /^http:\/\/second\.example\/console\/#!\?jwt=/)
+            assert.match(dashFirst.stdout, /^http:\/\/second\.test\/console\/#!\?jwt=/)
 
             const afterWins = await run(["jwt", "sign", "--env-file", first, `--env-file=${second}`, "--env-file", third, "--sub", "alice", "--format", "url"], callerEnv)
             assert.equal(afterWins.code, 0)
             assert.equal(afterWins.stderr, "")
-            assert.match(afterWins.stdout, /^http:\/\/third\.example\/console\/#!\?jwt=/)
+            assert.match(afterWins.stdout, /^http:\/\/third\.test\/console\/#!\?jwt=/)
         } finally {
             process.chdir(prev)
             await rm(dir, {recursive: true, force: true})

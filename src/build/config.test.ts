@@ -75,7 +75,7 @@ describe(TITLE, () => {
     it("takes the audience of a token from auth.audience", () => {
         assert.deepEqual(resolveConfig({}, "wayuse.config.ts").auth, {audience: "wayuse"})
         assert.deepEqual(resolveConfig({auth: {}}, "wayuse.config.ts").auth, {audience: "wayuse"})
-        assert.deepEqual(resolveConfig({auth: {audience: "https://example.com/"}}, "wayuse.config.ts").auth, {audience: "https://example.com/"})
+        assert.deepEqual(resolveConfig({auth: {audience: "https://example.test/"}}, "wayuse.config.ts").auth, {audience: "https://example.test/"})
     })
 
     it("leaves the console out of an image that says false for it", () => {
@@ -130,8 +130,8 @@ describe(TITLE, () => {
         ["an empty audience", {auth: {audience: ""}}],
         ["an audience that is not a string", {auth: {audience: 1}}],
         ["an unknown item of auth", {auth: {aud: "wayuse"}}],
-        ["a sign-in address on another origin", {console: {signIn: "https://example.com/sign-in/?next="}}],
-        ["a sign-in address that starts with two slashes", {console: {signIn: "//example.com/sign-in/?next="}}],
+        ["a sign-in address on another origin", {console: {signIn: "https://example.test/sign-in/?next="}}],
+        ["a sign-in address that starts with two slashes", {console: {signIn: "//example.test/sign-in/?next="}}],
         ["a sign-in address that runs a script", {console: {signIn: "javascript:alert(1)//"}}],
         ["a sign-in address with a space", {console: {signIn: "/sign in/?next="}}],
         ["a sign-in address that is not a string", {console: {signIn: true}}],

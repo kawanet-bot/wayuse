@@ -9,7 +9,7 @@ npx wayuse --profile production status      # reads ~/.config/wayuse/production.
 
 ```sh
 # ~/.config/wayuse/production.env
-WAYUSE_URL=https://wayuse.example.com/
+WAYUSE_URL=https://wayuse.example.org/
 WAYUSE_JWT=...
 ```
 

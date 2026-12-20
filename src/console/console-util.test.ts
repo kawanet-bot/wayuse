@@ -25,7 +25,7 @@ describe(TITLE, () => {
     it("adds to the sign-in address where the token is to be brought back", () => {
         const url = signInUrlOf("/sign-in/?next=", "/some/prefix/console/")
         assert.equal(url, "/sign-in/?next=%2Fsome%2Fprefix%2Fconsole%2F%23!%3Fjwt%3D")
-        assert.equal(new URL(url, "https://example.com/").searchParams.get("next") + "JWT", "/some/prefix/console/#!?jwt=JWT")
+        assert.equal(new URL(url, "https://wayuse.test/").searchParams.get("next") + "JWT", "/some/prefix/console/#!?jwt=JWT")
     })
 
     // A token is shared by every server under one origin, and one that is down must not take it away.
@@ -52,7 +52,7 @@ describe(TITLE, () => {
 
     it("makes a login link that reads back as its token, under a reverse proxy's prefix too", () => {
         assert.equal(loginUrlOf("http://127.0.0.1:9580/", "a.b-c_d"), "http://127.0.0.1:9580/console/#!?jwt=a.b-c_d")
-        const url = new URL(loginUrlOf("https://example.com/some/prefix", "a.b-c_d"))
+        const url = new URL(loginUrlOf("https://wayuse.test/some/prefix", "a.b-c_d"))
         assert.equal(url.pathname, "/some/prefix/console/")
         assert.equal(tokenOfHash(url.hash), "a.b-c_d")
     })
