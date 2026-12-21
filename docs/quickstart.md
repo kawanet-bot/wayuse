@@ -1,30 +1,27 @@
 # Quickstart
 
-A Wayland screen in a Docker container, with Chrome on it, driven from a shell and watched from a browser.
-From nothing to a captured screen, in the time the image takes to build.
+Run Chrome in Docker, capture a screenshot from the CLI and control the same screen from your browser.
 
-It needs [Node.js](https://nodejs.org/) 22.18 or later and [Docker](https://docs.docker.com/get-started/get-docker/).
+Install [Node.js](https://nodejs.org/) 22.18 or later and [Docker with Compose](https://docs.docker.com/get-started/get-docker/).
 
 ## A PROJECT
 
 ```sh
-mkdir my-wayuse && cd my-wayuse           # a directory of the project's own
-npm init -y                               # a package.json to install into
-npm pkg set type=module                   # Node.js reads wayuse.config.ts as an ES module
-npm install -D wayuse @wayuse/build       # the CLI, and what writes the build directory
-cp node_modules/@wayuse/build/samples/quickstart/wayuse.config.ts .    # the configuration, to start from
-cp node_modules/@wayuse/build/samples/quickstart/docker-compose.yml .  # the compose file of the project
+mkdir my-wayuse && cd my-wayuse
+npm init -y
+npm pkg set type=module
+npm install -D wayuse @wayuse/build
+cp node_modules/@wayuse/build/samples/quickstart/wayuse.config.ts .
+cp node_modules/@wayuse/build/samples/quickstart/docker-compose.yml .
 ```
 
 Every command below runs from that directory.
 
 ## A KEY AND A TOKEN
 
-The server in the container takes a JWT signed with Ed25519, and holds the public key alone.
-The private key stays on this side, and signs a token for whoever is to reach the server.
-
+Keep the Ed25519 private key on the host. The container uses only the public key to verify tokens.
 Run these commands once. The JWT commands create new files and refuse to overwrite existing ones.
-Where `XDG_CONFIG_HOME` is set, write `$XDG_CONFIG_HOME/wayuse` in the place of `~/.config/wayuse`, here and below.
+If `XDG_CONFIG_HOME` is an absolute path, use `$XDG_CONFIG_HOME/wayuse` instead of `~/.config/wayuse`.
 
 ```sh
 mkdir -p -m 700 ~/.config/wayuse
@@ -33,9 +30,7 @@ npx wayuse --profile sign jwt public-key -o ~/.config/wayuse/server.env
 npx wayuse --profile sign jwt sign --sub guest --format env -o ~/.config/wayuse/default.env
 ```
 
-`--profile sign` reads `~/.config/wayuse/sign.env`, which is where the private key is.
-The commands further down carry no token of their own. They find it in `default.env`.
-[Profiles](profiles.md) has the rest, including a second server and the order the files are read in.
+The `sign` profile holds the keys. The CLI reads the token from [the default profile](profiles.md#the-default).
 
 ## THE IMAGE AND THE CONTAINER
 
@@ -47,30 +42,22 @@ npx wayuse build
 docker compose --env-file ~/.config/wayuse/server.env up -d --build
 ```
 
-The first build installs Chrome, sway and wayvnc, and takes a few minutes. The ones after it are shorter.
-
-The `docker-compose.yml` of the sample includes the `compose.yml` the build writes, which is where the service is.
-Pass `--env-file ~/.config/wayuse/server.env` on every `docker compose up`. Without a public key, the server returns `503`.
-`compose.yml` passes on `WAYUSE_JWT_PUBLIC_KEY` and names no private key, so the private one stays out of the container.
-
-[The sample configuration](../packages/build/samples/quickstart/wayuse.config.ts) is the whole image: Chrome and its policies, the fonts, the size of the screen, the time zone and the terminal.
-It writes out the defaults, so every line is one to change or to delete, and [The configuration](configuration.md#the-items) has the table of them.
+The first Docker build installs Chrome, sway and wayvnc. The [sample](../packages/build/samples/quickstart/wayuse.config.ts) also enables Bash in the console.
+Pass `--env-file ~/.config/wayuse/server.env` on every `docker compose up` so the server can verify tokens.
 
 ## THE COMMANDS
 
 ```sh
-docker compose exec wayuse whoami             # from Docker's own side: the container answers wayuse
-npx wayuse exec whoami                        # the same through the server, with the token
-npx wayuse chrome open https://example.com/   # a page, filling the screen
-npx wayuse chrome eval 'document.title'       # JavaScript in that page
-npx wayuse slot capture -o screen.png         # a PNG of the whole screen
-npx wayuse status                             # the load and the memory of the host
-npx wayuse run                                # list the named commands in this image
-npx wayuse run bash                           # open Bash in the container (exit to leave)
+npx wayuse exec whoami                             # prints wayuse
+npx wayuse chrome open https://example.com/ --wait load
+npx wayuse chrome eval 'document.title'             # evaluate JavaScript
+npx wayuse slot capture -o screen.png               # capture the screen
+npx wayuse status                                   # host load and memory
+npx wayuse run                                      # list named commands
+npx wayuse run bash                                 # type exit to leave
 ```
 
 [The terminal](terminal.md) shows how to add your own commands.
-[wayuse](../packages/wayuse/README.md#command) has every command, and the same calls from a program.
 
 ## THE CONSOLE
 
@@ -79,32 +66,19 @@ npx wayuse run bash                           # open Bash in the container (exit
 npx wayuse --profile sign jwt sign --sub guest --format url
 ```
 
-It prints `http://127.0.0.1:9580/console/#!?jwt=...`. Open that in a browser.
-
-The browser keeps the token from then on, so `http://127.0.0.1:9580/console/` alone is enough afterwards.
-The console shows each screen as a picture that refreshes, and behind its tabs a terminal and a page that tries every API.
-[The console](console.md) has the pages, and how an image changes their icon, title and style.
+Open the printed link in your browser. Click a screenshot to control the screen, or choose Terminal and click Bash.
+The browser saves the token, so you can return to [the console](console.md) at `http://127.0.0.1:9580/`.
 
 ## STOPPING
 
 ```sh
-docker compose down     # stops the container; the image and the home of wayuse stay
-docker compose down -v  # the same, and the home goes with it, Chrome's profile included
+docker compose down
 ```
 
-The home of `wayuse` is a Docker volume, so Chrome's profile and whatever is signed in there outlive the container.
-A build writes `docker/wayuse/` again each time. To change the image, change the configuration and run the commands of [THE IMAGE AND THE CONTAINER](#the-image-and-the-container) again.
+The [home volume](container.md#home-volume) keeps your Chrome profile. Use `docker compose down -v` to delete it too.
 
 ## WHERE TO GO NEXT
 
-| | |
-|---|---|
-| [@wayuse/build](../packages/build/README.md) | What builds the image, and how its container is started. |
-| [wayuse](../packages/wayuse/README.md) | Every command of the CLI, the API client, and how tokens are made. |
-| [@wayuse/server](../packages/server/README.md) | The HTTP API the container answers. |
-| [The configuration](configuration.md) | Every item of `wayuse.config.ts`. |
-| [The console](console.md) | The pages an image has for a person. |
-| [The container](container.md) | What a build writes, and how its container runs, with and without Docker Compose. |
-| [Profiles](profiles.md) | Where `wayuse --profile` keeps the URL and the token of each server. |
-| [Tokens](tokens.md) | The key pair, what a token carries, and how the server checks it. |
-| [The terminal](terminal.md) | How an image runs a command for `wayuse exec` and the console. |
+- [Customize the image](configuration.md) and [rebuild the container](#the-image-and-the-container).
+- [Switch servers](profiles.md) or [issue more tokens](tokens.md).
+- Explore the [CLI and JavaScript client](../packages/wayuse/README.md) and the [server API](../packages/server/README.md#api).

@@ -28,7 +28,7 @@ npx wayuse --profile sign jwt sign --sub alice --format env  # the same as a lin
 npx wayuse --profile sign jwt sign --sub alice --format url  # the same in a link that signs in to the console
 ```
 
-The line of `--format env` goes into a profile of its own, apart from the keys. Every command reads `~/.config/wayuse/default.env` when no option names another:
+Save the token in the [default client profile](profiles.md#the-default), separate from the keys.
 
 ```sh
 npx wayuse --profile sign jwt sign --sub alice --format env -o ~/.config/wayuse/default.env
@@ -39,9 +39,6 @@ A token carries `aud`, `sub` and `iat`. It never expires unless it carries `exp`
 `aud` is `wayuse` unless `--aud` names another. It must be `auth.audience` of the image's [configuration](configuration.md#the-items).
 `--claim <name>` adds a claim set to true, and `--claim <name>=<value>` one set to a string.
 
-`--profile <name>` reads the variables of `~/.config/wayuse/<name>.env`, as `--env-file` of Node.js reads a file. The environment wins over it.
-[Profiles](profiles.md) has the order the files are read in.
-
 `--format url` prints `<WAYUSE_URL>console/#!?jwt=<JWT>`, a link that signs in to the [console](console.md).
 The server is not asked for it. Set `WAYUSE_URL` to where the browser reaches the server.
 
@@ -50,21 +47,16 @@ The server is not asked for it. Set `WAYUSE_URL` to where the browser reaches th
 Send `Authorization: Bearer <JWT>` with HTTP requests. A missing or invalid token returns 401.
 `/ok` and static files are public.
 
-The server verifies a token with a public key, which it reads from the environment of the container.
-The key is given when the container starts, not when the image is built, so one image serves any number of key pairs:
+For VNC, terminal and Chrome DevTools WebSockets, send the Bearer token or request a one-time ticket with `POST /auth/ticket`.
+Browsers pass the returned `protocols` to the WebSocket constructor. The ticket expires after 30 seconds or one use.
 
-```sh
-docker run --env-file ~/.config/wayuse/server.env ... my-wayuse
-```
-
-With Docker Compose:
+Supply the public key when starting the container. With Docker Compose, use the file created above.
 
 ```sh
 docker compose --env-file ~/.config/wayuse/server.env up -d
 ```
 
-The `compose.yml` and `docker-run.sh` of a [build](container.md#docker-compose) pass on `WAYUSE_JWT_PUBLIC_KEY` alone, and name no private key.
-The private key never goes to the container.
+The generated Compose file and shell script forward `WAYUSE_JWT_PUBLIC_KEY`. Keep the private key on the signing host.
 
 ## WITHOUT TOKENS
 
@@ -73,13 +65,4 @@ WebSocket upgrades and `POST /auth/ticket` return 404.
 
 ## OUT OF SERVICE
 
-A key and an image have to agree. Where they do not, the server answers every request with `503` and the reason, `GET /ok` and the console among them.
-
-| The image | The container | The server |
-|---|---|---|
-| checks tokens | has `WAYUSE_JWT_PUBLIC_KEY` | Serves. |
-| checks tokens | has no key | Out of service. |
-| built with `auth: false` | has no key | Serves, and asks for no token. |
-| built with `auth: false` | has `WAYUSE_JWT_PUBLIC_KEY` | Out of service. |
-
-So is a server whose configuration has `terminal` with `auth: false`, which the build refuses.
+The server returns `503` even for `/ok` and the console if authentication is enabled without a public key, or if `auth: false` is combined with a key or a terminal.

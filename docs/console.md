@@ -1,6 +1,6 @@
 # The console
 
-Open `/console/` in your browser.
+Open `http://127.0.0.1:9580/` in your browser. The server redirects to `/console/`.
 
 | Page | What it is |
 |---|---|
@@ -16,7 +16,7 @@ Set `console: false` to serve only the API and leave `htdocs/` empty.
 
 The console stores the token in `localStorage` under `wayuse:jwt`.
 Sign in with `/console/#!?jwt=<JWT>`. The browser omits the fragment from HTTP requests.
-`npx wayuse jwt sign --sub <subject> --format url` prints such a link.
+With the [signing profile](profiles.md#keys), run `npx wayuse --profile sign jwt sign --sub alice --format url` to create a link.
 Console pages are public. API calls require a token unless `auth: false`.
 
 ## SIGN IN
@@ -24,11 +24,7 @@ Console pages are public. API calls require a token unless `auth: false`.
 By default, users paste a token to sign in. You can redirect them to your own sign-in page instead.
 
 ```ts
-export default defineConfig({
-    console: {
-        signIn: "/sign-in/?next=",
-    },
-})
+console: {signIn: "/sign-in/?next="},
 ```
 
 The console appends the encoded return path to `signIn`. For example, opening `/some/prefix/console/` redirects to
@@ -50,17 +46,10 @@ The sign-in page appends the JWT to the return path and redirects the browser th
 
 ## ICON AND TITLE
 
-The header of the pages shows an icon and a title, and the title is in the tab of the browser too. An image names its own:
+Set the header icon and title in `wayuse.config.ts`. The title also appears in the browser tab.
 
 ```ts
-export default defineConfig({
-    console: {
-        vars: {
-            icon: "🚀",
-            title: "my-wayuse",
-        },
-    },
-})
+console: {vars: {icon: "🚀", title: "my-wayuse"}},
 ```
 
 `wayuse build` writes the values into the pages, where their HTML has `{{icon}}` and `{{title}}`. The image has the pages as they are shown.
@@ -111,9 +100,7 @@ The image has it as `/opt/wayuse/htdocs/console/`, and [@wayuse/server](../packa
 | `vendor/xterm.css` | The style sheet of xterm.js, as its package has it. |
 
 Beside `console/`, the `htdocs/` of an image has [custom/](#custom), and `favicon.ico` and `favicon.png` for the browser.
-The server serves the files of one directory without a token, the one its `--htdocs` names.
-A file answers before the API does, so the directory takes no file at a path of the API, such as `slot/`.
-A server that runs outside an image has no such directory, and no console. It has its API alone.
+The server serves files under `--htdocs` before checking API routes or tokens. Keep API paths such as `slot/` clear.
 
 ## ANOTHER WEB SERVER
 
@@ -121,4 +108,4 @@ The console is files and calls to the API, so another web server can serve it. T
 
 - A page takes everything ahead of `console/` in its own URL as the root of the API. `/some/prefix/console/monitor/` calls `/some/prefix/slot/`.
 - The API is on the origin of the pages. The server sends no CORS headers.
-- The vnc page opens a WebSocket at `wayvnc/HEADLESS-1` under the same root, and the terminal page one at `exec`.
+- VNC and the terminal use [one-time tickets](tokens.md#the-server) to open WebSockets at `wayvnc/<slot>` and `exec` under the same root.

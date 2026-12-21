@@ -1,7 +1,6 @@
 # Profiles
 
-A profile is a file of variables that `wayuse` finds by its name.
-It keeps the URL and the token of a server out of the project, and switches between servers.
+Use a named profile to switch servers without storing tokens in your project.
 
 ```sh
 npx wayuse --profile production status      # reads ~/.config/wayuse/production.env
@@ -15,9 +14,8 @@ WAYUSE_JWT=...
 
 ## THE FILE
 
-`--profile <name>` reads `<name>.env` in the directory `wayuse` of the user's configuration directory.
-That is `$XDG_CONFIG_HOME/wayuse/`, or `~/.config/wayuse/` without the variable.
-The file has the form that `--env-file` reads.
+`--profile <name>` reads `~/.config/wayuse/<name>.env` in the same format as `--env-file`.
+An absolute `XDG_CONFIG_HOME` replaces `~/.config`.
 
 If you create a profile by hand, keep its token private.
 
@@ -29,22 +27,20 @@ chmod 600 ~/.config/wayuse/production.env
 
 ## THE OPTION
 
-`--profile` goes before the command, and `--env-file` after it.
+Place `--profile` before the command and `--env-file` after it.
+For each variable, the environment takes precedence over `--env-file`, which takes precedence over profiles.
+Within each group, the last file wins. For example, load a signing key and a server URL together.
 
-| What sets a variable | Wins over |
-|---|---|
-| The environment | Every file. |
-| `--env-file` | Every profile. |
-| `--profile` | A profile named before it. |
-
-A command of another package, such as `build`, gets the file of the profile as its `--env-file`.
+```sh
+npx wayuse --profile sign --profile production jwt sign --sub alice --format url
+```
 
 A name takes a `/` for a directory under `wayuse`, and may not start with one.
 `--env-file` takes a file anywhere.
 
 ## THE DEFAULT
 
-Without `--profile` and `--env-file`, `wayuse` reads `default.env` in the same directory, when there is that file.
+Client commands read `default.env` if it exists and you specify neither `--profile` nor `--env-file`.
 
 ```sh
 npx wayuse status                           # reads ~/.config/wayuse/default.env
@@ -52,11 +48,7 @@ npx wayuse --profile production status      # reads production.env alone
 npx wayuse status --env-file .env           # reads .env alone
 ```
 
-A file named on the command line stands in the place of `default.env`, and is not read over it.
-The URL and the token are a pair. A token of one server is not sent to the URL of another file.
-
-The environment still wins over `default.env`, as over every file.
-A command of another package, such as `build`, reads no `default.env`.
+`wayuse build` reads only the files you specify. It receives each profile as an `--env-file`.
 
 ## KEYS
 
