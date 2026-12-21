@@ -7,6 +7,14 @@ import {dockerOf} from "./config-docker.ts"
 const TITLE = "build/config/config-docker.test.ts"
 
 describe(TITLE, () => {
+    it("takes a Docker volume name alone for docker.homeVolume", () => {
+        assert.equal(dockerOf({}).homeVolume, undefined)
+        assert.equal(dockerOf({docker: {homeVolume: "Shared.Home-1_a"}}).homeVolume, "Shared.Home-1_a")
+        for (const homeVolume of ["", "x", ".home", "-home", "_home", "./data", "home:/home/user", "a b", "a$USER", "a,b", 42]) {
+            assert.throws(() => dockerOf({docker: {homeVolume}} as WayuseBuild.Config), /config\.docker\.homeVolume/)
+        }
+    })
+
     it("publishes the server on this host alone unless docker.ports says otherwise", () => {
         assert.deepEqual(dockerOf({}).ports, ["127.0.0.1:9580:9580"])
         assert.deepEqual(dockerOf({docker: {}}).ports, ["127.0.0.1:9580:9580"])

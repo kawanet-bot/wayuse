@@ -14,7 +14,7 @@
     "0.0.0.0:9580:9580"
   ],
   "mounts": [
-    "source=${localWorkspaceFolderBasename}_wayuse_home,target=/home/wayuse,type=volume",
+    "source=wayuse_home_wayuse,target=/home/wayuse,type=volume",
     "source=${localWorkspaceFolder}/packages/server,target=/opt/wayuse/node_modules/@wayuse/server,type=bind,readonly",
     "source=${localWorkspaceFolder}/packages/wayuse,target=/opt/wayuse/node_modules/wayuse,type=bind,readonly"
   ],

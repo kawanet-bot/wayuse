@@ -17,6 +17,7 @@ mkdir -p tmp
 work=$(mktemp -d "$PWD/tmp/smoke-XXXXXXXX")
 cd "$work"
 project=${PWD##*/}
+user=$(node --input-type=module -e "import sample from '@wayuse/build/samples/$sample/wayuse.config.mjs'; console.log(sample.user?.name ?? 'wayuse')")
 label="wayuse.sample=$project"
 container=
 compose=(docker compose -p "${project,,}" -f docker/wayuse/compose.yml)
@@ -34,10 +35,10 @@ cleanup() {
     if [[ -f docker/wayuse/compose.yml ]]; then
         "${compose[@]}" down -v --rmi local
     elif [[ -f docker/wayuse/docker-run.sh ]]; then
-        docker volume rm "${project,,}_wayuse_home"
+        docker volume rm "${project,,}_home_$user"
         docker image rm "${project,,}-wayuse"
     elif [[ -f .devcontainer/devcontainer.json ]]; then
-        docker volume rm "${project}_wayuse_home"
+        docker volume rm "${project,,}_home_$user"
         docker image ls --format '{{.Repository}}:{{.Tag}}' "vsc-${project,,}-*" | xargs -r docker image rm
     fi
     cd ../..

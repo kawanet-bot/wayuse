@@ -119,6 +119,23 @@ tini is PID 1 in the image, so `--init` is not needed.
 | 9222 | Chrome DevTools Protocol, on 127.0.0.1 inside the container |
 | 5900 + n | wayvnc for `HEADLESS-n`, on 127.0.0.1 inside the container |
 
+## HOME VOLUME
+
+The user's home `/home/<user>` is stored in `<project>_home_<user>` by default.
+The build derives `<project>` from the configuration directory's name using Docker Compose's naming rules.
+All three runners use the resulting name as is. Compose adds no project prefix, even with `-p`.
+
+For example, two repositories with `docker/wayuse/wayuse.config.ts` and the default user share `wayuse_home_wayuse` on the same Docker host.
+Use a project-specific name to share a home across worktrees of the same project.
+
+```ts
+docker: {
+    homeVolume: "myproj_home",
+},
+```
+
+Avoid `docker compose down -v` if you want to keep the shared home.
+
 ## DOCKER COMPOSE
 
 For the sample, on a host named `myhost`, a build writes this `compose.yml`. Its header comments are left out here:
@@ -126,7 +143,8 @@ For the sample, on a host named `myhost`, a build writes this `compose.yml`. Its
 ```yaml
 volumes:
   # The home of wayuse outlives the image, with Chrome's profile in it.
-  wayuse_home:
+  home_wayuse:
+    name: "myproject_home_wayuse"
 
 services:
   wayuse:
@@ -146,7 +164,7 @@ services:
       WAYUSE_SCREEN_OUTPUTS: "${WAYUSE_SCREEN_OUTPUTS:-1}"
       WAYUSE_JWT_PUBLIC_KEY: "${WAYUSE_JWT_PUBLIC_KEY:-}"
     volumes:
-      - "wayuse_home:/home/wayuse"
+      - "home_wayuse:/home/wayuse"
 ```
 
 It gives the container what the [`docker run` table](#docker-run) names.
@@ -167,13 +185,13 @@ The ports are published as `docker.ports` of the configuration says, each in the
 `"0.0.0.0:9580:9580"` publishes the server on every address of the host. A build writes them into `compose.yml` and `docker-run.sh`, and the image stays the same.
 `docker.hostname` and `docker.uts` go there the same way.
 
-The service is `wayuse` and the volume is `wayuse_home`. Docker Compose names the rest after the project:
+The service is `wayuse`. Compose uses the volume key `home_wayuse` to refer to the [home volume](#home-volume):
 
 | | In `myproject` |
 |---|---|
 | Image | `myproject-wayuse` |
 | Container | `myproject-wayuse-1` |
-| Volume | `myproject_wayuse_home` |
+| Volume | `myproject_home_wayuse` |
 
 A build writes `compose.yml` again, so a setting of the project's own goes in the project's compose file, under `wayuse`.
 Docker Compose merges it into the service of `compose.yml`. A variable written there wins over the shell and the file:
@@ -212,7 +230,7 @@ exec docker run --rm --name myproject-wayuse-1 \
     --hostname "myhost-wayuse" \
     -e WAYUSE_SCREEN_OUTPUTS \
     -e WAYUSE_JWT_PUBLIC_KEY \
-    -v myproject_wayuse_home:/home/wayuse \
+    -v myproject_home_wayuse:/home/wayuse \
     "$@" \
     "$WAYUSE_IMAGE"
 ```
@@ -262,7 +280,7 @@ For that sample, a build writes this `devcontainer.json`. Its header comment is 
     "127.0.0.1:9580:9580"
   ],
   "mounts": [
-    "source=${localWorkspaceFolderBasename}_wayuse_home,target=/home/wayuse,type=volume"
+    "source=myproject_home_wayuse,target=/home/wayuse,type=volume"
   ]
 }
 ```
@@ -272,7 +290,7 @@ It gives the container what the [`docker run` table](#docker-run) names, but for
 `remoteUser` is the user of the container. An image of `docker.from` may name another, as the images of Dev Containers do.
 [samples/devcontainer-debian-13/](../packages/build/samples/devcontainer-debian-13/) builds on one of those, and runs as its user `vscode`.
 [samples/devcontainer-node-26/](../packages/build/samples/devcontainer-node-26/) builds on one that has Node.js, and runs as its user `node`.
-The volume is named after the folder that is open, as Docker Compose names it after the project.
+The [home volume](#home-volume) has the same name as with the other runners.
 On Linux, an editor may give the user of the container the uid of the user on the host. The image runs with that uid too.
 
 `devcontainer` of the configuration takes properties of `devcontainer.json`.

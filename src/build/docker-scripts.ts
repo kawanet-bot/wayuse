@@ -1,7 +1,7 @@
 // The scripts beside the Dockerfile that build and run the image without Docker Compose, such as from a systemd unit.
 
 import type {WayuseClient} from "wayuse"
-import {HOST_GATEWAY, SERVICE, VOLUME, passedOf, portsOf, shmSizeOf} from "./compose.ts"
+import {HOST_GATEWAY, SERVICE, homeVolumeOf, passedOf, portsOf, projectOf, shmSizeOf} from "./compose.ts"
 import {rebaseOnto, rebasedMountOf, shellDirOf} from "./docker-binds.ts"
 import {homeOf} from "./dockerfile-user.ts"
 import type {BuildOptions} from "./dockerfile.ts"
@@ -13,15 +13,8 @@ type Resolved = WayuseClient.Config
 const headerOf = (config: Resolved): string =>
     `# ${generatedBy(config)}`
 
-/**
- * The project's name as Docker Compose makes it of a directory's: lower case, with the other characters left out.
- */
-export const projectOf = (dir: string): string => dir.toLowerCase().replace(/[^a-z0-9_-]/g, "").replace(/^[_-]+/, "") || SERVICE
-
-// The names Docker Compose gives the image, the container and the volume, so that either way starts the same image with the same profile.
 const imageOf = (options: BuildOptions): string => `${projectOf(options.project ?? SERVICE)}-${SERVICE}`
 const containerOf = (options: BuildOptions): string => `${projectOf(options.project ?? SERVICE)}-${SERVICE}-1`
-const volumeOf = (options: BuildOptions): string => `${projectOf(options.project ?? SERVICE)}_${VOLUME}`
 
 /**
  * docker-build.sh
@@ -79,7 +72,7 @@ exec docker run --rm --name ${containerOf(options)} \\
     --shm-size ${shmSizeOf(config, options)} \\
     --add-host ${HOST_GATEWAY} \\
 ${runOptionsOf(config, options)}
-    -v ${volumeOf(options)}:${homeOf(config.user)} \\
+    -v ${homeVolumeOf(config, options)}:${homeOf(config.user)} \\
 ${bindArgsOf(options)}    "$@" \\
     "$WAYUSE_IMAGE"
 `.trimStart()

@@ -6,8 +6,8 @@ import {join} from "node:path"
 import {describe, it} from "node:test"
 import {DEFAULT_URL} from "../client/cli-api.ts"
 import {DEFAULT_PORT} from "../server/defaults.ts"
+import {projectOf} from "./compose.ts"
 import {resolveConfig} from "./config.ts"
-import {projectOf} from "./docker-scripts.ts"
 import {generatedFilesOf, writeBuildDir} from "./files.ts"
 
 const TITLE = "build/files.test.ts"
@@ -101,13 +101,34 @@ describe(TITLE, () => {
         assert.equal(projectOf("+.+"), "wayuse")
     })
 
+    it("uses docker.homeVolume verbatim across runners and worktrees", () => {
+        const docker = {ports: [], homeVolume: "Shared.Home-1"}
+        const compose = generatedFilesOf(config, {docker, project: "app"})["compose.yml"]!
+        assert.match(compose, /^  home_wayuse:\n    name: "Shared\.Home-1"$/m)
+        const run = generatedFilesOf(config, {docker, project: ".app.one", runner: "sh"})["docker-run.sh"]!
+        assert.ok(run.includes("-v Shared.Home-1:/home/wayuse "))
+        const dev = generatedFilesOf(config, {docker, project: ".app.two", runner: "devcontainer"})["devcontainer.json"]!
+        assert.ok(dev.includes("source=Shared.Home-1,target=/home/wayuse,type=volume"))
+    })
+
+    it("shares a normalized home volume across runners in a dot-prefixed worktree", () => {
+        const alice = resolveConfig({user: {name: "alice"}}, "wayuse.config.ts")
+        const project = ".Wayuse.xxxx"
+        const compose = generatedFilesOf(alice, {project})["compose.yml"]!
+        assert.match(compose, /^  home_alice:\n    name: "wayusexxxx_home_alice"$/m)
+        const run = generatedFilesOf(alice, {project, runner: "sh"})["docker-run.sh"]!
+        assert.ok(run.includes("-v wayusexxxx_home_alice:/home/alice "))
+        const dev = generatedFilesOf(alice, {project, runner: "devcontainer"})["devcontainer.json"]!
+        assert.ok(dev.includes("source=wayusexxxx_home_alice,target=/home/alice,type=volume"))
+    })
+
     it("names in the scripts the image, the container and the volume Docker Compose would", () => {
         const files = generatedFilesOf(config, {runner: "sh", project: "My.Project"})
         // A tag or a registry in WAYUSE_IMAGE would make no name of a container.
         assert.match(files["docker-run.sh"]!, /^exec docker run --rm --name myproject-wayuse-1 \\$/m)
         assert.match(files["docker-build.sh"]!, /^export WAYUSE_IMAGE=\$\{WAYUSE_IMAGE:-"myproject-wayuse"\}$/m)
         assert.match(files["docker-run.sh"]!, /^export WAYUSE_IMAGE=\$\{WAYUSE_IMAGE:-"myproject-wayuse"\}$/m)
-        assert.match(files["docker-run.sh"]!, /^ {4}-v myproject_wayuse_home:\/home\/wayuse \\$/m)
+        assert.match(files["docker-run.sh"]!, /^ {4}-v myproject_home_wayuse:\/home\/wayuse \\$/m)
     })
 
     it("gives docker run the variables compose.yml gives, and the arguments ahead of the image", () => {

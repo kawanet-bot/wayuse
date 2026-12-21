@@ -16,7 +16,7 @@ describe(TITLE, () => {
 
     it("lists the binds in compose.yml after the home, as the paths from the directory of compose.yml", () => {
         const compose = generatedFilesOf(config, {docker, projectDir: "../.."})["compose.yml"]!
-        assert.match(compose, /^ {4}volumes:\n {6}- "wayuse_home:\/home\/wayuse"\n {6}- "\.\.\/\.\.\/packages\/server:\/opt\/server:ro"\n {6}- "\/srv\/data:\/data"\n/m)
+        assert.match(compose, /^ {4}volumes:\n {6}- "home_wayuse:\/home\/wayuse"\n {6}- "\.\.\/\.\.\/packages\/server:\/opt\/server:ro"\n {6}- "\/srv\/data:\/data"\n/m)
         assert.match(compose, /^ {6}- type: bind\n {8}source: "\.\.\/\.\.\/packages\/wayuse"\n {8}target: "\/opt\/wayuse"\n {8}read_only: true\n {8}bind:\n {10}create_host_path: false\n/m)
         assert.match(compose, /^ {6}- type: bind\n {8}source: "\.\.\/\.\.\/\.\.\/shared"\n {8}target: "\/shared"\n {8}bind:\n {10}create_host_path: false\n$/m)
     })
@@ -29,14 +29,14 @@ describe(TITLE, () => {
 
     it("writes no line of binds in compose.yml unless docker.volumes or docker.mounts is given", () => {
         const compose = generatedFilesOf(config)["compose.yml"]!
-        assert.match(compose, /^ {4}volumes:\n {6}- "wayuse_home:\/home\/wayuse"\n$/m)
+        assert.match(compose, /^ {4}volumes:\n {6}- "home_wayuse:\/home\/wayuse"\n$/m)
         assert.doesNotMatch(compose, /type: bind/)
     })
 
     it("gives docker run the binds after the home, as the paths from the directory of the configuration", () => {
         const run = generatedFilesOf(config, {runner: "sh", docker, projectDir: "../.."})["docker-run.sh"]!
         assert.match(run, /^PROJECT_DIR=\$\(cd "\$\(dirname "\$0"\)\/\.\.\/\.\." && pwd\)$/m)
-        assert.match(run, /^ {4}-v wayuse_wayuse_home:\/home\/wayuse \\\n {4}-v "\$PROJECT_DIR\/packages\/server:\/opt\/server:ro" \\\n {4}-v "\/srv\/data:\/data" \\\n/m)
+        assert.match(run, /^ {4}-v wayuse_home_wayuse:\/home\/wayuse \\\n {4}-v "\$PROJECT_DIR\/packages\/server:\/opt\/server:ro" \\\n {4}-v "\/srv\/data:\/data" \\\n/m)
         assert.match(run, /^ {4}--mount "source=\$PROJECT_DIR\/packages\/wayuse,target=\/opt\/wayuse,type=bind,readonly" \\\n {4}--mount "type=bind,src=\$PROJECT_DIR\/\.\.\/shared,dst=\/shared" \\\n {4}"\$@" \\$/m)
     })
 

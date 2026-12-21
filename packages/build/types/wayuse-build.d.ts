@@ -50,6 +50,8 @@ export declare namespace WayuseBuild {
         uts?: "host"
         /** The size of /dev/shm, such as "1g", as `docker run --shm-size` gives it. Default: enough for the screens at their largest. */
         shmSize?: string
+        /** The Docker volume name for the user's home. Default: `<project>_home_<user>`. */
+        homeVolume?: string
         /** Binds of the host into the container, each as `docker run -v` takes it, such as "./data:/data:ro". A path from ./ or ../ starts at the directory of the configuration. Default: none. */
         volumes?: string[]
         /** Binds of the host into the container, each as `docker run --mount` takes it, such as "type=bind,source=./data,target=/data,readonly". The paths are the same as of volumes. Default: none. */

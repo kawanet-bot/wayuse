@@ -13,8 +13,16 @@ type Resolved = WayuseClient.Config
 /** The service of compose.yml, after which Docker Compose names the image. */
 export const SERVICE = "wayuse"
 
-/** The volume of compose.yml, which keeps the home of the user. */
-export const VOLUME = "wayuse_home"
+/**
+ * The project's name as Docker Compose makes it of a directory's: lower case, with the other characters left out.
+ */
+export const projectOf = (dir: string): string => dir.toLowerCase().replace(/[^a-z0-9_-]/g, "").replace(/^[_-]+/, "") || SERVICE
+
+const volumeKeyOf = (config: Resolved): string => `home_${config.user.name}`
+
+// Pin the name at build time so all runners share the home even with a different Compose project.
+export const homeVolumeOf = (config: Resolved, options: BuildOptions): string =>
+    options.docker?.homeVolume ?? `${projectOf(options.project ?? SERVICE)}_${volumeKeyOf(config)}`
 
 // Two buffers of 4 bytes a pixel for a screen at its largest, and half as much again for room.
 const SHM_BYTES_PER_PIXEL = 12
@@ -98,7 +106,8 @@ ${headerOf(config)}
 
 volumes:
   # The home of ${config.user.name} outlives the image, with Chrome's profile in it.
-  ${VOLUME}:
+  ${volumeKeyOf(config)}:
+    name: "${homeVolumeOf(config, options)}"
 
 services:
   ${SERVICE}:
@@ -115,6 +124,6 @@ ${portLinesOf(config, options) || "↵"}
       # A value from the shell or from the file of --env-file wins.
 ${environmentOf(config)}
     volumes:
-      - "${VOLUME}:${homeOf(config.user)}"
+      - "${volumeKeyOf(config)}:${homeOf(config.user)}"
 ${bindLinesOf(options) || "↵"}
 `.trimStart().replace(/^↵\n/gm, "")

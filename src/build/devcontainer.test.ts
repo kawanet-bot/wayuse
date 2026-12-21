@@ -22,7 +22,7 @@ describe(TITLE, () => {
             remoteUser: "wayuse",
             runArgs: ["--shm-size=400m", "--add-host=host.docker.internal:host-gateway"],
             appPort: ["127.0.0.1:9580:9580"],
-            mounts: ["source=${localWorkspaceFolderBasename}_wayuse_home,target=/home/wayuse,type=volume"],
+            mounts: ["source=wayuse_home_wayuse,target=/home/wayuse,type=volume"],
         })
     })
 
@@ -50,7 +50,7 @@ describe(TITLE, () => {
             "--volume=/srv/data:/data",
         ])
         assert.deepEqual(json.mounts, [
-            "source=${localWorkspaceFolderBasename}_wayuse_home,target=/home/wayuse,type=volume",
+            "source=wayuse_home_wayuse,target=/home/wayuse,type=volume",
             "source=${localWorkspaceFolder}/packages/wayuse,target=/opt/wayuse,type=bind,readonly",
             "type=bind,src=${localWorkspaceFolder}/../shared,dst=/shared",
         ])
@@ -61,7 +61,7 @@ describe(TITLE, () => {
         const json = parse(devcontainerOf(config, {docker, workspaceDir: "config"}))
         assert.deepEqual(json.runArgs, ["--shm-size=400m", "--add-host=host.docker.internal:host-gateway", "--volume=${localWorkspaceFolder}/config/data:/opt/vol:ro"])
         assert.deepEqual(json.mounts, [
-            "source=${localWorkspaceFolderBasename}_wayuse_home,target=/home/wayuse,type=volume",
+            "source=wayuse_home_wayuse,target=/home/wayuse,type=volume",
             "type=bind,source=${localWorkspaceFolder}/config/../shared,target=/opt/mnt",
         ])
         assert.throws(() => devcontainerOf(config, {docker, workspaceDir: "config$dev"}), ConfigError)
@@ -80,6 +80,6 @@ describe(TITLE, () => {
     it("enters as the user that user.name names, and keeps its home", () => {
         const alice = resolveConfig({user: {name: "alice", uid: 2000}}, "wayuse.config.ts")
         assert.equal(parse(devcontainerOf(alice)).remoteUser, "alice")
-        assert.deepEqual(parse(devcontainerOf(alice)).mounts, ["source=${localWorkspaceFolderBasename}_wayuse_home,target=/home/alice,type=volume"])
+        assert.deepEqual(parse(devcontainerOf(alice)).mounts, ["source=wayuse_home_alice,target=/home/alice,type=volume"])
     })
 })
