@@ -5,13 +5,13 @@ import {DEFAULT_CONFIG, DEFAULT_HTDOCS, DEFAULT_PORT} from "./defaults.ts"
 
 export const SERVER_USAGE = `
 Usage: wayuse-server [options]
-  -p, --port <port>    the port to listen on (default: ${DEFAULT_PORT})
-  -c, --config <file>  the resolved configuration (default: ${DEFAULT_CONFIG})
-  --htdocs <dir>       the files a browser loads without a token (default: ${DEFAULT_HTDOCS})
-  --env-file <file>    read variables from the file, as node --env-file does
-  -v, --version        print this package's version
-  -h, --help           print this usage
+  -p, --port <port>    listen on this port (default: ${DEFAULT_PORT})
+  -c, --config <file>  read the generated configuration (default: ${DEFAULT_CONFIG})
+  --htdocs <dir>       serve public files from this directory (default: ${DEFAULT_HTDOCS})
+  --env-file <file>    load environment variables from a file (repeatable)
+  -v, --version        show the package version
+  -h, --help           show this help
 Environment:
-  WAYUSE_JWT_PUBLIC_KEY  the key tokens are verified with (required, unless the image is built with auth: false)
-  WAYUSE_SCREEN_OUTPUTS  the number of screens, from 1 to ${MAX_OUTPUTS} (default: screen.outputs of the configuration)
+  WAYUSE_JWT_PUBLIC_KEY  public key for verifying JWTs (required unless auth is false)
+  WAYUSE_SCREEN_OUTPUTS  number of screens, 1 to ${MAX_OUTPUTS} (default: screen.outputs)
 `.trimStart()

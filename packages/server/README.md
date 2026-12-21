@@ -152,15 +152,15 @@ This package is under the MIT license, but for what it carries of others:
 
 ```
 Usage: wayuse-server [options]
-  -p, --port <port>    the port to listen on (default: 9580)
-  -c, --config <file>  the resolved configuration (default: /opt/wayuse/wayuse.config.json)
-  --htdocs <dir>       the files a browser loads without a token (default: /opt/wayuse/htdocs)
-  --env-file <file>    read variables from the file, as node --env-file does
-  -v, --version        print this package's version
-  -h, --help           print this usage
+  -p, --port <port>    listen on this port (default: 9580)
+  -c, --config <file>  read the generated configuration (default: /opt/wayuse/wayuse.config.json)
+  --htdocs <dir>       serve public files from this directory (default: /opt/wayuse/htdocs)
+  --env-file <file>    load environment variables from a file (repeatable)
+  -v, --version        show the package version
+  -h, --help           show this help
 Environment:
-  WAYUSE_JWT_PUBLIC_KEY  the key tokens are verified with (required, unless the image is built with auth: false)
-  WAYUSE_SCREEN_OUTPUTS  the number of screens, from 1 to 8 (default: screen.outputs of the configuration)
+  WAYUSE_JWT_PUBLIC_KEY  public key for verifying JWTs (required unless auth is false)
+  WAYUSE_SCREEN_OUTPUTS  number of screens, 1 to 8 (default: screen.outputs)
 ```
 
 The access log goes to STDERR, one line per response and without a time.
