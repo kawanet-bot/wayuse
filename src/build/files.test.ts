@@ -101,6 +101,16 @@ describe(TITLE, () => {
         assert.equal(projectOf("+.+"), "wayuse")
     })
 
+    it("uses docker.homeVolume verbatim across runners and worktrees", () => {
+        const docker = {ports: [], homeVolume: "Shared.Home-1"}
+        const compose = generatedFilesOf(config, {docker, project: "app"})["compose.yml"]!
+        assert.match(compose, /^  home_wayuse:\n    name: "Shared\.Home-1"$/m)
+        const run = generatedFilesOf(config, {docker, project: ".app.one", runner: "sh"})["docker-run.sh"]!
+        assert.ok(run.includes("-v Shared.Home-1:/home/wayuse "))
+        const dev = generatedFilesOf(config, {docker, project: ".app.two", runner: "devcontainer"})["devcontainer.json"]!
+        assert.ok(dev.includes("source=Shared.Home-1,target=/home/wayuse,type=volume"))
+    })
+
     it("shares a normalized home volume across runners in a dot-prefixed worktree", () => {
         const alice = resolveConfig({user: {name: "alice"}}, "wayuse.config.ts")
         const project = ".Wayuse.xxxx"

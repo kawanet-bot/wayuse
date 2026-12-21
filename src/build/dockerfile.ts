@@ -38,6 +38,8 @@ export interface DockerOptions {
     uts?: "host"
     /** The size of /dev/shm in place of the one for the screens. */
     shmSize?: string
+    /** The name of the home volume to share across projects. */
+    homeVolume?: string
     /** Binds of the host, each as `docker run -v` takes it. */
     volumes?: string[]
     /** Binds of the host, each as `docker run --mount` takes it. */

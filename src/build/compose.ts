@@ -22,7 +22,7 @@ const volumeKeyOf = (config: Resolved): string => `home_${config.user.name}`
 
 // Pin the name at build time so all runners share the home even with a different Compose project.
 export const homeVolumeOf = (config: Resolved, options: BuildOptions): string =>
-    `${projectOf(options.project ?? SERVICE)}_${volumeKeyOf(config)}`
+    options.docker?.homeVolume ?? `${projectOf(options.project ?? SERVICE)}_${volumeKeyOf(config)}`
 
 // Two buffers of 4 bytes a pixel for a screen at its largest, and half as much again for room.
 const SHM_BYTES_PER_PIXEL = 12

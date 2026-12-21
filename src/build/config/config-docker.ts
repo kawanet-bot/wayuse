@@ -22,7 +22,7 @@ const HOSTNAME = /^(?=.{1,64}$)[A-Za-z0-9_](?:[A-Za-z0-9_-]*[A-Za-z0-9_])?(?:\.[
  * How Docker builds the image and runs it. The resolved configuration does not have it.
  */
 export const dockerOf = (input: WayuseBuild.Config): DockerOptions => {
-    const docker = recordOf<WayuseBuild.DockerConfig>(isRecord(input) ? input.docker : undefined, "config.docker", ["from", "ports", "hostname", "uts", "shmSize", "volumes", "mounts"])
+    const docker = recordOf<WayuseBuild.DockerConfig>(isRecord(input) ? input.docker : undefined, "config.docker", ["from", "ports", "hostname", "uts", "shmSize", "homeVolume", "volumes", "mounts"])
     // Docker refuses the two together.
     if (docker.hostname != null && docker.uts != null) throw new ConfigError("config.docker.hostname and config.docker.uts do not go together")
     return {
@@ -31,6 +31,7 @@ export const dockerOf = (input: WayuseBuild.Config): DockerOptions => {
         ...(docker.hostname != null && {hostname: hostnameOf(docker.hostname)}),
         ...(docker.uts != null && {uts: utsOf(docker.uts)}),
         ...(docker.shmSize != null && {shmSize: shmSizeOf(docker.shmSize)}),
+        ...(docker.homeVolume != null && {homeVolume: homeVolumeOf(docker.homeVolume)}),
         ...(docker.volumes != null && {volumes: volumesOf(docker.volumes)}),
         ...(docker.mounts != null && {mounts: mountsOf(docker.mounts)}),
     }
@@ -60,4 +61,9 @@ const utsOf = (input: unknown): "host" => {
 const shmSizeOf = (input: unknown): string => {
     if (typeof input === "string" && SIZE.test(input)) return input
     throw new ConfigError(`config.docker.shmSize takes a size such as "512m" or "1g": ${JSON.stringify(input)}`)
+}
+
+const homeVolumeOf = (input: unknown): string => {
+    if (typeof input === "string" && /^[a-zA-Z0-9][a-zA-Z0-9_.-]+$/.test(input)) return input
+    throw new ConfigError(`config.docker.homeVolume takes a Docker volume name, such as "shared_home": ${JSON.stringify(input)}`)
 }
