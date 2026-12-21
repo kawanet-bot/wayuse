@@ -33,7 +33,7 @@ export interface TerminalSessionOptions {
     term: SessionTerminal
     /** Called once the WebSocket is open, as the command starts. */
     onOpen?(): void
-    /** Ends the session when it aborts, as when the page leaves. */
+    /** Ends the session when it aborts, as when the page leaves. A signal aborted already starts nothing. */
     signal?: AbortSignal
 }
 
@@ -41,6 +41,8 @@ export interface TerminalSessionOptions {
  * Runs the command in a terminal of the size of this one, and resolves to how it ended, or to nothing when the WebSocket closes before then.
  */
 export const runInTerminal = ({url, protocols, request, term, onOpen, signal}: TerminalSessionOptions) => new Promise<ExecExit | undefined>(resolve => {
+    if (signal?.aborted) return resolve(undefined)
+
     const ws = new WebSocket(url, protocols)
     ws.binaryType = "arraybuffer"
     const encoder = new TextEncoder()
