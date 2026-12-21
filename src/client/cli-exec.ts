@@ -20,6 +20,8 @@ type ExecExit = WayuseClient.ExecExit
 type ExecPause = WayuseClient.ExecPause
 type ExecResize = WayuseClient.ExecResize
 
+const NO_TERMINAL = "the image runs no command: its configuration has no terminal\n"
+
 // The low mark keeps the output busy while the server hears it may go on. The high one bounds the memory. The STDIN waits on the same marks.
 const HIGH_WATER = 1024 * 1024
 const LOW_WATER = 256 * 1024
@@ -144,7 +146,7 @@ const runExec = async (target: Target, io: CLIIO): Promise<number> => {
 
     // A refusal says nothing of itself. The likeliest one is told from the configuration.
     const {terminal} = await client.getConfig()
-    io.stderr.write(terminal ? `${url} refused the WebSocket\n` : "the image runs no command: its configuration has no terminal\n")
+    io.stderr.write(terminal ? `${url} refused the WebSocket\n` : NO_TERMINAL)
     return EXIT_FAILURE
 }
 
@@ -165,7 +167,11 @@ export const runNamedCommand: CommandHandler = async (args, io) => {
     if (name != null) return await runExec({run: name, tty: true}, io)
 
     const {terminal} = await clientOf(io).getConfig()
-    for (const [key, {description}] of Object.entries(terminal?.run ?? {})) {
+    if (!terminal) {
+        io.stderr.write(NO_TERMINAL)
+        return EXIT_FAILURE
+    }
+    for (const [key, {description}] of Object.entries(terminal.run ?? {})) {
         io.stdout.write(description ? `${key}  ${description}\n` : `${key}\n`)
     }
     return 0

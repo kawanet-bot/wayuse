@@ -227,9 +227,11 @@ describe(TITLE, () => {
     it("says so when the image runs no command", async () => {
         const server = await listen(resolveConfig({}, "wayuse.config.ts"))
         try {
-            const {code, stderr} = await server.run(["exec", "hostname"])
-            assert.equal(code, 95)
-            assert.equal(stderr, "the image runs no command: its configuration has no terminal\n")
+            for (const args of [["exec", "hostname"], ["run"]]) {
+                const {code, stderr} = await server.run(args)
+                assert.equal(code, 95)
+                assert.equal(stderr, "the image runs no command: its configuration has no terminal\n")
+            }
         } finally {
             await server.close()
         }
