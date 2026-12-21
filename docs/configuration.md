@@ -66,6 +66,8 @@ Every item may be left out.
 | `docker.hostname` | the id of the container | The host name in the container, as `docker run --hostname` gives it. Not with `docker.uts`. |
 | `docker.uts` | none | `"host"` gives the container the host name of the host, as `docker run --uts=host` does. Not with `docker.hostname`. |
 | `docker.shmSize` | enough for the screens | The size of `/dev/shm`, as `docker run --shm-size` gives it. |
+| `docker.volumes` | none | Paths of the host to bind into the container, each as `docker run -v` takes it, such as `"./data:/data:ro"`. A path that starts with `./` or `../` begins at the directory of the configuration. A path that is missing is made. |
+| `docker.mounts` | none | Paths of the host to bind into the container, each as `docker run --mount` takes it, such as `"type=bind,source=./data,target=/data,readonly"`. The paths are the same as of `docker.volumes`. A path that is missing is an error. |
 | `devcontainer` | none | Properties of `devcontainer.json`, for `output.runner: "devcontainer"`. Each replaces the one of its name that a build writes. |
 | `node.version` | the Node.js that runs `@wayuse/build` | Node.js in the image, as a full version. `"none"` installs none, for an image of `docker.from` that has Node.js, as in [samples/node-26/](../packages/build/samples/node-26/). |
 | `apps.chrome` | not installed | Installs Google Chrome, with its HTTP API and authenticated DevTools WebSocket relay. |

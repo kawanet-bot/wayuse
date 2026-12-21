@@ -2,6 +2,7 @@
 
 import type {WayuseClient} from "wayuse"
 import {HOST_GATEWAY, SERVICE, VOLUME, passedOf, portsOf, shmSizeOf} from "./compose.ts"
+import {rebaseOnto, rebasedMountOf, rebasedVolumeOf} from "./docker-binds.ts"
 import {homeOf} from "./dockerfile-user.ts"
 import type {BuildOptions} from "./dockerfile.ts"
 import {generatedBy} from "./generated.ts"
@@ -35,6 +36,25 @@ ${shellDefaultsOf({WAYUSE_IMAGE: imageOf(options)})}
 exec docker build -t "$WAYUSE_IMAGE" "$@" "$(dirname "$0")"
 `.trimStart()
 
+// The directory of the configuration, where a path of docker.volumes and docker.mounts that starts with ./ or ../ begins.
+const PROJECT_DIR = "$PROJECT_DIR"
+
+const bindArgsOf = (options: BuildOptions): string => {
+    const rebase = rebaseOnto(PROJECT_DIR)
+    const {volumes = [], mounts = []} = options.docker ?? {}
+    const lines = [
+        ...volumes.map(volume => `    -v "${rebasedVolumeOf(volume, rebase)}" \\`),
+        ...mounts.map(mount => `    --mount "${rebasedMountOf(mount, rebase)}" \\`),
+    ]
+    return lines.map(line => `${line}\n`).join("")
+}
+
+const projectDirOf = (options: BuildOptions): string => {
+    if (!bindArgsOf(options).includes(PROJECT_DIR)) return ""
+    const dir = options.projectDir ? `/${options.projectDir}` : ""
+    return `PROJECT_DIR=$(cd "$(dirname "$0")${dir}" && pwd)\n`
+}
+
 const runOptionsOf = (config: Resolved, options: BuildOptions): string => {
     const {hostname, uts} = options.docker ?? {}
     const lines = Object.keys(passedOf(config)).map(name => `    -e ${name} \\`)
@@ -54,13 +74,13 @@ ${headerOf(config)}
 set -eu
 
 # A value in the environment wins, such as one that EnvironmentFile= of a systemd unit gives.
-${shellDefaultsOf({WAYUSE_IMAGE: imageOf(options), ...passedOf(config)})}
+${shellDefaultsOf({WAYUSE_IMAGE: imageOf(options), ...passedOf(config)})}${projectDirOf(options)}
 # The container gets the variables named here alone, so a private key in the environment stays out.
 exec docker run --rm --name ${containerOf(options)} \\
     --shm-size ${shmSizeOf(config, options)} \\
     --add-host ${HOST_GATEWAY} \\
 ${runOptionsOf(config, options)}
     -v ${volumeOf(options)}:${homeOf(config.user)} \\
-    "$@" \\
+${bindArgsOf(options)}    "$@" \\
     "$WAYUSE_IMAGE"
 `.trimStart()

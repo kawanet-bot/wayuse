@@ -2,6 +2,8 @@
 
 import type {WayuseClient} from "wayuse"
 import {MAX_OUTPUTS} from "../screen/outputs.ts"
+import {composeMountOf} from "./compose-mount.ts"
+import {rebaseFrom, rebasedVolumeOf} from "./docker-binds.ts"
 import {homeOf} from "./dockerfile-user.ts"
 import {type BuildOptions, PORT} from "./dockerfile.ts"
 import {generatedBy} from "./generated.ts"
@@ -75,6 +77,18 @@ const hostLineOf = (options: BuildOptions): string => {
     return ""
 }
 
+const bindLinesOf = (options: BuildOptions): string => {
+    const rebase = rebaseFrom(options.projectDir ?? "")
+    const {volumes = [], mounts = []} = options.docker ?? {}
+    const lines = volumes.map(volume => `      - ${JSON.stringify(rebasedVolumeOf(volume, rebase))}`)
+    for (const mount of mounts.map(mount => composeMountOf(mount, rebase))) {
+        lines.push(`      - type: ${mount.type}`, `        source: ${JSON.stringify(mount.source)}`, `        target: ${JSON.stringify(mount.target)}`)
+        if (mount.read_only) lines.push("        read_only: true")
+        lines.push("        bind:", `          create_host_path: ${mount.bind.create_host_path}`)
+    }
+    return lines.join("\n")
+}
+
 /**
  * compose.yml
  */
@@ -102,4 +116,5 @@ ${portLinesOf(config, options) || "↵"}
 ${environmentOf(config)}
     volumes:
       - "${VOLUME}:${homeOf(config.user)}"
+${bindLinesOf(options) || "↵"}
 `.trimStart().replace(/^↵\n/gm, "")

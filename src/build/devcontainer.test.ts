@@ -35,6 +35,26 @@ describe(TITLE, () => {
         assert.equal("appPort" in shared, false)
     })
 
+    it("binds the paths of docker.volumes and docker.mounts from the folder that the editor opens", () => {
+        const docker = {
+            ports: ["127.0.0.1:9580:9580"],
+            volumes: ["./packages/server:/opt/server:ro", "/srv/data:/data"],
+            mounts: ["source=./packages/wayuse,target=/opt/wayuse,type=bind,readonly", "type=bind,src=../shared,dst=/shared"],
+        }
+        const json = parse(devcontainerOf(config, {docker}))
+        assert.deepEqual(json.runArgs, [
+            "--shm-size=400m",
+            "--add-host=host.docker.internal:host-gateway",
+            "--volume=${localWorkspaceFolder}/packages/server:/opt/server:ro",
+            "--volume=/srv/data:/data",
+        ])
+        assert.deepEqual(json.mounts, [
+            "source=${localWorkspaceFolderBasename}_wayuse_home,target=/home/wayuse,type=volume",
+            "source=${localWorkspaceFolder}/packages/wayuse,target=/opt/wayuse,type=bind,readonly",
+            "type=bind,src=${localWorkspaceFolder}/../shared,dst=/shared",
+        ])
+    })
+
     it("replaces a property with the one of its name in devcontainer of the configuration", () => {
         const runArgs = ["--shm-size=400m", "--env-file=${localWorkspaceFolder}/.env"]
         const json = parse(devcontainerOf(config, {devcontainer: {runArgs, build: {dockerfile: "Dockerfile", cacheFrom: "example/wayuse"}, forwardPorts: [9580]}}))
