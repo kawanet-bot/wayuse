@@ -13,7 +13,6 @@ export default defineConfig({
         from: "node:26-trixie",
         ports: [
             "0.0.0.0:9580:9580",
-            "127.0.0.1:9222:9223",
         ],
         hostname: pkg.name,
     },
@@ -31,21 +30,12 @@ export default defineConfig({
                 BrowserAddPersonEnabled: false,
             },
         },
-        redir: {
-            ports: {
-                9223: "127.0.0.1:9222",
-            },
-        },
     },
     timezone: "Asia/Tokyo",
     screen: {
         outputs: 1,
         width: 1280,
         height: 960,
-        minWidth: 768,
-        minHeight: 768,
-        maxWidth: 1920,
-        maxHeight: 1920,
     },
     packages: [
         "fonts-noto-core",
@@ -53,12 +43,36 @@ export default defineConfig({
         "fonts-noto-color-emoji",
         "git",
         "make",
+        "vim",
     ],
     terminal: {
-        run: {
-            bash: {command: "/usr/bin/bash", description: "Open a Bash shell"},
-        },
         sudo: true,
+        run: {
+            bash: {
+                command: "/usr/bin/bash",
+                description: "Bash shell",
+            },
+            claude: {
+                command: "command -v claude || curl -fsSL https://claude.ai/install.sh | bash && cd \"${PROJECT_ROOT:-.}\" && exec claude",
+                description: "Claude Code CLI",
+            },
+            codex: {
+                command: "command -v codex || curl -fsSL https://chatgpt.com/codex/install.sh | CODEX_NON_INTERACTIVE=1 bash && cd \"${PROJECT_ROOT:-.}\" && exec codex --sandbox danger-full-access --ask-for-approval on-request",
+                description: "Codex CLI",
+            },
+            antigravity: {
+                command: "command -v agy || curl -fsSL https://antigravity.google/cli/install.sh | bash && cd \"${PROJECT_ROOT:-.}\" && exec agy",
+                description: "Antigravity CLI",
+            },
+            grok: {
+                command: "command -v grok || curl -fsSL https://grok.com/product/build/install.sh | bash && cd \"${PROJECT_ROOT:-.}\" && exec grok",
+                description: "Grok CLI",
+            },
+            copilot: {
+                command: "command -v copilot || curl -fsSL https://gh.io/copilot-install | bash && cd \"${PROJECT_ROOT:-.}\" && exec copilot",
+                description: "Copilot CLI",
+            },
+        },
     },
     devcontainer: {
         initializeCommand: "docker run --rm --user \"$(id -u):$(id -g)\" -e HOME=/tmp -v \"${localWorkspaceFolder}:/w\" -w /w node:26-trixie sh -c 'SKIP_CLEAN=YES npm install && npx wayuse build'",
@@ -68,6 +82,7 @@ export default defineConfig({
             "source=${localWorkspaceFolder}/packages/wayuse,target=/opt/wayuse/node_modules/wayuse,type=bind,readonly",
         ],
         containerEnv: {
+            PROJECT_ROOT: "${containerWorkspaceFolder}",
             WAYUSE_JWT_PUBLIC_KEY: "${localEnv:WAYUSE_JWT_PUBLIC_KEY}",
         },
     },

@@ -1,5 +1,6 @@
 {
   "include": [
+    "packages/build/samples",
     "packages/*/types/",
     "src/",
     "*.ts"

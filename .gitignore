@@ -13,9 +13,9 @@
 .codex
 .copilot
 .cursor
-.devcontainer/Dockerfile
 .devcontainer/rootfs
 .env
+.env.*
 .gemini
 .idea
 .mcp.json

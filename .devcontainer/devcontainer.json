@@ -11,8 +11,7 @@
     "--hostname=wayuse-workspace"
   ],
   "appPort": [
-    "0.0.0.0:9580:9580",
-    "127.0.0.1:9222:9223"
+    "0.0.0.0:9580:9580"
   ],
   "mounts": [
     "source=${localWorkspaceFolderBasename}_wayuse_home,target=/home/wayuse,type=volume",
@@ -21,6 +20,7 @@
   ],
   "initializeCommand": "docker run --rm --user \"$(id -u):$(id -g)\" -e HOME=/tmp -v \"${localWorkspaceFolder}:/w\" -w /w node:26-trixie sh -c 'SKIP_CLEAN=YES npm install && npx wayuse build'",
   "containerEnv": {
+    "PROJECT_ROOT": "${containerWorkspaceFolder}",
     "WAYUSE_JWT_PUBLIC_KEY": "${localEnv:WAYUSE_JWT_PUBLIC_KEY}"
   }
 }
