@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import {describe, it} from "node:test"
 import {ConfigError} from "./config/config-check.ts"
-import {projectPathOf, rebaseFrom, rebaseOnto, rebasedMountOf, rebasedVolumeOf, shellDirOf, workspacePathOf} from "./docker-binds.ts"
+import {projectPathOf, rebaseFrom, rebaseOnto, rebasedMountOf, shellDirOf, workspacePathOf} from "./docker-binds.ts"
 
 const TITLE = "build/docker-binds.test.ts"
 
@@ -68,11 +68,17 @@ describe(TITLE, () => {
         assert.equal(shellDirOf("../my configs"), "/../my configs")
     })
 
-    it("changes the path of a volume alone", () => {
+    it("changes the start of a volume alone, with the rest as it is written", () => {
         const rebase = rebaseOnto("$PROJECT_DIR")
-        assert.equal(rebasedVolumeOf("./packages/server:/opt/server:ro", rebase), "$PROJECT_DIR/packages/server:/opt/server:ro")
-        assert.equal(rebasedVolumeOf("./data:/data", rebase), "$PROJECT_DIR/data:/data")
-        assert.equal(rebasedVolumeOf("/srv/data:/data:rw", rebase), "/srv/data:/data:rw")
+        assert.equal(rebase("./packages/server:/opt/server:ro"), "$PROJECT_DIR/packages/server:/opt/server:ro")
+        assert.equal(rebase("../shared:/shared/../x:rw"), "$PROJECT_DIR/../shared:/shared/../x:rw")
+        assert.equal(rebase("/srv/data:/data:rw"), "/srv/data:/data:rw")
+        assert.equal(rebaseFrom("../..")("./data:/a/./b"), "../../data:/a/./b")
+    })
+
+    it("keeps a path of a compose file that is below its directory as a path, not as the name of a volume", () => {
+        assert.equal(rebaseFrom("config")("./data"), "./config/data")
+        assert.equal(rebaseFrom("config")("../shared"), "./config/../shared")
     })
 
     it("changes the path of a mount alone, with the other words as they are written", () => {

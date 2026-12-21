@@ -97,11 +97,11 @@ describe(TITLE, () => {
         assert.equal(dockerOf({}).mounts, undefined)
     })
 
-    it("refuses docker.volumes and docker.mounts that bind no path of the host", () => {
+    it("refuses docker.volumes and docker.mounts that the generated files could not say as they are", () => {
         const refused: [string, unknown][] = [
-            ["a named volume", {volumes: ["data:/data"]}],
+            ["a variable in docker.volumes", {volumes: ["./data:/$DATA"]}],
             ["a volume in docker.mounts", {mounts: ["type=volume,source=data,target=/data"]}],
-            ["a bind of docker.mounts in docker.volumes", {volumes: ["type=bind,source=./data,target=/data"]}],
+            ["a variable in docker.mounts", {mounts: ["type=bind,source=./data,target=/$DATA"]}],
             ["a string in place of a list", {volumes: "./data:/data"}],
             ["null items", {mounts: [null]}],
         ]

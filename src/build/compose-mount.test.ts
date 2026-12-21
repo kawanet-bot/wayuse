@@ -47,11 +47,11 @@ describe(TITLE, () => {
             ["no type, which is a volume", "source=./data,target=/data"],
             ["no target", "type=bind,source=./data"],
             ["a named source", "type=bind,source=data,target=/data"],
-            ["a target that is not from the root", "type=bind,source=./data,target=data"],
             ["an option of another form", "type=bind,source=./data,target=/data,bind-propagation=rprivate"],
             ["a key twice", "type=bind,source=./data,src=./other,target=/data"],
             ["a value that is no boolean", "type=bind,source=./data,target=/data,readonly=maybe"],
             ["a quote", "type=bind,source=./da\"ta,target=/data"],
+            ["a variable", "type=bind,source=./data,target=/$DATA"],
         ]
         for (const [name, mount] of refused) {
             assert.throws(() => composeMountOf(mount, asIs), ConfigError, name)

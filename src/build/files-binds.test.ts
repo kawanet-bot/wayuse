@@ -40,6 +40,21 @@ describe(TITLE, () => {
         assert.match(run, /^ {4}--mount "source=\$PROJECT_DIR\/packages\/wayuse,target=\/opt\/wayuse,type=bind,readonly" \\\n {4}--mount "type=bind,src=\$PROJECT_DIR\/\.\.\/shared,dst=\/shared" \\\n {4}"\$@" \\$/m)
     })
 
+    it("escapes in docker-run.sh what the shell would read in the binds, and leaves PROJECT_DIR to expand", () => {
+        const odd = {ports: [], volumes: ["./da`ta:/da\\ta"], mounts: ["type=bind,source=./da`ta,target=/da\\ta"]}
+        const run = generatedFilesOf(config, {runner: "sh", docker: odd})["docker-run.sh"]!
+        assert.match(run, /^ {4}-v "\$PROJECT_DIR\/da\\`ta:\/da\\\\ta" \\$/m)
+        assert.match(run, /^ {4}--mount "type=bind,source=\$PROJECT_DIR\/da\\`ta,target=\/da\\\\ta" \\$/m)
+    })
+
+    it("writes in compose.yml the same binds as the YAML text, with a backslash as a pair", () => {
+        const odd = {ports: [], volumes: ["./da`ta:/da\\ta"], mounts: ["type=bind,source=./da`ta,target=/da\\ta"]}
+        const compose = generatedFilesOf(config, {docker: odd})["compose.yml"]!
+        assert.match(compose, /^ {6}- "\.\/da`ta:\/da\\\\ta"$/m)
+        assert.match(compose, /^ {8}source: "\.\/da`ta"$/m)
+        assert.match(compose, /^ {8}target: "\/da\\\\ta"$/m)
+    })
+
     it("takes the directory of docker-run.sh for the directory of the configuration where they are the same", () => {
         const run = generatedFilesOf(config, {runner: "sh", docker})["docker-run.sh"]!
         assert.match(run, /^PROJECT_DIR=\$\(cd "\$\(dirname "\$0"\)" && pwd\)$/m)

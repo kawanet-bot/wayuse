@@ -2,11 +2,11 @@
 
 import type {WayuseClient} from "wayuse"
 import {HOST_GATEWAY, SERVICE, VOLUME, passedOf, portsOf, shmSizeOf} from "./compose.ts"
-import {rebaseOnto, rebasedMountOf, rebasedVolumeOf, shellDirOf} from "./docker-binds.ts"
+import {rebaseOnto, rebasedMountOf, shellDirOf} from "./docker-binds.ts"
 import {homeOf} from "./dockerfile-user.ts"
 import type {BuildOptions} from "./dockerfile.ts"
 import {generatedBy} from "./generated.ts"
-import {shellDefaultsOf} from "./shell-env.ts"
+import {escapeInQuotes, shellDefaultsOf} from "./shell-env.ts"
 
 type Resolved = WayuseClient.Config
 
@@ -43,15 +43,15 @@ const bindArgsOf = (options: BuildOptions): string => {
     const rebase = rebaseOnto(PROJECT_DIR)
     const {volumes = [], mounts = []} = options.docker ?? {}
     const lines = [
-        ...volumes.map(volume => `    -v "${rebasedVolumeOf(volume, rebase)}" \\`),
-        ...mounts.map(mount => `    --mount "${rebasedMountOf(mount, rebase)}" \\`),
+        ...volumes.map(volume => `    -v "${rebase(escapeInQuotes(volume))}" \\`),
+        ...mounts.map(mount => `    --mount "${rebasedMountOf(escapeInQuotes(mount), rebase)}" \\`),
     ]
     return lines.map(line => `${line}\n`).join("")
 }
 
 const projectDirOf = (options: BuildOptions): string => {
     if (!bindArgsOf(options).includes(PROJECT_DIR)) return ""
-    return `PROJECT_DIR=$(cd "$(dirname "$0")${shellDirOf(options.projectDir ?? "")}" && pwd)\n`
+    return `PROJECT_DIR=$(cd "$(dirname "$0")${escapeInQuotes(shellDirOf(options.projectDir ?? ""))}" && pwd)\n`
 }
 
 const runOptionsOf = (config: Resolved, options: BuildOptions): string => {

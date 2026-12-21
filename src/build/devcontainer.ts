@@ -2,7 +2,7 @@
 
 import type {WayuseClient} from "wayuse"
 import {HOST_GATEWAY, VOLUME, portsOf, shmSizeOf} from "./compose.ts"
-import {type Rebase, rebaseOnto, rebasedMountOf, rebasedVolumeOf} from "./docker-binds.ts"
+import {type Rebase, rebaseOnto, rebasedMountOf} from "./docker-binds.ts"
 import {homeOf} from "./dockerfile-user.ts"
 import type {BuildOptions} from "./dockerfile.ts"
 import {generatedBy} from "./generated.ts"
@@ -23,7 +23,7 @@ const runArgsOf = (config: Resolved, options: BuildOptions): string[] => {
     const args = [`--shm-size=${shmSizeOf(config, options)}`, `--add-host=${HOST_GATEWAY}`]
     if (hostname) args.push(`--hostname=${hostname}`)
     if (uts) args.push(`--uts=${uts}`)
-    args.push(...volumes.map(volume => `--volume=${rebasedVolumeOf(volume, rebaseOf(options))}`))
+    args.push(...volumes.map(volume => `--volume=${rebaseOf(options)(volume)}`))
     return args
 }
 

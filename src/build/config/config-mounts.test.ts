@@ -6,30 +6,33 @@ import {mountsOf, parseMount, volumesOf} from "./config-mounts.ts"
 const TITLE = "build/config/config-mounts.test.ts"
 
 describe(TITLE, () => {
-    it("takes the binds of docker run -v, with a path of the configuration or of the root", () => {
-        const volumes = ["./data:/data", "./data:/data:ro", "../shared:/shared:rw", "/srv/data:/data", "./my data:/data"]
+    it("takes the binds of docker run -v as they are, and leaves the rest to Docker", () => {
+        const volumes = [
+            "./data:/data",
+            "./data:/data:ro",
+            "../shared:/shared:rw",
+            "/srv/data:/data",
+            "./my data:/data",
+            "./data:/data:ro,z",
+            "./data:/data:Z",
+            "./da,ta:/data",
+            "./da\"ta:/data",
+            "./da`ta:/data",
+            "./da\\ta:/data",
+            "data:/data",
+            "/data",
+        ]
         assert.deepEqual(volumesOf(volumes), volumes)
         assert.deepEqual(volumesOf([]), [])
     })
 
-    it("refuses what is not a bind of docker run -v", () => {
+    it("refuses what is not a string of docker run -v, and a dollar", () => {
         const refused: [string, unknown][] = [
-            ["a named volume", "data:/data"],
-            ["an anonymous volume", "/data"],
-            ["a path of the home", "~/data:/data"],
-            ["a target that is not from the root", "./data:data"],
-            ["a mode of another kind", "./data:/data:z"],
-            ["an empty mode", "./data:/data:"],
-            ["a third colon", "./data:/data:ro:ro"],
-            ["a drive", "C:\\data:/data"],
-            ["a comma", "./data:/da,ta"],
-            ["a quote", "./da\"ta:/data"],
-            ["a variable", "./data:/$DATA"],
-            ["a backquote", "./`id`:/data"],
-            ["a backslash", "./da\\ta:/data"],
-            ["a new line", "./data:/data\n"],
-            ["an empty one", ""],
+            ["a variable in the path", "./$DATA:/data"],
+            ["a variable in the target", "./data:/$DATA"],
+            ["a variable in braces", "${HOME}/data:/data"],
             ["a number", 1],
+            ["null", null],
         ]
         for (const [name, volume] of refused) {
             assert.throws(() => volumesOf([volume]), ConfigError, name)
@@ -43,6 +46,10 @@ describe(TITLE, () => {
             "source=./data,target=/data,type=bind,readonly",
             "type=bind,src=../shared,dst=/shared,ro",
             "type=bind,source=/srv/data,destination=/data,readonly=false",
+            "type=bind,source=./my data,target=/data",
+            "type=bind,source=./da:ta,target=/data",
+            "type=bind,source=./da`ta,target=/data",
+            "type=bind,source=./da\\ta,target=/data",
         ]
         assert.deepEqual(mountsOf(mounts), mounts)
         assert.deepEqual(mountsOf([]), [])
@@ -61,8 +68,7 @@ describe(TITLE, () => {
             ["no type, which is a volume", "source=./data,target=/data"],
             ["no source", "type=bind,target=/data"],
             ["no target", "type=bind,source=./data"],
-            ["a named source", "type=bind,source=data,target=/data"],
-            ["a target that is not from the root", "type=bind,source=./data,target=data"],
+            ["a source that Docker Compose would take for a path of its own", "type=bind,source=data,target=/data"],
             ["an option of another form", "type=bind,source=./data,target=/data,bind-propagation=rprivate"],
             ["a key twice", "type=bind,source=./data,source=./other,target=/data"],
             ["a key twice in two spellings", "type=bind,source=./data,src=./other,target=/data"],
@@ -71,10 +77,8 @@ describe(TITLE, () => {
             ["a key with no value", "type=bind,source=./data,target=/data,readonly="],
             ["a comma at the end", "type=bind,source=./data,target=/data,"],
             ["a comma in a path", "type=bind,source=./da,ta,target=/data"],
-            ["a colon in a path", "type=bind,source=./da:ta,target=/data"],
-            ["a quote", "type=bind,source=./da\"ta,target=/data"],
+            ["a quote, which is how --mount reads a comma", "type=bind,source=./da\"ta,target=/data"],
             ["a variable", "type=bind,source=./data,target=/$DATA"],
-            ["a new line", "type=bind,source=./data,target=/data\n"],
             ["an empty one", ""],
             ["a number", 1],
         ]

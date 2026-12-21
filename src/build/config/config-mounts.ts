@@ -2,13 +2,8 @@
 
 import {ConfigError} from "./config-check.ts"
 
-// The generated files write a path as it is, so what shell syntax, YAML and the separators of Docker would read is left out.
-const PATH = /^[^\x00-\x1f\x7f"$`\\,:]+$/
-
 // A path of the host starts at the directory of the configuration, or at the root.
 const HOST_PATH = /^(?:\.{1,2})?\//
-
-const MODES = ["ro", "rw"]
 
 // The keys of docker run --mount that a bind takes, with the spellings of each.
 const MOUNT_KEYS = new Map([
@@ -31,35 +26,21 @@ export interface ParsedMount {
 }
 
 /**
- * Whether a path has none of the characters that the generated files would read as syntax.
- */
-export const isPathText = (path: string): boolean => PATH.test(path)
-
-const isHostPath = (path: string): boolean => HOST_PATH.test(path) && isPathText(path)
-
-const isContainerPath = (path: string): boolean => path.startsWith("/") && isPathText(path)
-
-const isVolume = (input: unknown): boolean => {
-    if (typeof input !== "string") return false
-    const [source, target, mode, ...rest] = input.split(":")
-    if (source == null || target == null || rest.length > 0) return false
-    if (mode != null && !MODES.includes(mode)) return false
-    return isHostPath(source) && isContainerPath(target)
-}
-
-/**
- * The binds of docker.volumes, each as docker run -v takes it.
+ * The binds of docker.volumes, each as docker run -v takes it. Docker checks the rest.
  */
 export const volumesOf = (input: unknown): string[] => {
     if (!Array.isArray(input)) throw new ConfigError(`config.docker.volumes must be a list: ${JSON.stringify(input)}`)
     for (const volume of input) {
-        if (!isVolume(volume)) throw new ConfigError(`config.docker.volumes takes binds as docker run -v takes them, such as "./data:/data:ro": ${JSON.stringify(volume)}`)
+        // A dollar is a variable to Docker Compose and to a dev container, and the text is written as it is.
+        if (typeof volume !== "string" || volume.includes("$")) throw new ConfigError(`config.docker.volumes takes strings as docker run -v takes them, without a dollar, such as "./data:/data:ro": ${JSON.stringify(volume)}`)
     }
     return input
 }
 
 const bindOf = (input: unknown): ParsedMount | undefined => {
     if (typeof input !== "string") return undefined
+    // A quote is how --mount reads a comma in a value, which this parser does not.
+    if (/["$]/.test(input)) return undefined
     const found = new Map<string, string>()
     for (const part of input.split(",")) {
         const at = part.indexOf("=")
@@ -72,7 +53,8 @@ const bindOf = (input: unknown): ParsedMount | undefined => {
     const target = found.get("target")
     const readOnly = found.get("readOnly")
     if (found.get("type") !== "bind" || source == null || target == null) return undefined
-    if (!isHostPath(source) || !isContainerPath(target)) return undefined
+    // docker run --mount refuses a source with no ./ in front, and Docker Compose takes it for a path of its own.
+    if (!HOST_PATH.test(source)) return undefined
     if (readOnly != null && !BOOLEANS.includes(readOnly)) return undefined
     return {source, target, readOnly: readOnly === "true"}
 }
@@ -82,7 +64,7 @@ const bindOf = (input: unknown): ParsedMount | undefined => {
  */
 export const parseMount = (input: unknown): ParsedMount => {
     const mount = bindOf(input)
-    if (mount == null) throw new ConfigError(`config.docker.mounts takes binds as docker run --mount takes them, such as "type=bind,source=./data,target=/data,readonly": ${JSON.stringify(input)}`)
+    if (mount == null) throw new ConfigError(`config.docker.mounts takes binds as docker run --mount takes them, without a dollar or a quote, such as "type=bind,source=./data,target=/data,readonly": ${JSON.stringify(input)}`)
     return mount
 }
 

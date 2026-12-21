@@ -1,13 +1,15 @@
 // The paths of docker.volumes and docker.mounts, which a file of the build directory says from where it is.
 
-import {posix, relative, sep} from "node:path"
+import {relative, sep} from "node:path"
 import {ConfigError} from "./config/config-check.ts"
-import {isPathText} from "./config/config-mounts.ts"
 
 /** Turns a path of the configuration into the one the file says. A path from the root stays as it is. */
 export type Rebase = (source: string) => string
 
 const RELATIVE = /^\.{1,2}\//
+
+// The path to the directory of the configuration is written into the files, and the shell expands it at run time, so it has none of what Docker or the shell would read.
+const DIR = /^[^\x00-\x1f\x7f"$`\\,:]+$/
 
 const slashed = (path: string): string => path.split(sep).join("/")
 
@@ -27,9 +29,8 @@ export const workspacePathOf = (outdir: string, root: string): string => {
     return slashed(relative(names.slice(0, at).join(sep) || sep, root))
 }
 
-// The path goes into the files as a path of docker.volumes does, so it has to be one that those take.
 const checkedDir = (dir: string): string => {
-    if (dir !== "" && !isPathText(dir)) throw new ConfigError(`config.docker.volumes and config.docker.mounts take no path from ./ or ../, as the path to the directory of the configuration has a character that they refuse: ${JSON.stringify(dir)}`)
+    if (dir !== "" && !DIR.test(dir)) throw new ConfigError(`config.docker.volumes and config.docker.mounts take no path from ./ or ../, as the path to the directory of the configuration has a character that they refuse: ${JSON.stringify(dir)}`)
     return dir
 }
 
@@ -49,7 +50,9 @@ export const rebaseOnto = (base: string, dir = ""): Rebase => source => {
  */
 export const rebaseFrom = (dir: string): Rebase => source => {
     if (!RELATIVE.test(source)) return source
-    const path = posix.join(checkedDir(dir), source)
+    const checked = checkedDir(dir)
+    if (checked === "") return source
+    const path = `${checked}/${source.startsWith("./") ? source.slice(2) : source}`
     // A path with no ./ in front is the name of a volume to Docker Compose.
     return RELATIVE.test(path) ? path : `./${path}`
 }
@@ -60,14 +63,6 @@ export const rebaseFrom = (dir: string): Rebase => source => {
 export const shellDirOf = (dir: string): string => {
     const checked = checkedDir(dir)
     return checked === "" ? "" : `/${checked}`
-}
-
-/**
- * A bind of docker.volumes, as docker run -v takes it, with its path rebased and nothing else changed.
- */
-export const rebasedVolumeOf = (volume: string, rebase: Rebase): string => {
-    const at = volume.indexOf(":")
-    return rebase(volume.slice(0, at)) + volume.slice(at)
 }
 
 /**
