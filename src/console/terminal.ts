@@ -52,7 +52,11 @@ fit.fit()
 // As the window or the zoom changes, the terminal takes as many cells as fit, and the command is told the new size.
 new ResizeObserver(() => fit.fit()).observe($("terminal"))
 
-$("reload").addEventListener("click", () => location.reload())
+// Each history entry opens a fresh terminal or the menu, including a page restored from cache.
+window.addEventListener("popstate", () => location.reload())
+window.addEventListener("pageshow", event => {
+    if (event.persisted) location.reload()
+})
 
 client.getStatus().then(status => {
     hostname = status.os.hostname
@@ -96,7 +100,10 @@ const choose = async (): Promise<void> => {
         label.textContent = name
         button.append(label)
         if (description) button.append(description)
-        button.addEventListener("click", () => start(name).catch(failed))
+        button.addEventListener("click", () => {
+            history.pushState({run: name}, "")
+            start(name).catch(failed)
+        })
         choices.append(button)
     }
     setState("choosing")
@@ -104,4 +111,7 @@ const choose = async (): Promise<void> => {
     choices.querySelector("button")?.focus()
 }
 
-choose().catch(failed)
+const run = history.state?.run
+$("reload").onclick = () => history.state?.run ? history.back() : location.reload()
+if (run) start(run).catch(failed)
+else choose().catch(failed)

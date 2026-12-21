@@ -68,7 +68,8 @@ One to keep belongs in `packages` of the [configuration](configuration.md#the-it
 
 Open `/console/terminal/` in the [console](console.md) and choose a name to start it. Opening the page alone starts nothing.
 The terminal fills the window, and shows the colors of `xterm-256color`. Its size follows the window and the zoom of the browser.
-When the command ends, click the exit message to return to the list.
+Use Back to leave the session and return to the list, or click the exit message when the command ends.
+Forward starts the command again, as does reloading its page.
 
 ## PROTOCOL
 
