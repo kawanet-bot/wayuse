@@ -58,6 +58,7 @@ Every item may be left out. [docs/configuration.md](https://github.com/kawanet/w
 | `docker.hostname` | the id of the container | The host name in the container. Not with `docker.uts`. |
 | `docker.uts` | none | `"host"` gives the container the host name of the host. Not with `docker.hostname`. |
 | `docker.shmSize` | enough for the screens | The size of `/dev/shm`. |
+| `docker.homeVolume` | `<project>_home_<user>` | The Docker volume name for the user's home, shared by all three runners. |
 | `docker.volumes` | none | Paths of the host to bind into the container, as `docker run -v` takes them. |
 | `docker.mounts` | none | Paths of the host to bind into the container, as `docker run --mount` takes them. |
 | `node.version` | the Node.js that runs the build | Node.js in the image. |
