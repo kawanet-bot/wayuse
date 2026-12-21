@@ -1,7 +1,7 @@
 // devcontainer.json beside the Dockerfile, for an editor to start the image as a dev container.
 
 import type {WayuseClient} from "wayuse"
-import {HOST_GATEWAY, VOLUME, portsOf, shmSizeOf} from "./compose.ts"
+import {HOST_GATEWAY, homeVolumeOf, portsOf, shmSizeOf} from "./compose.ts"
 import {type Rebase, rebaseOnto, rebasedMountOf} from "./docker-binds.ts"
 import {homeOf} from "./dockerfile-user.ts"
 import type {BuildOptions} from "./dockerfile.ts"
@@ -11,9 +11,6 @@ type Resolved = WayuseClient.Config
 
 const headerOf = (config: Resolved): string =>
     `// ${generatedBy(config)}`
-
-// Named after the folder that is open, as Docker Compose names the volume after its project.
-const VOLUME_SOURCE = `\${localWorkspaceFolderBasename}_${VOLUME}`
 
 // The folder that the editor opens, from which the directory of the configuration is reached.
 const rebaseOf = (options: BuildOptions): Rebase => rebaseOnto("${localWorkspaceFolder}", options.workspaceDir)
@@ -29,7 +26,7 @@ const runArgsOf = (config: Resolved, options: BuildOptions): string[] => {
 
 const mountsOf = (config: Resolved, options: BuildOptions): string[] => {
     const {mounts = []} = options.docker ?? {}
-    return [`source=${VOLUME_SOURCE},target=${homeOf(config.user)},type=volume`, ...mounts.map(mount => rebasedMountOf(mount, rebaseOf(options)))]
+    return [`source=${homeVolumeOf(config, options)},target=${homeOf(config.user)},type=volume`, ...mounts.map(mount => rebasedMountOf(mount, rebaseOf(options)))]
 }
 
 /**
