@@ -17,8 +17,9 @@ export default defineConfig({
     apps: {
         chrome: {
             channel: "stable",
-            env: {LANGUAGE: "en"},
-            // The defaults. What is written here replaces them.
+            env: {
+                LANGUAGE: "en",
+            },
             policies: {
                 BrowserGuestModeEnabled: false,
                 BrowserAddPersonEnabled: false,
@@ -46,7 +47,10 @@ export default defineConfig({
     ],
     terminal: {
         run: {
-            bash: {command: "/usr/bin/bash", description: "Open a Bash shell"},
+            bash: {
+                command: "/usr/bin/bash",
+                description: "Bash shell",
+            },
         },
         sudo: false,
     },
