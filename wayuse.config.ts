@@ -16,9 +16,9 @@ export default defineConfig({
         ],
         hostname: pkg.name,
         homeVolume: "wayuse_home_wayuse",
-        mounts: [
-            "source=./packages/server,target=/opt/wayuse/node_modules/@wayuse/server,type=bind,readonly",
-            "source=./packages/wayuse,target=/opt/wayuse/node_modules/wayuse,type=bind,readonly",
+        volumes: [
+            "./packages/server:/opt/wayuse/node_modules/@wayuse/server:ro",
+            "./packages/wayuse:/opt/wayuse/node_modules/wayuse:ro",
         ],
     },
     node: {
