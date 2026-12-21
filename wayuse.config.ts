@@ -10,13 +10,12 @@ export default defineConfig({
         name: "wayuse",
     },
     docker: {
-        // Share the home across worktrees and builds inside /w.
-        homeVolume: "wayuse_home_wayuse",
         from: "node:26-trixie",
         ports: [
             "0.0.0.0:9580:9580",
         ],
         hostname: pkg.name,
+        homeVolume: "wayuse_home_wayuse",
         mounts: [
             "source=./packages/server,target=/opt/wayuse/node_modules/@wayuse/server,type=bind,readonly",
             "source=./packages/wayuse,target=/opt/wayuse/node_modules/wayuse,type=bind,readonly",
