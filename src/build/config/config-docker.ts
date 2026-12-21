@@ -4,6 +4,7 @@ import type {WayuseBuild} from "@wayuse/build"
 import {DEFAULT_PORTS} from "../compose.ts"
 import {DEFAULT_FROM, type DockerOptions} from "../dockerfile.ts"
 import {ConfigError, isRecord, recordOf} from "./config-check.ts"
+import {mountsOf, volumesOf} from "./config-mounts.ts"
 
 // A reference to an image is one word of a Dockerfile. Docker checks the rest of its syntax itself.
 const FROM = /^\S+$/
@@ -21,7 +22,7 @@ const HOSTNAME = /^(?=.{1,64}$)[A-Za-z0-9_](?:[A-Za-z0-9_-]*[A-Za-z0-9_])?(?:\.[
  * How Docker builds the image and runs it. The resolved configuration does not have it.
  */
 export const dockerOf = (input: WayuseBuild.Config): DockerOptions => {
-    const docker = recordOf<WayuseBuild.DockerConfig>(isRecord(input) ? input.docker : undefined, "config.docker", ["from", "ports", "hostname", "uts", "shmSize"])
+    const docker = recordOf<WayuseBuild.DockerConfig>(isRecord(input) ? input.docker : undefined, "config.docker", ["from", "ports", "hostname", "uts", "shmSize", "volumes", "mounts"])
     // Docker refuses the two together.
     if (docker.hostname != null && docker.uts != null) throw new ConfigError("config.docker.hostname and config.docker.uts do not go together")
     return {
@@ -30,6 +31,8 @@ export const dockerOf = (input: WayuseBuild.Config): DockerOptions => {
         ...(docker.hostname != null && {hostname: hostnameOf(docker.hostname)}),
         ...(docker.uts != null && {uts: utsOf(docker.uts)}),
         ...(docker.shmSize != null && {shmSize: shmSizeOf(docker.shmSize)}),
+        ...(docker.volumes != null && {volumes: volumesOf(docker.volumes)}),
+        ...(docker.mounts != null && {mounts: mountsOf(docker.mounts)}),
     }
 }
 

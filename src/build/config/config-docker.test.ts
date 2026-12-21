@@ -88,6 +88,28 @@ describe(TITLE, () => {
         }
     })
 
+    it("keeps docker.volumes and docker.mounts as they are written", () => {
+        const volumes = ["./packages/server:/opt/server:ro", "/srv/data:/data"]
+        const mounts = ["source=./packages/wayuse,target=/opt/wayuse,type=bind,readonly"]
+        assert.deepEqual(dockerOf({docker: {volumes, mounts}}), {ports: ["127.0.0.1:9580:9580"], volumes, mounts})
+        assert.deepEqual(dockerOf({docker: {volumes: [], mounts: []}}), {ports: ["127.0.0.1:9580:9580"], volumes: [], mounts: []})
+        assert.equal(dockerOf({}).volumes, undefined)
+        assert.equal(dockerOf({}).mounts, undefined)
+    })
+
+    it("refuses docker.volumes and docker.mounts that the generated files could not say as they are", () => {
+        const refused: [string, unknown][] = [
+            ["a variable in docker.volumes", {volumes: ["./data:/$DATA"]}],
+            ["a volume in docker.mounts", {mounts: ["type=volume,source=data,target=/data"]}],
+            ["a variable in docker.mounts", {mounts: ["type=bind,source=./data,target=/$DATA"]}],
+            ["a string in place of a list", {volumes: "./data:/data"}],
+            ["null items", {mounts: [null]}],
+        ]
+        for (const [name, docker] of refused) {
+            assert.throws(() => dockerOf({docker} as WayuseBuild.Config), ConfigError, name)
+        }
+    })
+
     it("takes docker.uts of \"host\" alone, and not with docker.hostname, as Docker does", () => {
         const refused: unknown[] = ["private", "", "HOST", true]
         for (const uts of refused) {

@@ -14,6 +14,10 @@ export interface BuildOptions {
     terser?: boolean
     /** The directory of the configuration, as Docker Compose names its project after it. The scripts name the image and the volume the same way. Default: "wayuse". */
     project?: string
+    /** The path from the output directory to the directory of the configuration, for the paths of docker.volumes and docker.mounts. Default: the same directory. */
+    projectDir?: string
+    /** The path from the folder that an editor opens to the directory of the configuration, for a dev container. Default: the same directory. */
+    workspaceDir?: string
     /** output.runner of the configuration, as runnerOf checks it. Default: "compose". */
     runner?: Runner
     /** docker of the configuration, as dockerOf checks it. Default: the port published on this host alone. */
@@ -34,6 +38,10 @@ export interface DockerOptions {
     uts?: "host"
     /** The size of /dev/shm in place of the one for the screens. */
     shmSize?: string
+    /** Binds of the host, each as `docker run -v` takes it. */
+    volumes?: string[]
+    /** Binds of the host, each as `docker run --mount` takes it. */
+    mounts?: string[]
 }
 
 /** The default of docker.from. */

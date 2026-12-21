@@ -15,6 +15,10 @@ export default defineConfig({
             "0.0.0.0:9580:9580",
         ],
         hostname: pkg.name,
+        mounts: [
+            "source=./packages/server,target=/opt/wayuse/node_modules/@wayuse/server,type=bind,readonly",
+            "source=./packages/wayuse,target=/opt/wayuse/node_modules/wayuse,type=bind,readonly",
+        ],
     },
     node: {
         version: "none",
@@ -76,11 +80,6 @@ export default defineConfig({
     },
     devcontainer: {
         initializeCommand: "docker run --rm --user \"$(id -u):$(id -g)\" -e HOME=/tmp -v \"${localWorkspaceFolder}:/w\" -w /w node:26-trixie sh -c 'SKIP_CLEAN=YES npm install && npx wayuse build'",
-        mounts: [
-            "source=${localWorkspaceFolderBasename}_wayuse_home,target=/home/wayuse,type=volume",
-            "source=${localWorkspaceFolder}/packages/server,target=/opt/wayuse/node_modules/@wayuse/server,type=bind,readonly",
-            "source=${localWorkspaceFolder}/packages/wayuse,target=/opt/wayuse/node_modules/wayuse,type=bind,readonly",
-        ],
         containerEnv: {
             PROJECT_ROOT: "${containerWorkspaceFolder}",
             WAYUSE_JWT_PUBLIC_KEY: "${localEnv:WAYUSE_JWT_PUBLIC_KEY}",

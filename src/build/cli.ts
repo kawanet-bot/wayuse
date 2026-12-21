@@ -10,6 +10,7 @@ import {devcontainerOptionsOf} from "./config/config-devcontainer.ts"
 import {dockerOf} from "./config/config-docker.ts"
 import {findConfigFile, isFile} from "./config/config-file.ts"
 import {outputDirOf, runnerOf} from "./config/config-output.ts"
+import {projectPathOf, workspacePathOf} from "./docker-binds.ts"
 import {writeBuildDir} from "./files.ts"
 import {BUILD_USAGE} from "./usage.ts"
 import {VERSION} from "./version.ts"
@@ -79,8 +80,11 @@ export const CLI: typeof declared.CLI = async ({args}) => {
         const config = resolveConfig(input, basename(configFile))
         const dir = outputDirOf(input, options.dir)
         // Outside rootfs/, the scripts name the image after the directory, as Docker Compose names its project.
-        const project = basename(dirname(resolve(configFile)))
-        const files = await writeBuildDir(config, dir, {vars: consoleVarsOf(input), terser: consoleTerserOf(input), project, runner: runnerOf(input), docker: dockerOf(input), devcontainer: devcontainerOptionsOf(input)})
+        const root = dirname(resolve(configFile))
+        const project = basename(root)
+        const projectDir = projectPathOf(resolve(dir), root)
+        const workspaceDir = workspacePathOf(resolve(dir), root)
+        const files = await writeBuildDir(config, dir, {vars: consoleVarsOf(input), terser: consoleTerserOf(input), project, projectDir, workspaceDir, runner: runnerOf(input), docker: dockerOf(input), devcontainer: devcontainerOptionsOf(input)})
         for (const file of files) process.stdout.write(`${join(dir, file)}\n`)
         return 0
     } catch (error) {
