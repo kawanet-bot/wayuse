@@ -121,20 +121,19 @@ tini is PID 1 in the image, so `--init` is not needed.
 
 ## HOME VOLUME
 
-All three runners mount the same named volume at `/home/<user>`, where `<user>` is `user.name`.
-A build takes the project name from the directory of the configuration, lowercases it, removes characters outside `a-z0-9_-` and strips leading underscores and hyphens. An empty name falls back to `wayuse`.
-For example, a build in `.wayuse.xxxx` for `alice` uses `wayusexxxx_home_alice`.
-The name is fixed at build time, so `docker compose -p` and the folder the editor opens do not change it.
+The user's home `/home/<user>` is stored in `<project>_home_<user>` by default.
+The build derives `<project>` from the configuration directory's name using Docker Compose's naming rules.
+All three runners use the resulting name as is. Compose adds no project prefix, even with `-p`.
 
-To share a home across worktrees, give `docker.homeVolume` the same Docker volume name in each:
+For example, two repositories with `docker/wayuse/wayuse.config.ts` and the default user share `wayuse_home_wayuse` on the same Docker host.
+Use a project-specific name to share a home across worktrees of the same project.
 
 ```ts
 docker: {
-    homeVolume: "shared_home",
+    homeVolume: "myproj_home",
 },
 ```
 
-The name goes into the generated files as given. It must have at least two characters, start with a letter or digit and contain only ASCII letters, digits, underscores, dots and hyphens.
 Avoid `docker compose down -v` if you want to keep the shared home.
 
 ## DOCKER COMPOSE
