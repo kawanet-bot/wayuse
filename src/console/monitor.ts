@@ -32,7 +32,7 @@ const loadSlots = async (): Promise<void> => {
     setStatus($("status"), "...")
     try {
         const [slots, config] = await Promise.all([client.getSlots(), client.getConfig()])
-        $("terminal").hidden = !config.terminal
+        $("terminal").hidden = !Object.keys(config.terminal?.run ?? {}).length
         tiles = slots.map(slot => createTile(slot, config.auth !== false))
         $("grid").replaceChildren(...tiles.map(tile => tile.el))
         setStatus($("status"), "")

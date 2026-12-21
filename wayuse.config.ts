@@ -55,7 +55,9 @@ export default defineConfig({
         "make",
     ],
     terminal: {
-        shell: "/usr/bin/bash",
+        run: {
+            bash: {command: "/usr/bin/bash", description: "Open a Bash shell"},
+        },
         sudo: true,
     },
     devcontainer: {

@@ -1,3 +1,4 @@
+import type {WayuseBuild} from "@wayuse/build"
 import type {IncomingMessage} from "node:http"
 import type {Duplex} from "node:stream"
 import type {WayuseClient} from "wayuse"
@@ -12,6 +13,7 @@ import {type ExecRunOptions, failureOf} from "./exec-run.ts"
 type ExecRequest = WayuseClient.ExecRequest
 
 export interface ExecHandlerOptions extends ExecRunOptions {
+    run?: WayuseBuild.TerminalConfig["run"]
     auth: AuthOptions
     tickets: AuthTickets
     /** The milliseconds between the pings of each WebSocket. */
@@ -19,9 +21,14 @@ export interface ExecHandlerOptions extends ExecRunOptions {
 }
 
 // A NUL would make spawn() throw, and an empty name names no file. A size no terminal can have is refused as well.
-const requestOf = (text: string): ExecRequest | undefined => {
+const requestOf = (text: string): ExecRequest | WayuseClient.RunRequest | undefined => {
     try {
-        const {command, cwd, tty} = JSON.parse(text) as Partial<ExecRequest>
+        const {command, cwd, tty, run} = JSON.parse(text) as Partial<ExecRequest & WayuseClient.RunRequest>
+        if (run !== undefined) {
+            const size = sizeOf(tty)
+            if (!size || command !== undefined || cwd !== undefined || typeof run !== "string") return
+            return {run, tty: size}
+        }
         if (!Array.isArray(command) || !command[0] || !command.every(arg => typeof arg === "string" && !arg.includes("\0"))) return
         // As docker exec takes its --workdir, the directory is an absolute path.
         if (cwd != null && (typeof cwd !== "string" || !cwd.startsWith("/") || cwd.includes("\0"))) return
@@ -37,7 +44,7 @@ const requestOf = (text: string): ExecRequest | undefined => {
 /**
  * The handler of the HTTP server's "upgrade" at /exec: runs the command the first message names, and sends its output.
  */
-export const createExecHandler = async ({auth, tickets, keepAliveMsec, ...options}: ExecHandlerOptions) => {
+export const createExecHandler = async ({auth, tickets, keepAliveMsec, run, ...options}: ExecHandlerOptions) => {
     const wss = createWss()
 
     // Imported before any request, so a run is there for the messages that follow the first. A server that cannot load it runs commands with pipes alone.
@@ -56,8 +63,15 @@ export const createExecHandler = async ({auth, tickets, keepAliveMsec, ...option
             keepAlive(ws, keepAliveMsec)
 
             ws.once("message", (data, isBinary) => {
-                const request = isBinary ? undefined : requestOf(String(data))
+                let request = isBinary ? undefined : requestOf(String(data))
                 if (!request) return ws.close(1008, "Invalid request")
+                if ("run" in request) {
+                    if (!run || !Object.hasOwn(run, request.run)) return ws.close(1008, "Unknown command name")
+                    const line = run[request.run]!.command
+                    // A simple absolute path needs no interpreter waiting for it to exit.
+                    const command = /^\/[a-zA-Z0-9_./+-]+$/.test(line) ? [line] : ["/bin/sh", "-c", line]
+                    request = {command, tty: request.tty}
+                }
                 const {command, tty} = request
                 if (!tty) return runWithPipes(ws, request, options)
                 if (!(pty instanceof Error)) return pty.runWithPty(ws, request, tty, options)

@@ -1,7 +1,7 @@
 import type * as declared from "@wayuse/build"
 import type {WayuseBuild} from "@wayuse/build"
-import type {WayuseClient} from "wayuse"
 import {DEFAULT_AUDIENCE} from "../jwt/jwt-format.ts"
+import type {ImageConfig} from "../terminal/image-config.ts"
 import {terminalProblemOf} from "../terminal/terminal-problem.ts"
 import {ConfigError, recordOf, stringOf} from "./config/config-check.ts"
 import {chromeOf} from "./config/config-chrome.ts"
@@ -15,7 +15,7 @@ import {userOf} from "./config/config-user.ts"
 import {VERSION} from "./version.ts"
 
 type Input = WayuseBuild.Config
-type Resolved = WayuseClient.Config
+type Resolved = ImageConfig
 
 // It ends up in a Dockerfile, so it takes only what the name of a package does.
 const APT_PACKAGE = /^[a-z0-9][a-z0-9+.-]+$/

@@ -1,7 +1,7 @@
 import type {IncomingMessage} from "node:http"
 import type {Duplex} from "node:stream"
-import type {WayuseClient} from "wayuse"
 import type {AuthOptions} from "../jwt/jwt-verify.ts"
+import type {ImageConfig} from "../terminal/image-config.ts"
 import type {AuthTickets} from "./auth/auth-ticket.ts"
 import {refuse} from "./auth/auth-upgrade.ts"
 import {DEFAULT_CDP_ORIGIN} from "./defaults.ts"
@@ -10,7 +10,7 @@ import {createWayvncProxy} from "./wayvnc/wayvnc-proxy.ts"
 
 export interface UpgradeOptions {
     /** The resolved configuration the image was built from. */
-    config: WayuseClient.Config
+    config: ImageConfig
     auth: AuthOptions
     tickets: AuthTickets
     /** The port the wayvnc of HEADLESS-n listens on. */
@@ -29,8 +29,8 @@ export const createUpgradeHandler = async ({config, auth, tickets, vncPort, cdpO
     if (config.auth === false) return (_req: IncomingMessage, socket: Duplex) => refuse(socket, "404 Not Found")
 
     const vnc = createWayvncProxy({auth, tickets, vncPort, log, keepAliveMsec})
-    // An image that names no shell has no /exec, and answers 404 there as for any other path.
-    const exec = config.terminal && await createExecHandler({shell: config.terminal.shell, auth, tickets, log, keepAliveMsec})
+    // An image that has no terminal has no /exec, and answers 404 there as for any other path.
+    const exec = config.terminal && await createExecHandler({run: config.terminal.run, auth, tickets, log, keepAliveMsec})
     // Imported only in an image with Chrome, as apps-api.ts does for /app/chrome/.
     const devtools = config.apps.chrome && (await import("./chrome/devtools-proxy.ts")).createDevtoolsProxy({auth, tickets, cdpOrigin, log})
 

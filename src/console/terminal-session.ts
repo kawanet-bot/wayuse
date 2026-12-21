@@ -7,7 +7,6 @@ import {createOutputFlow} from "../terminal/output-flow.ts"
 type ExecExit = WayuseClient.ExecExit
 type ExecPause = WayuseClient.ExecPause
 type ExecResize = WayuseClient.ExecResize
-type ExecRequest = WayuseClient.ExecRequest
 
 // The bytes xterm.js has yet to draw, above which the server is asked to hold the output. Low, so a Ctrl-C shows soon after a flood.
 const HIGH_WATER = 256 * 1024
@@ -30,7 +29,7 @@ export interface SessionTerminal {
 export interface TerminalSessionOptions {
     url: string
     protocols: string[]
-    command: string[]
+    request: {run: string} | {command: string[]}
     term: SessionTerminal
     /** Called once the WebSocket is open, as the command starts. */
     onOpen?(): void
@@ -39,7 +38,7 @@ export interface TerminalSessionOptions {
 /**
  * Runs the command in a terminal of the size of this one, and resolves to how it ended, or to nothing when the WebSocket closes before then.
  */
-export const runInTerminal = ({url, protocols, command, term, onOpen}: TerminalSessionOptions) => new Promise<ExecExit | undefined>(resolve => {
+export const runInTerminal = ({url, protocols, request, term, onOpen}: TerminalSessionOptions) => new Promise<ExecExit | undefined>(resolve => {
     const ws = new WebSocket(url, protocols)
     ws.binaryType = "arraybuffer"
     const encoder = new TextEncoder()
@@ -65,7 +64,7 @@ export const runInTerminal = ({url, protocols, command, term, onOpen}: TerminalS
     ]
 
     ws.addEventListener("open", () => {
-        ws.send(JSON.stringify({command, tty: {cols: term.cols, rows: term.rows}} satisfies ExecRequest))
+        ws.send(JSON.stringify({...request, tty: {cols: term.cols, rows: term.rows}} satisfies WayuseClient.ExecRequest | WayuseClient.RunRequest))
         onOpen?.()
     })
 
@@ -96,9 +95,9 @@ export const runInTerminal = ({url, protocols, command, term, onOpen}: TerminalS
     ws.addEventListener("close", end)
 })
 
-/** What the page says once the terminal has ended, and a click starts another. */
+/** What the page says once the terminal has ended, before returning to the choices. */
 export const endLineOf = (exit: ExecExit | undefined): string => {
-    if (!exit) return "Disconnected · click to connect again"
+    if (!exit) return "Disconnected · click to choose a command"
     const signal = exit.signal ? ` (${exit.signal})` : ""
-    return `Exited with ${exit.code}${signal} · click to start again`
+    return `Exited with ${exit.code}${signal} · click to choose a command`
 }

@@ -45,7 +45,9 @@ export default defineConfig({
         "fonts-noto-core",
     ],
     terminal: {
-        shell: "/usr/bin/bash",
+        run: {
+            bash: {command: "/usr/bin/bash", description: "Open a Bash shell"},
+        },
         sudo: false,
     },
 })

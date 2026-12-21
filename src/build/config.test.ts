@@ -84,9 +84,10 @@ describe(TITLE, () => {
         assert.deepEqual(resolveConfig({console}, "wayuse.config.ts").console, {})
     })
 
-    it("lets the server run commands only when a shell is given", () => {
-        assert.deepEqual(resolveConfig({terminal: {shell: "/usr/bin/bash"}}, "wayuse.config.ts").terminal, {shell: "/usr/bin/bash", sudo: false})
-        assert.deepEqual(resolveConfig({terminal: {shell: "/usr/bin/bash", sudo: true}}, "wayuse.config.ts").terminal, {shell: "/usr/bin/bash", sudo: true})
+    it("enables exec independently of named commands and sudo", () => {
+        assert.deepEqual(resolveConfig({terminal: {}}, "wayuse.config.ts").terminal, {sudo: false})
+        const run = {bash: {command: "/usr/bin/bash"}, session: {command: "tmux attach || tmux", description: "Resume"}}
+        assert.deepEqual(resolveConfig({terminal: {run, sudo: true}}, "wayuse.config.ts").terminal, {run, sudo: true})
         const terminal = null as unknown as undefined
         assert.equal(resolveConfig({terminal}, "wayuse.config.ts").terminal, undefined)
     })
@@ -137,13 +138,17 @@ describe(TITLE, () => {
         ["a sign-in address that is not a string", {console: {signIn: true}}],
         ["a screen with a fraction", {screen: {width: 1280.5}}],
         ["a terminal that is only said to be there", {terminal: true}],
-        ["a terminal without a shell", {terminal: {}}],
-        ["a shell by its name alone", {terminal: {shell: "bash"}}],
-        ["a shell with an argument", {terminal: {shell: "/usr/bin/bash -l"}}],
-        ["a shell with a NUL", {terminal: {shell: "/usr/bin/bash\0"}}],
-        ["a shell that is not a string", {terminal: {shell: true}}],
-        ["sudo that is not true or false", {terminal: {shell: "/usr/bin/bash", sudo: "yes"}}],
-        ["a terminal in an image that checks no token", {auth: false, terminal: {shell: "/usr/bin/bash"}}],
+        ["terminal.shell", {terminal: {shell: "/bin/sh"}}],
+        ["a list of commands", {terminal: {run: []}}],
+        ["a bare command", {terminal: {run: {test: "ls"}}}],
+        ["an empty name", {terminal: {run: {"": {command: "ls"}}}}],
+        ["a missing command", {terminal: {run: {test: {}}}}],
+        ["a blank command", {terminal: {run: {test: {command: " "}}}}],
+        ["a command with a NUL", {terminal: {run: {test: {command: "ls\0"}}}}],
+        ["a non-string description", {terminal: {run: {test: {command: "ls", description: 1}}}}],
+        ["an unknown run item", {terminal: {run: {test: {command: "ls", cwd: "/"}}}}],
+        ["sudo that is not true or false", {terminal: {sudo: "yes"}}],
+        ["a terminal in an image that checks no token", {auth: false, terminal: {}}],
         ["a Chrome variable that the container sets itself", {apps: {chrome: {env: {PATH: "/usr/bin"}}}}],
         ["a Chrome variable of the image's sway", {apps: {chrome: {env: {WAYLAND_DISPLAY: "wayland-0"}}}}],
         ["a Chrome variable that its start script sets", {apps: {chrome: {env: {DBUS_SESSION_BUS_ADDRESS: "unix:path=/tmp/bus"}}}}],

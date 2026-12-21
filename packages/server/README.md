@@ -13,7 +13,7 @@ The image [@wayuse/build](../build/README.md) builds installs and starts it. It 
 | `GET /ok` | An empty 200, for a health check. No token needed. |
 | `GET /auth/me` | The claims of the token, as `{"me": {...}}`. |
 | `POST /auth/ticket` | Issues a ticket that stands in for the token on one WebSocket: `{"protocols": ["v1.wayuse", "ticket.<UUID>"], "expires_in": 30}`. |
-| `GET /wayuse/config` | The resolved configuration the image was built from, as JSON. |
+| `GET /wayuse/config` | The resolved configuration. For `terminal.run`, only names and descriptions are returned. |
 | `GET /wayuse/status` | The load and the memory of the host. |
 | `GET /slot/` | Every screen, as `{"data": [...]}`: its sway output, the windows on it, and the number of VNC clients. `wayvnc` is `null` while the screen's wayvnc is started again. |
 | `GET /slot/HEADLESS-1` | One screen. |
@@ -115,10 +115,10 @@ The server relays the WebSocket to the wayvnc of the screen, which listens insid
 
 ## EXEC
 
-Set `terminal.shell` to enable `ws://<host>/exec`.
-The command runs as the server's user, in the server's environment, with `terminal.shell` as its `SHELL`.
+Set `terminal: {}` to enable `ws://<host>/exec`.
+The command runs as the server's user, in the server's environment.
 It runs in the server's directory, unless the client names another.
-It runs with pipes, or in a terminal when the client asks for one.
+Direct commands run with pipes or a TTY. A name from `terminal.run` always requires a TTY.
 [docs/terminal.md](https://github.com/kawanet/wayuse/blob/main/docs/terminal.md#protocol) shows the messages on the WebSocket.
 
 ## CHROME DEVTOOLS

@@ -15,9 +15,12 @@ const OPTIONS = {
     workdir: {type: "string", short: "w"},
 } as const
 
+type Target = {command: string[], cwd?: string, tty?: boolean} | {run: string, tty: true}
 type ExecExit = WayuseClient.ExecExit
 type ExecPause = WayuseClient.ExecPause
 type ExecResize = WayuseClient.ExecResize
+
+const NO_TERMINAL = "the image runs no command: its configuration has no terminal\n"
 
 // The low mark keeps the output busy while the server hears it may go on. The high one bounds the memory. The STDIN waits on the same marks.
 const HIGH_WATER = 1024 * 1024
@@ -39,7 +42,8 @@ export const commandAt = (args: string[], options: ParseArgsOptionsConfig): numb
 const NodeWebSocket = WebSocket as typeof WebSocket & {new(url: string, options: {headers: Record<string, string>}): WebSocket}
 
 // Node.js's WebSocket tells neither the status of a refusal nor closes after it, so the error alone settles it.
-const execOf = (url: string, command: string[], cwd: string | undefined, tty: boolean, io: CLIIO) => new Promise<ExecExit | undefined>(resolve => {
+const execOf = (url: string, target: Target, io: CLIIO) => new Promise<ExecExit | undefined>(resolve => {
+    const {tty = false} = target
     const token = io.env.WAYUSE_JWT
     const ws = new NodeWebSocket(url, {headers: token ? {authorization: `Bearer ${token}`} : {}})
     ws.binaryType = "arraybuffer"
@@ -52,7 +56,10 @@ const execOf = (url: string, command: string[], cwd: string | undefined, tty: bo
     ws.addEventListener("open", () => {
         opened = true
         if (tty) terminal = openTerminal(io, size => ws.send(JSON.stringify({tty: size} satisfies ExecResize)))
-        ws.send(JSON.stringify({command, cwd, tty: terminal?.size} satisfies WayuseClient.ExecRequest))
+        const request: WayuseClient.ExecRequest | WayuseClient.RunRequest = "run" in target
+            ? {run: target.run, tty: terminal!.size}
+            : {command: target.command, cwd: target.cwd, tty: terminal?.size}
+        ws.send(JSON.stringify(request))
         input = sendInput(ws, io.stdin, {high: HIGH_WATER, low: LOW_WATER, terminal: tty, fail})
     })
 
@@ -122,18 +129,16 @@ const execOf = (url: string, command: string[], cwd: string | undefined, tty: bo
     })
 })
 
-const runExec = async (command: string[], {tty = false, workdir}: {tty?: boolean, workdir?: string}, io: CLIIO): Promise<number> => {
-    if (!command.length) throw new UsageError("exec takes a command")
-
+const runExec = async (target: Target, io: CLIIO): Promise<number> => {
     // The terminal in the container takes its keys from one here. The message is that of docker exec -it.
-    if (tty && !io.stdin?.isTTY) {
+    if (target.tty && !io.stdin?.isTTY) {
         io.stderr.write("the input device is not a TTY\n")
         return EXIT_FAILURE
     }
 
     const client = clientOf(io)
     const url = client.wsUrlOf("exec")
-    const exit = await execOf(url, command, workdir, tty, io)
+    const exit = await execOf(url, target, io)
     if (exit) {
         if (exit.message) io.stderr.write(`${exit.message}\n`)
         return exit.code
@@ -141,7 +146,7 @@ const runExec = async (command: string[], {tty = false, workdir}: {tty?: boolean
 
     // A refusal says nothing of itself. The likeliest one is told from the configuration.
     const {terminal} = await client.getConfig()
-    io.stderr.write(terminal ? `${url} refused the WebSocket\n` : "the image runs no command: its configuration has no terminal.shell\n")
+    io.stderr.write(terminal ? `${url} refused the WebSocket\n` : NO_TERMINAL)
     return EXIT_FAILURE
 }
 
@@ -149,5 +154,25 @@ const runExec = async (command: string[], {tty = false, workdir}: {tty?: boolean
 export const execCommand: CommandHandler = async (args, io) => {
     const end = commandAt(args, OPTIONS)
     const {values} = parseArgs({args: args.slice(0, end), allowPositionals: true, options: OPTIONS})
-    return await runExec(args.slice(end), values, withEnvFiles(io, values["env-file"]))
+    if (end === args.length) throw new UsageError("exec takes a command")
+    return await runExec({command: args.slice(end), tty: values.tty, cwd: values.workdir}, withEnvFiles(io, values["env-file"]))
+}
+
+/** Without a name, listing the choices needs no terminal. */
+export const runNamedCommand: CommandHandler = async (args, io) => {
+    const {values, positionals} = parseArgs({args, allowPositionals: true, options: ENV_FILE_OPTION})
+    if (positionals.length > 1) throw new UsageError("run takes at most one name")
+    io = withEnvFiles(io, values["env-file"])
+    const [name] = positionals
+    if (name != null) return await runExec({run: name, tty: true}, io)
+
+    const {terminal} = await clientOf(io).getConfig()
+    if (!terminal) {
+        io.stderr.write(NO_TERMINAL)
+        return EXIT_FAILURE
+    }
+    for (const [key, {description}] of Object.entries(terminal.run ?? {})) {
+        io.stdout.write(description ? `${key}  ${description}\n` : `${key}\n`)
+    }
+    return 0
 }

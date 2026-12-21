@@ -116,9 +116,16 @@ export declare namespace WayuseBuild {
         terser?: boolean
     }
 
+    interface RunConfig {
+        /** A command line in the image, interpreted by /bin/sh. */
+        command: string
+        /** Shown beside the name in the console and by wayuse run. */
+        description?: string
+    }
+
     interface TerminalConfig {
-        /** The shell a terminal runs, as a path in the image: "/usr/bin/bash". */
-        shell: string
+        /** Named commands for the console and wayuse run. */
+        run?: Record<string, RunConfig>
         /** Whether a command may run as root with sudo, with no password. Default: false. */
         sudo?: boolean
     }

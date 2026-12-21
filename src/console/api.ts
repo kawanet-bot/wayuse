@@ -124,8 +124,7 @@ const init = async (): Promise<void> => {
 
     const config = await client.getConfig()
     hasChrome = !!config.apps.chrome
-    // The tab leads to a shell, which an image without one does not have.
-    $("terminal").hidden = !config.terminal
+    $("terminal").hidden = !Object.keys(config.terminal?.run ?? {}).length
     endpoints = ENDPOINTS.filter(endpoint => !endpoint.app || config.apps[endpoint.app])
     if (config.auth === false) endpoints = endpoints.filter(endpoint => endpoint.path !== "auth/ticket")
     // The server refuses a size outside the image's bounds.

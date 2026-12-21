@@ -8,8 +8,11 @@ import {getStatus} from "./status.ts"
 export const createWayuseApp = ({config}: Pick<ServerDeps, "config">): Hono => {
     const app = new Hono()
 
-    // Which applications are installed and the size a screen starts at: a client cannot learn these from the screens.
-    app.get("/wayuse/config", c => c.json(config))
+    // Publish only the label of each entry. The same config resolves names for /exec.
+    const run = config.terminal?.run
+    const visible = run ? Object.fromEntries(Object.entries(run).map(([name, {description}]) => [name, {description}])) : undefined
+    const published = visible ? {...config, terminal: {...config.terminal, run: visible}} : config
+    app.get("/wayuse/config", c => c.json(published))
 
     // Read anew each time, and a figure from a cache would pass for the present one.
     app.get("/wayuse/status", async c => c.json(await getStatus(), 200, {"cache-control": "no-store"}))

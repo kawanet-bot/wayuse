@@ -53,7 +53,7 @@ The `docker-compose.yml` of the sample includes the `compose.yml` the build writ
 Pass `--env-file ~/.config/wayuse/server.env` on every `docker compose up`. Without a public key, the server returns `503`.
 `compose.yml` passes on `WAYUSE_JWT_PUBLIC_KEY` and names no private key, so the private one stays out of the container.
 
-[The sample configuration](../packages/build/samples/quickstart/wayuse.config.ts) is the whole image: Chrome and its policies, the fonts, the size of the screen, the time zone, the shell that `wayuse exec` runs.
+[The sample configuration](../packages/build/samples/quickstart/wayuse.config.ts) is the whole image: Chrome and its policies, the fonts, the size of the screen, the time zone and the terminal.
 It writes out the defaults, so every line is one to change or to delete, and [The configuration](configuration.md#the-items) has the table of them.
 
 ## THE COMMANDS
@@ -65,9 +65,11 @@ npx wayuse chrome open https://example.com/   # a page, filling the screen
 npx wayuse chrome eval 'document.title'       # JavaScript in that page
 npx wayuse slot capture -o screen.png         # a PNG of the whole screen
 npx wayuse status                             # the load and the memory of the host
+npx wayuse run                                # list the named commands in this image
+npx wayuse run bash                           # open Bash in the container (exit to leave)
 ```
 
-`exec` runs a command because the sample is built with `terminal.shell`. An image without it runs none. [The terminal](terminal.md) has the rest.
+[The terminal](terminal.md) shows how to add your own commands.
 [wayuse](../packages/wayuse/README.md#command) has every command, and the same calls from a program.
 
 ## THE CONSOLE

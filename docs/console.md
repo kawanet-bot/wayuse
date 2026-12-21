@@ -7,10 +7,10 @@ Open `/console/` in your browser.
 | `/console/` | Prompts for a token if needed, then opens the monitor. |
 | `/console/monitor/` | View the host load and click a screenshot to interact with that screen. |
 | `/console/vnc/#!?slot=HEADLESS-1` | View and control one screen over VNC. Unavailable with `auth: false`. |
-| `/console/terminal/` | Open a shell in the container. Requires `terminal.shell`. |
+| `/console/terminal/` | Choose a [named command](terminal.md#wayuse-run) to start in a terminal. |
 | `/console/api/` | Try API requests and see the corresponding `wayuse` commands. |
 
-The monitor and API pages show a terminal tab when `terminal.shell` is set.
+The monitor and API pages show a terminal tab when `terminal.run` has at least one entry.
 
 Set `console: false` to serve only the API and leave `htdocs/` empty.
 

@@ -35,7 +35,7 @@ const terminalOf = (size?: {columns: number, rows: number}) => {
 }
 
 const listen = async () => {
-    const config = resolveConfig({terminal: {shell: "/bin/sh"}}, "wayuse.config.ts")
+    const config = resolveConfig({terminal: {run: {check: {command: "test -t 0 && echo ready", description: "Check the TTY"}, other: {command: "true"}}}}, "wayuse.config.ts")
     const tickets = createAuthTickets()
     const fake = createFakeServer({config})
     const server = http.createServer().on("upgrade", await createUpgradeHandler({config, auth: fake.auth, tickets, vncPort: () => 9, log: () => 0}))
@@ -59,6 +59,17 @@ describe(TITLE, () => {
     })
 
     after(() => server.close())
+
+    it("lists only names and descriptions, and runs a name with a TTY", async () => {
+        const list = terminalOf()
+        assert.equal(await server.run(["run"], list), 0)
+        assert.equal(list.shown(), "check  Check the TTY\nother\n")
+        assert.deepEqual(list.steps, [])
+        const terminal = terminalOf()
+        assert.equal(await server.run(["run", "check"], terminal), 0)
+        assert.equal(terminal.shown(), "ready\r\n")
+        assert.deepEqual(terminal.steps, ["raw true", "raw false"])
+    })
 
     it("runs the command in a terminal of the size of this one", async () => {
         const terminal = terminalOf({columns: 100, rows: 30})

@@ -1,7 +1,33 @@
 # The terminal
 
-How an image runs a command for a client.
-It runs one only when [its configuration](configuration.md#the-items) has `terminal.shell`.
+Set `terminal: {}` in [the configuration](configuration.md#the-items) to enable `wayuse exec`.
+Omit `terminal` to disable command execution. A terminal requires authentication.
+
+## WAYUSE RUN
+
+Choose a command by name from the same list you see in the [console](console.md).
+
+```sh
+npx wayuse run                 # list names and optional descriptions
+npx wayuse run bash            # open Bash in the sample image
+```
+
+Run `wayuse run <name>` from a terminal. To add your own choices, set `terminal.run` in `wayuse.config.ts` and rebuild the image.
+
+```ts
+terminal: {
+    run: {
+        bash: {command: "/usr/bin/bash", description: "Open a Bash shell"},
+        session: {command: "tmux attach || tmux", description: "Resume or start tmux"},
+        info: {command: "uname -a | cut -d ' ' -f 1-3"},
+    },
+},
+```
+
+Use a simple absolute path to start a program directly. For pipelines, `||` and other shell syntax, write the command as you would in `/bin/sh`.
+Make sure the image has the programs you name. For example, `session` needs the `tmux` package.
+
+Keep secrets out of `command`. Anyone with a token can use `exec` to read the configuration in the image.
 
 ## WAYUSE EXEC
 
@@ -23,7 +49,7 @@ When its output closes first, as in `| head -1`, it exits with `141` and hangs u
 ## THE COMMAND
 
 A command runs as the user `wayuse`, the user of the server, and with the server's environment.
-It starts in `/home/wayuse`, the home of that user, unless `-w` names another directory. Its `SHELL` is `terminal.shell`.
+It starts in `/home/wayuse`, the home of that user, unless `-w` names another directory.
 
 Its `PATH` starts with `/home/wayuse/.local/bin`.
 With `user.name` of the configuration, the user has that name, and `/home/<name>` is in place of `/home/wayuse`.
@@ -40,16 +66,24 @@ One to keep belongs in `packages` of the [configuration](configuration.md#the-it
 
 ## THE CONSOLE
 
-The [console](console.md) runs `terminal.shell` in the browser, at `/console/terminal/`.
+Open `/console/terminal/` in the [console](console.md) and choose a name to start it. Opening the page alone starts nothing.
 The terminal fills the window, and shows the colors of `xterm-256color`. Its size follows the window and the zoom of the browser.
-When the shell ends, a click starts another.
+Use Back to leave the session and return to the list, or click the exit message when the command ends.
+Forward starts the command again, as does reloading its page.
 
 ## PROTOCOL
 
-Connect to [`ws://<host>/exec`](../packages/server/README.md#exec). Without `terminal.shell`, the server returns 404.
+Connect to [`ws://<host>/exec`](../packages/server/README.md#exec). Without `terminal`, the server returns 404.
 `wayuse exec` sends a Bearer token. The browser terminal uses a one-time ticket.
 
-The first message names the command, as text. Its arguments are given as they are, and no shell reads them:
+The first text message can select a name from `terminal.run` with a terminal size.
+The server closes with 1008 for an unknown name, a missing or invalid size, or a request that also gives `command` or `cwd`.
+
+```json
+{"run": "bash", "tty": {"cols": 80, "rows": 24}}
+```
+
+For direct execution, send a program and its arguments. The server passes them as they are without a shell.
 
 ```json
 {"command": ["ls", "-l", "/tmp"]}

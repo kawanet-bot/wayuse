@@ -17,7 +17,7 @@ describe(TITLE, () => {
     const auth = {publicKey: parsePublicKey(pair.publicKey), audience: "custom"}
     const bearer = `Bearer ${signJwt({aud: auth.audience, sub: "alice"}, pair.privateKey)}`
     const tickets = createAuthTickets()
-    const config = resolveConfig({apps: {chrome: {}}, auth: {audience: auth.audience}, terminal: {shell: "/bin/sh"}}, "wayuse.config.ts")
+    const config = resolveConfig({apps: {chrome: {}}, auth: {audience: auth.audience}, terminal: {}}, "wayuse.config.ts")
     const lines: string[] = []
     // A wayvnc that never speaks, so nothing but the pings reaches the WebSocket.
     const wayvnc = net.createServer()
