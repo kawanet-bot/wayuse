@@ -98,7 +98,7 @@ docker/wayuse/docker-run.sh -v "$PWD/poststart.d:/etc/wayuse/poststart.d:ro"
 
 | `docker run` | Meaning |
 |---|---|
-| `--shm-size <size>` | All three runners size `/dev/shm` for sway. Override with `docker.shmSize`. |
+| `--shm-size <size>` | sway uses `/dev/shm` for screens. The build calculates its size from the maximum screen dimensions unless you set `docker.shmSize`. |
 | `-e WAYUSE_SCREEN_OUTPUTS=<n>` | The number of screens, `HEADLESS-1` and up, from 1 to 8. Default: `screen.outputs`. Given another number, @wayuse/server answers every request with `503`. |
 | `-e WAYUSE_JWT_PUBLIC_KEY=<key>` | The key @wayuse/server verifies tokens with. Without it, the server answers every request with `503`, unless the image is built with `auth: false`. |
 | `-v <volume>:/home/wayuse` | Keeps the home of `wayuse` when the image is rebuilt. Chrome's profile is in it. |
@@ -122,7 +122,7 @@ tini is PID 1 in the image, so `--init` is not needed.
 
 The user's home `/home/<user>` is stored in `<project>_home_<user>` by default.
 The build derives `<project>` from the configuration directory's name using Docker Compose's naming rules.
-All three runners use the resulting name as is. Compose adds no project prefix, even with `-p`.
+The volume name stays the same when you switch runners. Compose adds no project prefix, even with `-p`.
 
 For example, two repositories with `docker/wayuse/wayuse.config.ts` and the default user share `wayuse_home_wayuse` on the same Docker host.
 Use a project-specific name to share a home across worktrees of the same project.
@@ -178,7 +178,7 @@ WAYUSE_SCREEN_OUTPUTS=2 docker compose --env-file ~/.config/wayuse/server.env up
 
 This starts two screens. The generated service passes only the public key to the container.
 
-All three runners use `docker.ports`, `docker.hostname` and `docker.uts`.
+Configure port mappings with `docker.ports` and the container hostname with `docker.hostname` or `docker.uts`.
 For example, `"0.0.0.0:9580:9580"` publishes the server on every host interface.
 
 The service is `wayuse`. Compose uses the volume key `home_wayuse` to refer to the [home volume](#home-volume):
@@ -346,7 +346,7 @@ Chrome answers it while a command in a page is still running.
 A development server on the host, such as `wrangler dev`, is opened in the container as `http://host.docker.internal:<port>/`.
 On Linux a container does not reach the host's `127.0.0.1`, so two things are needed.
 
-1. All three runners add `host.docker.internal`. For a manual `docker run`, pass `--add-host host.docker.internal:host-gateway`.
+1. The generated launch files already map `host.docker.internal` to the host. For a manual `docker run`, pass `--add-host host.docker.internal:host-gateway`.
 
 2. Make the server listen on more than `127.0.0.1`, which is where `wrangler dev`, like most development servers, listens by default:
 

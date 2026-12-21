@@ -61,7 +61,7 @@ The table shows the defaults before applying the sample configuration.
 | `docker.hostname` | the id of the container | The host name in the container, as `docker run --hostname` gives it. Not with `docker.uts`. |
 | `docker.uts` | none | `"host"` gives the container the host name of the host, as `docker run --uts=host` does. Not with `docker.hostname`. |
 | `docker.shmSize` | enough for the screens | The size of `/dev/shm`, as `docker run --shm-size` gives it. |
-| `docker.homeVolume` | `<project>_home_<user>` | Exact [home volume](container.md#home-volume) name across all three runners. |
+| `docker.homeVolume` | `<project>_home_<user>` | Exact Docker [home volume](container.md#home-volume) name, independent of `output.runner`. |
 | `docker.volumes` | none | Bind mounts in `docker run -v` syntax, e.g. `"./downloads:/home/wayuse/Downloads"`. Relative paths start in the configuration file’s directory. Docker creates missing directories. |
 | `docker.mounts` | none | Host binds in `--mount` syntax, e.g. `"type=bind,source=./documents,target=/home/wayuse/Documents,readonly"`. Same path rules, but the source must exist. |
 | `devcontainer` | none | Properties of `devcontainer.json`, for `output.runner: "devcontainer"`. Each replaces the one of its name that a build writes. |
