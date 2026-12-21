@@ -12,12 +12,12 @@ export default defineConfig({
         ],
         hostname: `${os.hostname().split(".")[0]}-wayuse`,
         // homeVolume: "myproject_home_wayuse",
-        // Create ./downloads and ./uploads as your own user before enabling these binds.
+        // Run mkdir -p downloads documents before enabling these binds.
         volumes: [
             // "./downloads:/home/wayuse/Downloads",
         ],
         mounts: [
-            // "type=bind,source=./uploads,target=/home/wayuse/Uploads,readonly",
+            // "type=bind,source=./documents,target=/home/wayuse/Documents,readonly",
         ],
     },
     node: {
