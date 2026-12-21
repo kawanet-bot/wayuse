@@ -2,10 +2,9 @@
 
 [![npm version](https://img.shields.io/npm/v/wayuse)](https://www.npmjs.com/package/wayuse)
 
-The API client and CLI for a wayuse container.
+Control Chrome, capture screens and run commands in a wayuse container from the CLI or JavaScript.
 
-This package is the client alone. [@wayuse/build](../build/README.md) builds the image of the container, and [@wayuse/server](../server/README.md) runs inside it.
-The [Quickstart](https://github.com/kawanet/wayuse/blob/main/docs/quickstart.md) goes from nothing to a container these commands talk to.
+Follow the [Quickstart](https://github.com/kawanet/wayuse/blob/main/docs/quickstart.md) to start a container and set up your first connection.
 
 ## SYNOPSIS
 
@@ -16,7 +15,7 @@ WAYUSE_JWT=...                              # see TOKENS below
 ```
 
 ```sh
-npx wayuse chrome open https://example.com/ # open the URL in Chrome, filling the screen
+npx wayuse chrome open https://example.com/ --wait load
 npx wayuse slot capture -o screen.png       # a PNG of the screen
 npx wayuse chrome eval 'document.title'     # run JavaScript in the page
 npx wayuse chrome eval - < script.js        # a longer one, from a file
@@ -29,19 +28,19 @@ npx wayuse run                              # list the named commands in the ima
 npx wayuse run bash                         # open Bash in the sample image
 ```
 
-`exec` and `run` require an image built with [`terminal`](../build/README.md#configuration).
+`exec` and `run` require an image built with [`terminal`](https://github.com/kawanet/wayuse/blob/main/docs/configuration.md#the-items).
 [The terminal](https://github.com/kawanet/wayuse/blob/main/docs/terminal.md) shows how to name commands and pass input.
 
 A server on the host, such as `wrangler dev`, is opened as `http://host.docker.internal:<port>/`.
 The container and the server each need a setting for that: see [docs/container.md](https://github.com/kawanet/wayuse/blob/main/docs/container.md#a-server-on-the-host).
 
-The same from a program. It uses web standards alone, so it runs in Node.js and in a browser:
+Use the same API from Node.js or a browser. This Node.js example reads the token from the environment.
 
 ```ts
 import {createClient} from "wayuse"
 
 const client = createClient({url: "http://127.0.0.1:9580/", token: process.env.WAYUSE_JWT})
-const tab = await client.openChromeTab({url: "https://example.com/"})
+const tab = await client.openChromeTab({url: "https://example.com/", wait: "load"})
 const {value} = await client.evaluateChromeTab(tab.id, "document.title")
 const png = await client.captureSlot("HEADLESS-1")
 ```
@@ -107,21 +106,12 @@ Variables, from the environment or the file of a profile:
   WAYUSE_JWT_PRIVATE_KEY          the key that jwt sign signs a token with
 ```
 
-`--format` chooses how a command prints its result:
-
-| Format | What is printed |
-|---|---|
-| `json` | The result as JSON. |
-| `text` | The value alone. |
-| `env` | Lines for an `.env` file, such as `WAYUSE_JWT=<JWT>`. |
-| `url` | A link that carries the value. |
-
-These commands have more than one format. Any other prints JSON, or a capture as it is.
+Use `--format` to choose an output format.
 
 | Command | Default | Also |
 |---|---|---|
 | `clipboard get` | `text` | `json` |
-| `chrome eval` | `json` | `text`: a string as it is, and any other value as JSON |
+| `chrome eval` | `json` | `text` for the value alone |
 | `jwt keygen` | `env` | `json` |
 | `jwt public-key` | `env` | `text`, `json` |
 | `jwt sign` | `text` | `env`, `url`, `json` |
@@ -130,7 +120,7 @@ These commands have more than one format. Any other prints JSON, or a capture as
 
 `wayuse` exits with `0` when the command succeeds.
 It exits with `95` when it fails itself, such as for a wrong argument, a refused token or a server out of reach.
-`exec` exits with the exit code of the command it runs.
+`exec` and `run <name>` return the exit code of the remote command.
 A command of another package, such as `build`, exits with the code that package gives.
 
 ## TOKENS
@@ -151,7 +141,7 @@ The client reads `default.env` automatically.
 - [docs/tokens.md](https://github.com/kawanet/wayuse/blob/main/docs/tokens.md) has the claims of a token, and how the server checks it.
 - [docs/profiles.md](https://github.com/kawanet/wayuse/blob/main/docs/profiles.md) has the files of `--profile`, and the one read by default.
 
-The same from a program:
+To issue a token from JavaScript, generate a key pair and sign the claims.
 
 ```ts
 import {generateKeyPair, signJwt} from "wayuse"

@@ -2,22 +2,22 @@
 
 A Wayland screen in a Docker container, shared by humans and AI agents.
 
-Start with the [Quickstart](docs/quickstart.md): a project, a key, a container, and a screen that a command drives.
+Open Chrome from the CLI, watch it in the browser console, and take control of the same screen over VNC.
+Run terminal commands or connect Puppeteer and Playwright through the same server.
 
-Three packages, one repository:
+[Quickstart](docs/quickstart.md) walks you through starting a container and capturing your first screenshot.
 
-- [@wayuse/build](packages/build/README.md): Build the wayuse Docker image.
-- [@wayuse/server](packages/server/README.md): The HTTP server that runs inside the wayuse container.
-- [wayuse](packages/wayuse/README.md): The API client and CLI for a wayuse container.
+## PACKAGES
 
-More in [docs/](docs/):
+- [@wayuse/build](packages/build/README.md) generates a Dockerfile and launch files for Docker Compose, shell scripts or Dev Containers.
+- [@wayuse/server](packages/server/README.md) serves the console, HTTP API and WebSocket connections.
+- [wayuse](packages/wayuse/README.md) controls the container from the CLI or JavaScript.
 
-- [The configuration](docs/configuration.md): Every item of `wayuse.config.ts`.
-- [The console](docs/console.md): The pages an image has for a person.
-- [The container](docs/container.md): What a build writes, and how its container runs.
-- [Profiles](docs/profiles.md): Where `wayuse --profile` keeps the URL and the token of each server.
-- [Tokens](docs/tokens.md): The key pair, what a token carries, and how the server checks it.
-- [The terminal](docs/terminal.md): How an image runs a command for `wayuse exec` and the console.
+## GUIDES
+
+- [Configure the image](docs/configuration.md) and [run the container](docs/container.md).
+- [Use the console](docs/console.md) and [launch terminal commands](docs/terminal.md).
+- [Issue tokens](docs/tokens.md) and [switch servers with profiles](docs/profiles.md).
 
 ## SEE ALSO
 
