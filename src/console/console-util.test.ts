@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import {describe, it} from "node:test"
 import {ApiError} from "../api/api-client.ts"
-import {basePathOf, buttonOf, failureOf, hashParams, imagePixelOf, isRefusal, loadLineOf, loginUrlOf, signInUrlOf, titleOf, tokenOfHash} from "./console-util.ts"
+import {basePathOf, buttonOf, failureOf, hashParams, imagePixelOf, isFromOrigin, isRefusal, loadLineOf, loginUrlOf, signInUrlOf, titleOf, tokenOfHash} from "./console-util.ts"
 
 const TITLE = "console/console-util.test.ts"
 
@@ -55,6 +55,18 @@ describe(TITLE, () => {
         const url = new URL(loginUrlOf("https://wayuse.test/some/prefix", "a.b-c_d"))
         assert.equal(url.pathname, "/some/prefix/console/")
         assert.equal(tokenOfHash(url.hash), "a.b-c_d")
+    })
+
+    it("tells a link of a page of the origin from a bookmark, a typed address and a link of another origin", () => {
+        const origin = "http://127.0.0.1:9580"
+        assert.equal(isFromOrigin("http://127.0.0.1:9580/console/terminal/", origin), true)
+        assert.equal(isFromOrigin("http://127.0.0.1:9580/some/prefix/console/terminal/?run=bash", origin), true)
+        assert.equal(isFromOrigin("http://127.0.0.1:9580/", origin), true)
+        assert.equal(isFromOrigin("", origin), false)
+        assert.equal(isFromOrigin("http://localhost:9580/", origin), false)
+        assert.equal(isFromOrigin("https://127.0.0.1:9580/", origin), false)
+        assert.equal(isFromOrigin("http://127.0.0.1:95800/", origin), false)
+        assert.equal(isFromOrigin("http://127.0.0.1:9580.example/", origin), false)
     })
 
     it("writes a click with its modifier keys as sway's bindsym does", () => {

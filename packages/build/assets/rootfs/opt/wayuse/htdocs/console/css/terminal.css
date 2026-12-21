@@ -57,15 +57,12 @@ body {
   font: 14px/1.5 system-ui, sans-serif;
 }
 
-.terminal-choices button {
+.terminal-choices a {
   display: block;
-  width: 100%;
   padding: 12px 16px;
   margin-bottom: 8px;
-  text-align: left;
   overflow-wrap: anywhere;
-  cursor: pointer;
-  font: inherit;
+  text-decoration: none;
   color: #b8c5d8;
   background: #1c2433;
   border: 1px solid #364256;
@@ -78,8 +75,8 @@ body {
   font: bold 16px/1.5 monospace;
 }
 
-.terminal-choices button:hover,
-.terminal-choices button:focus-visible {
+.terminal-choices a:hover,
+.terminal-choices a:focus-visible {
   background: #233451;
   border-color: #6daaff;
 }

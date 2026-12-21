@@ -148,6 +148,23 @@ describe(TITLE, () => {
         assert.equal(terminal.listening(), 0)
     })
 
+    it("ends at once when its signal aborts, as the page leaves", async () => {
+        const terminal = terminalOf(100, 30)
+        const leaving = new AbortController()
+        const done = runInTerminal({url, protocols: ticketProtocolsOf(tickets.issue()), request: {command: node(`console.log("ready"); setTimeout(() => process.exit(9), 10000)`)}, term: terminal.term, signal: leaving.signal})
+        await until(() => terminal.shown().includes("ready"))
+        leaving.abort()
+        assert.equal(await done, undefined)
+        assert.equal(terminal.listening(), 0)
+    })
+
+    it("starts nothing when its signal has aborted already", async () => {
+        const terminal = terminalOf(100, 30)
+        const exit = await runInTerminal({url, protocols: ticketProtocolsOf(tickets.issue()), request: {run: "check"}, term: terminal.term, signal: AbortSignal.abort()})
+        assert.equal(exit, undefined)
+        assert.equal(terminal.shown(), "")
+    })
+
     it("says a command it cannot find, as a shell does", async () => {
         const terminal = terminalOf(100, 30)
         assert.deepEqual(await run(["wayuse-no-such-command"], terminal), {code: 127, message: "wayuse-no-such-command: command not found"})

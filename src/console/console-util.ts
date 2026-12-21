@@ -23,6 +23,9 @@ export const isRefusal = (error: unknown): boolean => (error as {status?: unknow
 /** What stands for a failure that says nothing of the token: its status when it has one, and its own words otherwise. */
 export const failureOf = (error: unknown): string => String((error as {status?: unknown} | null)?.status ?? (error as Error | null)?.message ?? error)
 
+/** Whether a link in a page of the origin led here. A bookmark, a typed address and another site's link leave no referrer or another origin's. */
+export const isFromOrigin = (referrer: string, origin: string): boolean => referrer.startsWith(`${origin}/`)
+
 /** What a browser's tab shows: the image's name, the host it runs on once the page knows it, and the page's own word. */
 export const titleOf = (name: string, hostname: string, page: string): string => [name, hostname, page].filter(Boolean).join(" ")
 

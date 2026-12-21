@@ -33,12 +33,16 @@ export interface TerminalSessionOptions {
     term: SessionTerminal
     /** Called once the WebSocket is open, as the command starts. */
     onOpen?(): void
+    /** Ends the session when it aborts, as when the page leaves. A signal aborted already starts nothing. */
+    signal?: AbortSignal
 }
 
 /**
  * Runs the command in a terminal of the size of this one, and resolves to how it ended, or to nothing when the WebSocket closes before then.
  */
-export const runInTerminal = ({url, protocols, request, term, onOpen}: TerminalSessionOptions) => new Promise<ExecExit | undefined>(resolve => {
+export const runInTerminal = ({url, protocols, request, term, onOpen, signal}: TerminalSessionOptions) => new Promise<ExecExit | undefined>(resolve => {
+    if (signal?.aborted) return resolve(undefined)
+
     const ws = new WebSocket(url, protocols)
     ws.binaryType = "arraybuffer"
     const encoder = new TextEncoder()
@@ -93,6 +97,7 @@ export const runInTerminal = ({url, protocols, request, term, onOpen}: TerminalS
     // Node.js's WebSocket tells a refused upgrade by its error alone. A browser's closes after it.
     ws.addEventListener("error", end)
     ws.addEventListener("close", end)
+    signal?.addEventListener("abort", end)
 })
 
 /** What the page says once the terminal has ended, before returning to the choices. */
