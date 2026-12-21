@@ -8,7 +8,7 @@ Usage: wayuse <command> [options]
   help [build]                    print this usage, or that of @wayuse/build
   auth me                         print the claims of WAYUSE_JWT, as the server reads them
   auth ticket                     print a ticket that stands in for the token on one WebSocket
-  config                          print the configuration without named command lines
+  config                          print the configuration reported by the server
   slot list                       print every screen
   slot show [--slot <slot>]       print one screen
   slot capture [--slot <slot>] [-o <file>]

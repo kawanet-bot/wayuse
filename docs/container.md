@@ -14,7 +14,7 @@ The examples are of a project in the directory `myproject`, with the [sample](co
 | `docker-build.sh`, `docker-run.sh` | The image and the container for a host [without Docker Compose](#without-docker-compose). Only with `output.runner: "sh"`. |
 | `devcontainer.json` | The container for an editor that opens a [dev container](#dev-container). Only with `output.runner: "devcontainer"`. |
 | `rootfs/` | What the image has, laid out as its file system. |
-| `rootfs/opt/wayuse/wayuse.config.json` | The resolved configuration. The server reads it and omits the command lines of `terminal.run` from `GET /wayuse/config`. |
+| `rootfs/opt/wayuse/wayuse.config.json` | The configuration the server reads at startup, with defaults filled in. |
 | `rootfs/opt/wayuse/package.json` | What npm installs into the image. |
 | `rootfs/opt/wayuse/service.d/` | One script per process the container keeps running: see [STARTUP](#startup). |
 | `rootfs/opt/wayuse/htdocs/console/` | The [console](console.md#files). The server serves `htdocs/` without a token. |

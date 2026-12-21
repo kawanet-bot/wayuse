@@ -5,7 +5,14 @@ Omit `terminal` to disable command execution. A terminal requires authentication
 
 ## WAYUSE RUN
 
-Add named commands to offer them in both the console and the CLI.
+Choose a command by name from the same list you see in the [console](console.md).
+
+```sh
+npx wayuse run                 # list names and optional descriptions
+npx wayuse run bash            # open Bash in the sample image
+```
+
+Run `wayuse run <name>` from a terminal. To add your own choices, set `terminal.run` in `wayuse.config.ts` and rebuild the image.
 
 ```ts
 terminal: {
@@ -17,19 +24,10 @@ terminal: {
 },
 ```
 
-```sh
-npx wayuse run                 # list names and optional descriptions
-npx wayuse run bash            # open Bash in a TTY
-```
+Use a simple absolute path to start a program directly. For pipelines, `||` and other shell syntax, write the command as you would in `/bin/sh`.
+Make sure the image has the programs you name. For example, `session` needs the `tmux` package.
 
-Each entry takes an object with a required `command` and an optional one-line `description`.
-Install the programs you name in the image. For example, `session` needs the `tmux` package.
-The server starts a simple absolute path directly when it matches `^/[a-zA-Z0-9_./+-]+$`.
-It passes every other line to `/bin/sh -c`, including pipelines and alternatives with `||`.
-A named command always uses a TTY. The CLI requires a terminal on STDIN to start one.
-
-`GET /wayuse/config` and `wayuse config` show names and descriptions and omit the command lines.
-Keep secrets out of the commands. Anyone with a token can still use `exec` to run arbitrary commands and read the configuration in the image.
+Keep secrets out of `command`. Anyone with a token can use `exec` to read the configuration in the image.
 
 ## WAYUSE EXEC
 
@@ -51,7 +49,7 @@ When its output closes first, as in `| head -1`, it exits with `141` and hangs u
 ## THE COMMAND
 
 A command runs as the user `wayuse`, the user of the server, and with the server's environment.
-It starts in `/home/wayuse`, the home of that user, unless `-w` names another directory. It inherits `SHELL` if the server has it.
+It starts in `/home/wayuse`, the home of that user, unless `-w` names another directory.
 
 Its `PATH` starts with `/home/wayuse/.local/bin`.
 With `user.name` of the configuration, the user has that name, and `/home/<name>` is in place of `/home/wayuse`.
@@ -68,7 +66,7 @@ One to keep belongs in `packages` of the [configuration](configuration.md#the-it
 
 ## THE CONSOLE
 
-Open `/console/terminal/` in the [console](console.md) and choose a name to start it. Even a single entry waits for a click.
+Open `/console/terminal/` in the [console](console.md) and choose a name to start it. Opening the page alone starts nothing.
 The terminal fills the window, and shows the colors of `xterm-256color`. Its size follows the window and the zoom of the browser.
 When the command ends, click the exit message to return to the list.
 

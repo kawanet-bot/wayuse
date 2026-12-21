@@ -25,11 +25,12 @@ npx wayuse slot list                        # every screen, as JSON
 npx wayuse exec ps aux                      # run a command in the container
 echo uptime | npx wayuse exec sh            # with its STDIN from a pipe or a file
 npx wayuse exec -t top                      # in a terminal, as docker exec -it does
+npx wayuse run                              # list the named commands in the image
+npx wayuse run bash                         # open Bash in the sample image
 ```
 
-`wayuse run` lists named commands. `wayuse run <name>` starts one in a terminal.
-`exec` runs a command only in an image built with `terminal`: see [@wayuse/build](../build/README.md#configuration).
-[docs/terminal.md](https://github.com/kawanet/wayuse/blob/main/docs/terminal.md#wayuse-exec) shows what it does with its STDIN, and how it exits.
+`exec` and `run` require an image built with [`terminal`](../build/README.md#configuration).
+[The terminal](https://github.com/kawanet/wayuse/blob/main/docs/terminal.md) shows how to name commands and pass input.
 
 A server on the host, such as `wrangler dev`, is opened as `http://host.docker.internal:<port>/`.
 The container and the server each need a setting for that: see [docs/container.md](https://github.com/kawanet/wayuse/blob/main/docs/container.md#a-server-on-the-host).
@@ -53,7 +54,7 @@ Usage: wayuse <command> [options]
   help [build]                    print this usage, or that of @wayuse/build
   auth me                         print the claims of WAYUSE_JWT, as the server reads them
   auth ticket                     print a ticket that stands in for the token on one WebSocket
-  config                          print the configuration without named command lines
+  config                          print the configuration reported by the server
   slot list                       print every screen
   slot show [--slot <slot>]       print one screen
   slot capture [--slot <slot>] [-o <file>]

@@ -13,7 +13,7 @@ The image [@wayuse/build](../build/README.md) builds installs and starts it. It 
 | `GET /ok` | An empty 200, for a health check. No token needed. |
 | `GET /auth/me` | The claims of the token, as `{"me": {...}}`. |
 | `POST /auth/ticket` | Issues a ticket that stands in for the token on one WebSocket: `{"protocols": ["v1.wayuse", "ticket.<UUID>"], "expires_in": 30}`. |
-| `GET /wayuse/config` | The resolved configuration without the command lines of `terminal.run`. |
+| `GET /wayuse/config` | The resolved configuration. For `terminal.run`, only names and descriptions are returned. |
 | `GET /wayuse/status` | The load and the memory of the host. |
 | `GET /slot/` | Every screen, as `{"data": [...]}`: its sway output, the windows on it, and the number of VNC clients. `wayvnc` is `null` while the screen's wayvnc is started again. |
 | `GET /slot/HEADLESS-1` | One screen. |
