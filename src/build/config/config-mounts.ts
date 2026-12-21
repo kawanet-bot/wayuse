@@ -30,9 +30,14 @@ export interface ParsedMount {
     readOnly: boolean
 }
 
-const isHostPath = (path: string): boolean => HOST_PATH.test(path) && PATH.test(path)
+/**
+ * Whether a path has none of the characters that the generated files would read as syntax.
+ */
+export const isPathText = (path: string): boolean => PATH.test(path)
 
-const isContainerPath = (path: string): boolean => path.startsWith("/") && PATH.test(path)
+const isHostPath = (path: string): boolean => HOST_PATH.test(path) && isPathText(path)
+
+const isContainerPath = (path: string): boolean => path.startsWith("/") && isPathText(path)
 
 const isVolume = (input: unknown): boolean => {
     if (typeof input !== "string") return false

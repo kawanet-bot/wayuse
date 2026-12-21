@@ -1,6 +1,7 @@
 import assert from "node:assert/strict"
 import {describe, it} from "node:test"
 import {resolveConfig} from "./config.ts"
+import {ConfigError} from "./config/config-check.ts"
 import {generatedFilesOf} from "./files.ts"
 
 const TITLE = "build/files-binds.test.ts"
@@ -42,6 +43,18 @@ describe(TITLE, () => {
     it("takes the directory of docker-run.sh for the directory of the configuration where they are the same", () => {
         const run = generatedFilesOf(config, {runner: "sh", docker})["docker-run.sh"]!
         assert.match(run, /^PROJECT_DIR=\$\(cd "\$\(dirname "\$0"\)" && pwd\)$/m)
+    })
+
+    it("refuses a path from ./ or ../ where the path to the directory of the configuration has a character that the files could not say", () => {
+        const projectDir = "../configs$dev"
+        for (const runner of ["compose", "sh"] as const) {
+            assert.throws(() => generatedFilesOf(config, {runner, docker, projectDir}), ConfigError, runner)
+        }
+        const absolute = {ports: [], volumes: ["/srv/data:/data"], mounts: ["type=bind,source=/srv/more,target=/more"]}
+        assert.doesNotThrow(() => generatedFilesOf(config, {runner: "compose", docker: absolute, projectDir}))
+        assert.doesNotThrow(() => generatedFilesOf(config, {runner: "sh", docker: absolute, projectDir}))
+        assert.doesNotThrow(() => generatedFilesOf(config, {runner: "compose", projectDir}))
+        assert.doesNotThrow(() => generatedFilesOf(config, {runner: "sh", projectDir}))
     })
 
     it("sets no PROJECT_DIR in docker-run.sh unless a path starts with ./ or ../", () => {

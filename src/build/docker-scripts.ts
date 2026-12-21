@@ -2,7 +2,7 @@
 
 import type {WayuseClient} from "wayuse"
 import {HOST_GATEWAY, SERVICE, VOLUME, passedOf, portsOf, shmSizeOf} from "./compose.ts"
-import {rebaseOnto, rebasedMountOf, rebasedVolumeOf} from "./docker-binds.ts"
+import {rebaseOnto, rebasedMountOf, rebasedVolumeOf, shellDirOf} from "./docker-binds.ts"
 import {homeOf} from "./dockerfile-user.ts"
 import type {BuildOptions} from "./dockerfile.ts"
 import {generatedBy} from "./generated.ts"
@@ -51,8 +51,7 @@ const bindArgsOf = (options: BuildOptions): string => {
 
 const projectDirOf = (options: BuildOptions): string => {
     if (!bindArgsOf(options).includes(PROJECT_DIR)) return ""
-    const dir = options.projectDir ? `/${options.projectDir}` : ""
-    return `PROJECT_DIR=$(cd "$(dirname "$0")${dir}" && pwd)\n`
+    return `PROJECT_DIR=$(cd "$(dirname "$0")${shellDirOf(options.projectDir ?? "")}" && pwd)\n`
 }
 
 const runOptionsOf = (config: Resolved, options: BuildOptions): string => {

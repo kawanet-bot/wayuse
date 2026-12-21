@@ -16,6 +16,8 @@ export interface BuildOptions {
     project?: string
     /** The path from the output directory to the directory of the configuration, for the paths of docker.volumes and docker.mounts. Default: the same directory. */
     projectDir?: string
+    /** The path from the folder that an editor opens to the directory of the configuration, for a dev container. Default: the same directory. */
+    workspaceDir?: string
     /** output.runner of the configuration, as runnerOf checks it. Default: "compose". */
     runner?: Runner
     /** docker of the configuration, as dockerOf checks it. Default: the port published on this host alone. */

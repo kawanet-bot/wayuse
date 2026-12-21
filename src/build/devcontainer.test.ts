@@ -1,6 +1,7 @@
 import assert from "node:assert/strict"
 import {describe, it} from "node:test"
 import {resolveConfig} from "./config.ts"
+import {ConfigError} from "./config/config-check.ts"
 import {devcontainerOf} from "./devcontainer.ts"
 import {generatedFilesOf} from "./files.ts"
 
@@ -53,6 +54,17 @@ describe(TITLE, () => {
             "source=${localWorkspaceFolder}/packages/wayuse,target=/opt/wayuse,type=bind,readonly",
             "type=bind,src=${localWorkspaceFolder}/../shared,dst=/shared",
         ])
+    })
+
+    it("starts a path from ./ at the directory of the configuration below the folder that the editor opens", () => {
+        const docker = {ports: [], volumes: ["./data:/opt/vol:ro"], mounts: ["type=bind,source=../shared,target=/opt/mnt"]}
+        const json = parse(devcontainerOf(config, {docker, workspaceDir: "config"}))
+        assert.deepEqual(json.runArgs, ["--shm-size=400m", "--add-host=host.docker.internal:host-gateway", "--volume=${localWorkspaceFolder}/config/data:/opt/vol:ro"])
+        assert.deepEqual(json.mounts, [
+            "source=${localWorkspaceFolderBasename}_wayuse_home,target=/home/wayuse,type=volume",
+            "type=bind,source=${localWorkspaceFolder}/config/../shared,target=/opt/mnt",
+        ])
+        assert.throws(() => devcontainerOf(config, {docker, workspaceDir: "config$dev"}), ConfigError)
     })
 
     it("replaces a property with the one of its name in devcontainer of the configuration", () => {

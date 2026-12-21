@@ -2,7 +2,7 @@
 
 import type {WayuseClient} from "wayuse"
 import {HOST_GATEWAY, VOLUME, portsOf, shmSizeOf} from "./compose.ts"
-import {rebaseOnto, rebasedMountOf, rebasedVolumeOf} from "./docker-binds.ts"
+import {type Rebase, rebaseOnto, rebasedMountOf, rebasedVolumeOf} from "./docker-binds.ts"
 import {homeOf} from "./dockerfile-user.ts"
 import type {BuildOptions} from "./dockerfile.ts"
 import {generatedBy} from "./generated.ts"
@@ -15,21 +15,21 @@ const headerOf = (config: Resolved): string =>
 // Named after the folder that is open, as Docker Compose names the volume after its project.
 const VOLUME_SOURCE = `\${localWorkspaceFolderBasename}_${VOLUME}`
 
-// The folder that the editor opens, which holds the directory of the configuration.
-const rebaseToWorkspace = rebaseOnto("${localWorkspaceFolder}")
+// The folder that the editor opens, from which the directory of the configuration is reached.
+const rebaseOf = (options: BuildOptions): Rebase => rebaseOnto("${localWorkspaceFolder}", options.workspaceDir)
 
 const runArgsOf = (config: Resolved, options: BuildOptions): string[] => {
     const {hostname, uts, volumes = []} = options.docker ?? {}
     const args = [`--shm-size=${shmSizeOf(config, options)}`, `--add-host=${HOST_GATEWAY}`]
     if (hostname) args.push(`--hostname=${hostname}`)
     if (uts) args.push(`--uts=${uts}`)
-    args.push(...volumes.map(volume => `--volume=${rebasedVolumeOf(volume, rebaseToWorkspace)}`))
+    args.push(...volumes.map(volume => `--volume=${rebasedVolumeOf(volume, rebaseOf(options))}`))
     return args
 }
 
 const mountsOf = (config: Resolved, options: BuildOptions): string[] => {
     const {mounts = []} = options.docker ?? {}
-    return [`source=${VOLUME_SOURCE},target=${homeOf(config.user)},type=volume`, ...mounts.map(mount => rebasedMountOf(mount, rebaseToWorkspace))]
+    return [`source=${VOLUME_SOURCE},target=${homeOf(config.user)},type=volume`, ...mounts.map(mount => rebasedMountOf(mount, rebaseOf(options)))]
 }
 
 /**
