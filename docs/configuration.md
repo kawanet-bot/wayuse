@@ -6,7 +6,9 @@
 import {defineConfig} from "@wayuse/build"
 
 export default defineConfig({
-    output: {dir: "docker/wayuse"},
+    output: {
+        dir: "docker/wayuse",
+    },
     apps: {
         chrome: {},
     },

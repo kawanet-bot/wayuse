@@ -9,8 +9,10 @@ Install [Node.js](https://nodejs.org/) 22.18 or later and [Docker with Compose](
 ```sh
 mkdir my-wayuse && cd my-wayuse
 npm init -y
-npm pkg set type=module
-npm install -D wayuse @wayuse/build
+npm pkg set type=module              # load wayuse.config.ts as an ES module
+npm install -D wayuse @wayuse/build  # install the CLI and image builder
+
+# Copy the sample configuration and Compose file.
 cp node_modules/@wayuse/build/samples/quickstart/wayuse.config.ts .
 cp node_modules/@wayuse/build/samples/quickstart/docker-compose.yml .
 ```
@@ -48,7 +50,8 @@ Pass `--env-file ~/.config/wayuse/server.env` on every `docker compose up` so th
 ## THE COMMANDS
 
 ```sh
-npx wayuse exec whoami                             # prints wayuse
+docker compose exec wayuse whoami                   # through Docker
+npx wayuse exec whoami                              # through the API with your token
 npx wayuse chrome open https://example.com/ --wait load
 npx wayuse chrome eval 'document.title'             # evaluate JavaScript
 npx wayuse slot capture -o screen.png               # capture the screen
@@ -72,10 +75,14 @@ The browser saves the token, so you can return to [the console](console.md) at `
 ## STOPPING
 
 ```sh
-docker compose down
+docker compose down     # keep the image and home volume
 ```
 
-The [home volume](container.md#home-volume) keeps your Chrome profile. Use `docker compose down -v` to delete it too.
+To also delete the [home volume](container.md#home-volume) and its Chrome profile, use this command instead.
+
+```sh
+docker compose down -v
+```
 
 ## WHERE TO GO NEXT
 

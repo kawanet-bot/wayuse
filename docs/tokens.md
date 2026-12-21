@@ -50,7 +50,13 @@ Send `Authorization: Bearer <JWT>` with HTTP requests. A missing or invalid toke
 For VNC, terminal and Chrome DevTools WebSockets, send the Bearer token or request a one-time ticket with `POST /auth/ticket`.
 Browsers pass the returned `protocols` to the WebSocket constructor. The ticket expires after 30 seconds or one use.
 
-Supply the public key when starting the container. With Docker Compose, use the file created above.
+Pass the public key to the container at startup.
+
+```sh
+docker run --env-file ~/.config/wayuse/server.env ... my-wayuse
+```
+
+With Docker Compose, use the same file.
 
 ```sh
 docker compose --env-file ~/.config/wayuse/server.env up -d

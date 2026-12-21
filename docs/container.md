@@ -373,7 +373,9 @@ The address the server on the host listens on decides who reaches it:
 
 ```ts
 export default defineConfig({
-    output: {dir: "docker/wayuse"},
+    output: {
+        dir: "docker/wayuse",
+    },
     apps: {
         chrome: {},
         redir: {ports: {8787: "host.docker.internal:8787"}},

@@ -78,6 +78,13 @@ The server takes its routes from `/`. A reverse proxy may put a path ahead of th
 Send `Authorization: Bearer <JWT>` with HTTP requests. `/ok` and static files are public.
 
 Give the container the public key in `WAYUSE_JWT_PUBLIC_KEY`. Keep the private key with the token issuer.
+```sh
+mkdir -p -m 700 ~/.config/wayuse
+npx wayuse jwt keygen -o ~/.config/wayuse/sign.env
+npx wayuse --profile sign jwt public-key -o ~/.config/wayuse/server.env
+docker run --env-file ~/.config/wayuse/server.env ... my-wayuse
+```
+
 See [Tokens](https://github.com/kawanet/wayuse/blob/main/docs/tokens.md) for key generation and signing.
 
 ## HTDOCS

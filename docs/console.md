@@ -24,7 +24,11 @@ Console pages are public. API calls require a token unless `auth: false`.
 By default, users paste a token to sign in. You can redirect them to your own sign-in page instead.
 
 ```ts
-console: {signIn: "/sign-in/?next="},
+export default defineConfig({
+    console: {
+        signIn: "/sign-in/?next=",
+    },
+})
 ```
 
 The console appends the encoded return path to `signIn`. For example, opening `/some/prefix/console/` redirects to
@@ -49,7 +53,14 @@ The sign-in page appends the JWT to the return path and redirects the browser th
 Set the header icon and title in `wayuse.config.ts`. The title also appears in the browser tab.
 
 ```ts
-console: {vars: {icon: "🚀", title: "my-wayuse"}},
+export default defineConfig({
+    console: {
+        vars: {
+            icon: "🚀",
+            title: "my-wayuse",
+        },
+    },
+})
 ```
 
 `wayuse build` writes the values into the pages, where their HTML has `{{icon}}` and `{{title}}`. The image has the pages as they are shown.

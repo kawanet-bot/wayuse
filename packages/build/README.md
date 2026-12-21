@@ -14,7 +14,9 @@ Choose your browser settings, fonts and time zone in `wayuse.config.ts`.
 import {defineConfig} from "@wayuse/build"
 
 export default defineConfig({
-    output: {dir: "docker/wayuse"},
+    node: {
+        version: "26.13.1",
+    },
     apps: {
         chrome: {
             channel: "stable",
@@ -22,8 +24,27 @@ export default defineConfig({
         },
     },
     timezone: "Asia/Tokyo",
-    packages: ["fonts-noto-cjk", "fonts-noto-color-emoji"],
+    packages: [
+        "fonts-noto-cjk",
+        "fonts-noto-color-emoji",
+        "fonts-noto-core",
+        "fonts-morisawa-bizud-gothic",
+        "fonts-morisawa-bizud-mincho",
+    ],
 })
+```
+
+Build the image and run it with the public key from the Quickstart.
+
+```sh
+npm install -D wayuse @wayuse/build
+npx wayuse build -d docker/wayuse
+docker build -t my-wayuse docker/wayuse
+docker run --rm --shm-size 400m \
+    -p 127.0.0.1:9580:9580 \
+    --env-file ~/.config/wayuse/server.env \
+    -v my-wayuse-home:/home/wayuse \
+    my-wayuse
 ```
 
 ## CONFIGURATION
@@ -51,13 +72,6 @@ Usage: wayuse-build [options]
   -h, --help           show this help
 ```
 
-Install both packages to use `npx wayuse build`.
-
-```sh
-npm install -D wayuse @wayuse/build
-npx wayuse build
-```
-
 ## CONTAINER
 
 Choose a runner with `output.runner`. Each writes its launch files beside the Dockerfile.
@@ -67,6 +81,34 @@ Choose a runner with `output.runner`. Each writes its launch files beside the Do
 | `"compose"` (default) | `compose.yml` | [Docker Compose](samples/quickstart/docker-compose.yml) |
 | `"sh"` | `docker-build.sh` and `docker-run.sh` | [Shell scripts](samples/runner-sh/wayuse.config.ts) |
 | `"devcontainer"` | `devcontainer.json` | [Dev Container with Node.js](samples/devcontainer-node-26/wayuse.config.ts) |
+
+For Compose, include the generated service in your project's `docker-compose.yml`.
+
+```yaml
+include:
+  - "docker/wayuse/compose.yml"
+```
+
+With `output.runner` set to `"sh"`, use the generated scripts instead.
+
+```sh
+docker/wayuse/docker-build.sh
+docker/wayuse/docker-run.sh
+```
+
+To install a tool at startup, add a script under `/etc/wayuse/poststart.d/`.
+
+```sh
+# /etc/wayuse/poststart.d/10-claude.sh
+claude --version >/dev/null 2>&1 || curl -fsSL https://claude.ai/install.sh | bash
+```
+
+Open a development server running on the host and capture the screen.
+
+```sh
+npx wayuse chrome open http://host.docker.internal:8787/
+npx wayuse slot capture -o screen.png
+```
 
 The [container guide](https://github.com/kawanet/wayuse/blob/main/docs/container.md) covers startup scripts, host networking and Chrome DevTools.
 
