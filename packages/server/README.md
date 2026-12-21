@@ -2,9 +2,9 @@
 
 [![npm version](https://img.shields.io/npm/v/@wayuse/server)](https://www.npmjs.com/package/@wayuse/server)
 
-The HTTP server that runs inside the wayuse container.
+Control a Wayland desktop over HTTP and WebSockets. The server hosts the browser console, streams screens over VNC and connects clients to Chrome DevTools and the terminal.
 
-The image [@wayuse/build](../build/README.md) builds installs and starts it. It listens on port 9580 there.
+The [Quickstart](https://github.com/kawanet/wayuse/blob/main/docs/quickstart.md) starts the server inside a container on port 9580.
 
 ## API
 
@@ -15,7 +15,7 @@ The image [@wayuse/build](../build/README.md) builds installs and starts it. It 
 | `POST /auth/ticket` | Issues a ticket that stands in for the token on one WebSocket: `{"protocols": ["v1.wayuse", "ticket.<UUID>"], "expires_in": 30}`. |
 | `GET /wayuse/config` | The resolved configuration. For `terminal.run`, only names and descriptions are returned. |
 | `GET /wayuse/status` | The load and the memory of the host. |
-| `GET /slot/` | Every screen, as `{"data": [...]}`: its sway output, the windows on it, and the number of VNC clients. `wayvnc` is `null` while the screen's wayvnc is started again. |
+| `GET /slot/` | Screens, windows and VNC client counts in `{"data": [...]}`. |
 | `GET /slot/HEADLESS-1` | One screen. |
 | `GET /slot/HEADLESS-1/capture.png` | A PNG of the whole screen. |
 | `DELETE /slot/HEADLESS-1` | Closes every window on the screen. |
@@ -42,7 +42,7 @@ An image built with `apps.chrome` also has these. A tab's id is the targetId of 
 | `POST /app/chrome/tab/:id/click` | Clicks a pixel of the capture: `{"x": 100, "y": 200, "button": "ctrl+button1"}`. |
 | `POST /app/chrome/tab/:id/evaluate` | Evaluates `{"expression": "document.title"}` in the page, and returns `{"result": {"type": "string", "value": "..."}}`. |
 
-The body of PUT and POST:
+Use the same request body to open a tab with PUT or POST.
 
 ```json
 {
@@ -61,16 +61,14 @@ The body of PUT and POST:
 | `slot` | the first screen | The screen the window opens on. |
 | `width`, `height` | the size in the image's configuration | Within the bounds in the image's configuration, given together. |
 | `context` | `"default"` | `"temporary"` opens the window in a context of its own, which shares no login and no cookie with any other. |
-| `wait` | not waited for | A lifecycle event of CDP's `Page` domain to answer after, by its own name: `DOMContentLoaded`, `load`, `networkAlmostIdle`, `networkIdle`. A 504 after 10 seconds without it. |
+| `wait` | none | Wait for a CDP event such as `DOMContentLoaded`, `load`, `networkAlmostIdle` or `networkIdle`. |
 
-A window whose URL did not begin to load in 10 seconds is closed, and the answer is a 504. A page that did begin to load stays, also when `wait` ends in a 504.
-
-The other requests of one tab take `wait` too, all but DELETE.
+Use `wait` to capture a page after it loads or to follow navigation after a click or script.
 
 | Request | Where | The event is of |
 |---|---|---|
-| `GET /app/chrome/tab/:id`, `capture.jpg`, `capture.html` | `?wait=load` | the load the page has now. One that is over already is not waited for. |
-| `POST .../click`, `POST .../evaluate` | `"wait": "load"` in the body | the page that the click or the expression leads to. Without a new page, it is the 504. |
+| `GET /app/chrome/tab/:id`, `capture.jpg`, `capture.html` | `?wait=load` | the current page, including events that already fired. |
+| `POST .../click`, `POST .../evaluate` | `"wait": "load"` in the body | the next navigation triggered by the action. |
 
 An error is answered as `{"error": {"message": "..."}}` with its status.
 The server takes its routes from `/`. A reverse proxy may put a path ahead of them.
@@ -79,9 +77,7 @@ The server takes its routes from `/`. A reverse proxy may put a path ahead of th
 
 Send `Authorization: Bearer <JWT>` with HTTP requests. `/ok` and static files are public.
 
-The server verifies a token with a public key, which it reads from the environment of the container.
-The key is given when the container starts, not when the image is built, so one image serves any number of key pairs:
-
+Give the container the public key in `WAYUSE_JWT_PUBLIC_KEY`. Keep the private key with the token issuer.
 ```sh
 mkdir -p -m 700 ~/.config/wayuse
 npx wayuse jwt keygen -o ~/.config/wayuse/sign.env
@@ -89,18 +85,16 @@ npx wayuse --profile sign jwt public-key -o ~/.config/wayuse/server.env
 docker run --env-file ~/.config/wayuse/server.env ... my-wayuse
 ```
 
-The private key never goes to the container. [wayuse](../wayuse/README.md) makes the key pair and signs the tokens with it.
-[docs/tokens.md](https://github.com/kawanet/wayuse/blob/main/docs/tokens.md) has the rest, an image that asks for no token among them.
+See [Tokens](https://github.com/kawanet/wayuse/blob/main/docs/tokens.md) for key generation and signing.
 
 ## HTDOCS
 
-The server serves the files of one directory without a token, the one `--htdocs` names.
-In an image it is `/opt/wayuse/htdocs`, where @wayuse/build puts the [console](https://github.com/kawanet/wayuse/blob/main/docs/console.md). Its pages are at `/console/`.
+Open `/` to reach the [console](https://github.com/kawanet/wayuse/blob/main/docs/console.md) at `/console/`.
+The server serves static files from `--htdocs`, which defaults to `/opt/wayuse/htdocs`.
 
 ## WEBSOCKET AUTHENTICATION
 
-VNC, exec and Chrome DevTools accept either `Authorization: Bearer <JWT>` or a one-time ticket. Sending both returns 400.
-With `auth: false`, WebSocket upgrades and `POST /auth/ticket` return 404.
+VNC, exec and Chrome DevTools accept either `Authorization: Bearer <JWT>` or a one-time ticket.
 
 ## VNC
 
@@ -124,9 +118,8 @@ Direct commands run with pipes or a TTY. A name from `terminal.run` always requi
 ## CHROME DEVTOOLS
 
 An image built with `apps.chrome` relays Chrome's browser DevTools Protocol at `ws://<host>/app/chrome/devtools/browser`.
-Without `apps.chrome` or with `auth: false`, that path returns 404.
 
-Connect with Puppeteer using `Authorization: Bearer <JWT>`. Pass `defaultViewport: null` to keep the window size, and call `browser.disconnect()` rather than `browser.close()` so the shared Chrome keeps running:
+Connect with Puppeteer using `Authorization: Bearer <JWT>`. Pass `defaultViewport: null` to keep the window size, and call `browser.disconnect()` to leave the shared browser running.
 
 ```js
 import puppeteer from "puppeteer-core"
@@ -154,9 +147,7 @@ await page.goto("https://example.com/")
 await browser.close()
 ```
 
-Browser-side tools can also connect using a one-time ticket from `POST /auth/ticket`, as VNC does.
-The path stays the same when Chrome restarts. Chrome receives none of the client's `Authorization`, ticket or `Origin`.
-[docs/container.md](https://github.com/kawanet/wayuse/blob/main/docs/container.md#chrome-devtools-protocol) tells how to keep an idle connection open behind a load balancer.
+The endpoint stays the same across Chrome restarts. See [Chrome DevTools Protocol](https://github.com/kawanet/wayuse/blob/main/docs/container.md#chrome-devtools-protocol) for connection details.
 
 ## LICENSES
 
@@ -168,15 +159,15 @@ This package is under the MIT license, but for what it carries of others:
 
 ```
 Usage: wayuse-server [options]
-  -p, --port <port>    the port to listen on (default: 9580)
-  -c, --config <file>  the resolved configuration (default: /opt/wayuse/wayuse.config.json)
-  --htdocs <dir>       the files a browser loads without a token (default: /opt/wayuse/htdocs)
-  --env-file <file>    read variables from the file, as node --env-file does
-  -v, --version        print this package's version
-  -h, --help           print this usage
+  -p, --port <port>    listen on this port (default: 9580)
+  -c, --config <file>  read the generated configuration (default: /opt/wayuse/wayuse.config.json)
+  --htdocs <dir>       serve public files from this directory (default: /opt/wayuse/htdocs)
+  --env-file <file>    load environment variables from a file (repeatable)
+  -v, --version        show the package version
+  -h, --help           show this help
 Environment:
-  WAYUSE_JWT_PUBLIC_KEY  the key tokens are verified with (required, unless the image is built with auth: false)
-  WAYUSE_SCREEN_OUTPUTS  the number of screens, from 1 to 8 (default: screen.outputs of the configuration)
+  WAYUSE_JWT_PUBLIC_KEY  public key for verifying JWTs (required unless auth is false)
+  WAYUSE_SCREEN_OUTPUTS  number of screens, 1 to 8 (default: screen.outputs)
 ```
 
 The access log goes to STDERR, one line per response and without a time.

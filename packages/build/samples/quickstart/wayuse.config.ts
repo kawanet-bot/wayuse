@@ -6,10 +6,19 @@ export default defineConfig({
         dir: "docker/wayuse",
     },
     docker: {
+        // from: "ubuntu:26.04",
         ports: [
             "127.0.0.1:9580:9580",
         ],
         hostname: `${os.hostname().split(".")[0]}-wayuse`,
+        // homeVolume: "myproject_home_wayuse",
+        // Run mkdir -p downloads documents before enabling these binds.
+        volumes: [
+            // "./downloads:/home/wayuse/Downloads",
+        ],
+        mounts: [
+            // "type=bind,source=./documents,target=/home/wayuse/Documents,readonly",
+        ],
     },
     node: {
         version: process.versions.node,

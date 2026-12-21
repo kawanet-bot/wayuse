@@ -102,7 +102,7 @@ $(BUILD_README): ../src/build/usage.ts ./readme-usage.ts
 $(SERVER_README): ../src/server/usage.ts ../src/server/defaults.ts ../src/screen/outputs.ts ./readme-usage.ts
 	node ./readme-usage.ts $< SERVER_USAGE $@
 
-$(CLIENT_README): ../src/client/usage.ts ../src/client/cli-api.ts ./readme-usage.ts
+$(CLIENT_README): ../src/client/usage.ts ../src/client/cli-api.ts ../src/jwt/jwt-format.ts ./readme-usage.ts
 	node ./readme-usage.ts $< CLIENT_USAGE $@
 
 # The page shows the package.json of the sample's image. The sample imports the build, and the versions come from its package.json.

@@ -1,7 +1,7 @@
 # The terminal
 
 Set `terminal: {}` in [the configuration](configuration.md#the-items) to enable `wayuse exec`.
-Omit `terminal` to disable command execution. A terminal requires authentication.
+Omitting `terminal` disables both `exec` and `run`. Both require authentication.
 
 ## WAYUSE RUN
 
@@ -27,7 +27,7 @@ terminal: {
 Use a simple absolute path to start a program directly. For pipelines, `||` and other shell syntax, write the command as you would in `/bin/sh`.
 Make sure the image has the programs you name. For example, `session` needs the `tmux` package.
 
-Keep secrets out of `command`. Anyone with a token can use `exec` to read the configuration in the image.
+`wayuse config` lists names and descriptions only. Keep secrets out of `command` because token holders can use `exec` to read the full configuration.
 
 ## WAYUSE EXEC
 
@@ -48,14 +48,11 @@ When its output closes first, as in `| head -1`, it exits with `141` and hangs u
 
 ## THE COMMAND
 
-A command runs as the user `wayuse`, the user of the server, and with the server's environment.
-It starts in `/home/wayuse`, the home of that user, unless `-w` names another directory.
+Commands inherit the server's environment and run as `user.name` (default `wayuse`).
+They start in `/home/<user>` unless `exec -w` specifies another directory.
+Install tools in `~/.local/bin` to keep them on `PATH` in the [home volume](container.md#home-volume).
 
-Its `PATH` starts with `/home/wayuse/.local/bin`.
-With `user.name` of the configuration, the user has that name, and `/home/<name>` is in place of `/home/wayuse`.
-The home is a volume, so a command installed there outlives the container and is found the next time.
-
-In an image built with `terminal.sudo`, `sudo` makes the command root, and asks for no password:
+With `terminal.sudo: true`, commands can use passwordless sudo.
 
 ```sh
 npx wayuse exec sudo apt-get update
@@ -66,16 +63,14 @@ One to keep belongs in `packages` of the [configuration](configuration.md#the-it
 
 ## THE CONSOLE
 
-Open `/console/terminal/` in the [console](console.md) and choose a name to start it. Each name is a link, so it opens in a new tab too.
-Opening the page alone starts nothing. A bookmark of `?run=<name>` shows the list with that name selected.
-The terminal fills the window, and shows the colors of `xterm-256color`. Its size follows the window and the zoom of the browser.
-Use Back to leave the session and return to the list, or click the exit message when the command ends.
-Forward starts the command again, as does reloading its page.
+Open [the console](console.md) and choose Terminal. Each named command is a link that can open in its own tab.
+A bookmark such as `/console/terminal/?run=bash` selects Bash in the list. Following the link from the console starts it.
+The terminal resizes with the window. Use Back or click the exit message to return to the list.
 
 ## PROTOCOL
 
 Connect to [`ws://<host>/exec`](../packages/server/README.md#exec). Without `terminal`, the server returns 404.
-`wayuse exec` sends a Bearer token. The browser terminal uses a one-time ticket.
+`wayuse exec` and `wayuse run` send a Bearer token. The browser terminal uses a [one-time ticket](tokens.md#the-server).
 
 The first text message can select a name from `terminal.run` with a terminal size.
 The server closes with 1008 for an unknown name, a missing or invalid size, or a request that also gives `command` or `cwd`.

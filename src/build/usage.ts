@@ -2,9 +2,9 @@
 
 export const BUILD_USAGE = `
 Usage: wayuse-build [options]
-  -c, --config <file>  the configuration to read (default: wayuse.config.ts, .mjs or .js)
-  -d, --dir <dir>      the build directory to write (default: output.dir of the configuration)
-  --env-file <file>    read variables from the file, as node --env-file does
-  -v, --version        print this package's version
-  -h, --help           print this usage
+  -c, --config <file>  read a configuration file (default: wayuse.config.ts, .mjs or .js)
+  -d, --dir <dir>      write build files here (required unless output.dir is set)
+  --env-file <file>    load environment variables from a file (repeatable)
+  -v, --version        show the package version
+  -h, --help           show this help
 `.trimStart()

@@ -2,10 +2,9 @@
 
 [![npm version](https://img.shields.io/npm/v/wayuse)](https://www.npmjs.com/package/wayuse)
 
-The API client and CLI for a wayuse container.
+Control Chrome, capture screens and run commands in a wayuse container from the CLI or JavaScript.
 
-This package is the client alone. [@wayuse/build](../build/README.md) builds the image of the container, and [@wayuse/server](../server/README.md) runs inside it.
-The [Quickstart](https://github.com/kawanet/wayuse/blob/main/docs/quickstart.md) goes from nothing to a container these commands talk to.
+Follow the [Quickstart](https://github.com/kawanet/wayuse/blob/main/docs/quickstart.md) to start a container and set up your first connection.
 
 ## SYNOPSIS
 
@@ -16,7 +15,7 @@ WAYUSE_JWT=...                              # see TOKENS below
 ```
 
 ```sh
-npx wayuse chrome open https://example.com/ # open the URL in Chrome, filling the screen
+npx wayuse chrome open https://example.com/ --wait load
 npx wayuse slot capture -o screen.png       # a PNG of the screen
 npx wayuse chrome eval 'document.title'     # run JavaScript in the page
 npx wayuse chrome eval - < script.js        # a longer one, from a file
@@ -29,19 +28,19 @@ npx wayuse run                              # list the named commands in the ima
 npx wayuse run bash                         # open Bash in the sample image
 ```
 
-`exec` and `run` require an image built with [`terminal`](../build/README.md#configuration).
+`exec` and `run` require an image built with [`terminal`](https://github.com/kawanet/wayuse/blob/main/docs/configuration.md#the-items).
 [The terminal](https://github.com/kawanet/wayuse/blob/main/docs/terminal.md) shows how to name commands and pass input.
 
 A server on the host, such as `wrangler dev`, is opened as `http://host.docker.internal:<port>/`.
 The container and the server each need a setting for that: see [docs/container.md](https://github.com/kawanet/wayuse/blob/main/docs/container.md#a-server-on-the-host).
 
-The same from a program. It uses web standards alone, so it runs in Node.js and in a browser:
+Use the same API from Node.js or a browser. This Node.js example reads the token from the environment.
 
 ```ts
 import {createClient} from "wayuse"
 
 const client = createClient({url: "http://127.0.0.1:9580/", token: process.env.WAYUSE_JWT})
-const tab = await client.openChromeTab({url: "https://example.com/"})
+const tab = await client.openChromeTab({url: "https://example.com/", wait: "load"})
 const {value} = await client.evaluateChromeTab(tab.id, "document.title")
 const png = await client.captureSlot("HEADLESS-1")
 ```
@@ -50,87 +49,88 @@ const png = await client.captureSlot("HEADLESS-1")
 
 ```
 Usage: wayuse <command> [options]
-  build [options]                 write the Docker build directory, with @wayuse/build
-  help [build]                    print this usage, or that of @wayuse/build
-  auth me                         print the claims of WAYUSE_JWT, as the server reads them
-  auth ticket                     print a ticket that stands in for the token on one WebSocket
-  config                          print the configuration reported by the server
-  slot list                       print every screen
-  slot show [--slot <slot>]       print one screen
+       wayuse --profile <name> <command> [options]
+
+Container:
+  build [options]                 generate Docker build files with @wayuse/build
+  help [build]                    show this help or the build options
+  config                          show the server configuration
+  status                          show host load and memory
+  auth me                         show the current token's claims
+  auth ticket                     issue a one-time WebSocket ticket
+
+Screens and clipboard:
+  slot list                       list screens
+  slot show [--slot <slot>]       show one screen and its windows
   slot capture [--slot <slot>] [-o <file>]
-                                  write a PNG of one screen (default: to STDOUT)
-  slot clear [--slot <slot>]      close every window on one screen
+                                  capture the screen as PNG
+  slot clear [--slot <slot>]      close all windows on the screen
   slot click <x> <y> [--slot <slot>] [--button <button>]
-                                  click a pixel of the screen's capture, whatever is there
-  slot key <keys> [--slot <slot>] send keys to the screen: "ctrl+l .. ctrl+v .. Return"
-  slot vnc [--slot <slot>]        issue a one-time ticket, and print the URL and subprotocols a WebSocket connects with
-  clipboard get                   print the text on the clipboard
-  clipboard set                   put the text of STDIN on the clipboard, as it is
-  status                          print the load and the memory of the host
-  chrome list                     print the state of every tab of Chrome
-  chrome open <url> [--slot <slot>] [--size <width>x<height>] [--context temporary] [--new-window] [--wait <event>]
-                                  open the URL over the whole slot, in place of what is on it: --size is the slot's.
-                                  --new-window opens one more window over what is there: --size is the window's
+                                  click at screen coordinates
+  slot key <keys> [--slot <slot>] send keys, e.g. "ctrl+l .. ctrl+v .. Return"
+  slot vnc [--slot <slot>]        print the VNC WebSocket URL and ticket subprotocols
+  clipboard get [--format text|json]
+                                  read clipboard text
+  clipboard set                   copy text from stdin to the clipboard
+
+Chrome:
+  chrome list                     list tabs
+  chrome open <url> [--slot <slot>] [--size <width>x<height>] [--context temporary]
+                    [--new-window] [--wait <event>]
+                                  open the URL full screen, replacing all windows on the slot
+                                  --new-window keeps existing windows and applies --size to the new one
   chrome show [--tab <id>] [--wait <event>]
-                                  print the state of one tab
-  chrome close [--tab <id>]       close one tab
+                                  show tab details
+  chrome close [--tab <id>]       close a tab
   chrome capture [--tab <id>] [-o <file>] [--wait <event>]
-                                  write a JPEG of what one tab shows
+                                  capture the page as JPEG
   chrome html [--tab <id>] [-o <file>] [--wait <event>]
-                                  write the tab's DOM as lightened HTML
+                                  export the page DOM as simplified HTML
   chrome click <x> <y> [--tab <id>] [--button <button>] [--wait <event>]
-                                  click a pixel of the tab's capture
-  chrome eval <expression> [--tab <id>] [--format text] [--wait <event>]
-                                  evaluate JavaScript in the tab's page, and print the result, or its value alone.
-                                  "-" as the expression takes it from STDIN: chrome eval - < file.js
-  --wait <event>                  for a chrome command: answer after an event of the page, by its name in CDP:
-                                  load, networkAlmostIdle. After open, click and eval it is the page they lead to
+                                  click at page capture coordinates
+  chrome eval <expression> [--tab <id>] [--format json|text] [--wait <event>]
+                                  evaluate JavaScript, or use - to read it from stdin
+  --slot defaults to the first screen. Omit --tab when only one tab is open.
+  --wait accepts a CDP event such as load or networkAlmostIdle.
+  For open, click and eval, it waits for the resulting navigation.
+
+Terminal:
   exec [-t] [-w <dir>] <command> [<arg>...]
-                                  run the command in the container, from <dir> with -w, and exit with its exit code,
-                                  or with -t in a terminal, as docker exec -it does
-  run [<name>]                    list named terminal commands, or run one by name in a TTY
-  jwt keygen [-o <file>]          print a new key pair, as lines for an .env file
-  jwt public-key [-o <file>]      print the public key of WAYUSE_JWT_PRIVATE_KEY
-  jwt sign --sub <subject> [--aud <audience>] [--claim <name>[=<value>]]... [--format env|url] [-o <file>]
-                                  print a JWT signed with WAYUSE_JWT_PRIVATE_KEY, for the audience (default: wayuse):
-                                  as it is, as a line for an .env file, or as a link that signs in to the console
-  -o, --output <file>             write to a file or - for stdout. JWT commands require a new file.
-  --profile <name>                read variables from ~/.config/wayuse/<name>.env, before the command
-                                  (default: default, when there is that file and no --env-file)
-  --env-file <file>               read variables from the file, as node --env-file does, after the command
-  -v, --version                   print this package's version
-  -h, --help                      print this usage
---slot is the first screen when left out. --tab may be left out while Chrome has one tab.
-Variables, from the environment or the file of a profile:
-  WAYUSE_URL                      where the server is reached (default: http://127.0.0.1:9580/)
-  WAYUSE_JWT                      the token sent with each request
-  WAYUSE_JWT_PRIVATE_KEY          the key that jwt sign signs a token with
+                                  run a command and return its exit code
+  -t, --tty                       allocate a terminal
+  -w, --workdir <dir>             set the working directory (absolute container path)
+  run [<name>]                    list named commands or start one in a terminal
+
+Tokens:
+  jwt keygen [--format env|json] [-o <file>]
+                                  generate an Ed25519 key pair
+  jwt public-key [--format env|text|json] [-o <file>]
+                                  derive the public key from WAYUSE_JWT_PRIVATE_KEY
+  jwt sign --sub <subject> [--aud <audience>] [--claim <name>[=<value>]]...
+           [--format text|env|url|json] [-o <file>]
+                                  sign a JWT (default audience: wayuse)
+                                  use --format url for a console sign-in link
+
+Options:
+  -o, --output <file>             write to a file or use - for stdout (default)
+                                  JWT commands require a new file
+  --profile <name>                load ~/.config/wayuse/<name>.env before the command
+  --env-file <file>               load variables from a file after the command
+  --format <format>               the first format listed for each command is the default
+  -v, --version                   show the client version
+  -h, --help                      show this help
+
+Environment (client commands read default.env if no profile or file is given):
+  WAYUSE_URL                      server URL (default: http://127.0.0.1:9580/)
+  WAYUSE_JWT                      token for server requests
+  WAYUSE_JWT_PRIVATE_KEY          private key for jwt sign and jwt public-key
 ```
-
-`--format` chooses how a command prints its result:
-
-| Format | What is printed |
-|---|---|
-| `json` | The result as JSON. |
-| `text` | The value alone. |
-| `env` | Lines for an `.env` file, such as `WAYUSE_JWT=<JWT>`. |
-| `url` | A link that carries the value. |
-
-These commands have more than one format. Any other prints JSON, or a capture as it is.
-
-| Command | Default | Also |
-|---|---|---|
-| `clipboard get` | `text` | `json` |
-| `chrome eval` | `json` | `text`: a string as it is, and any other value as JSON |
-| `jwt keygen` | `env` | `json` |
-| `jwt public-key` | `env` | `text`, `json` |
-| `jwt sign` | `text` | `env`, `url`, `json` |
 
 ## EXIT STATUS
 
 `wayuse` exits with `0` when the command succeeds.
 It exits with `95` when it fails itself, such as for a wrong argument, a refused token or a server out of reach.
-`exec` exits with the exit code of the command it runs.
+`exec` and `run <name>` return the exit code of the remote command.
 A command of another package, such as `build`, exits with the code that package gives.
 
 ## TOKENS
@@ -146,12 +146,12 @@ npx wayuse --profile sign jwt sign --sub alice --format env -o ~/.config/wayuse/
 ```
 
 JWT commands refuse to overwrite files. Give the server only `server.env` and keep `sign.env` private.
-The client reads `default.env` automatically.
+The client reads `default.env` automatically. Use `wayuse --profile production status` to switch to `production.env`.
 
 - [docs/tokens.md](https://github.com/kawanet/wayuse/blob/main/docs/tokens.md) has the claims of a token, and how the server checks it.
 - [docs/profiles.md](https://github.com/kawanet/wayuse/blob/main/docs/profiles.md) has the files of `--profile`, and the one read by default.
 
-The same from a program:
+To issue a token from JavaScript, generate a key pair and sign the claims.
 
 ```ts
 import {generateKeyPair, signJwt} from "wayuse"

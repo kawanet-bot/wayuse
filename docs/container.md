@@ -9,7 +9,7 @@ The examples are of a project in the directory `myproject`, with the [sample](co
 
 | File | What it is |
 |---|---|
-| `Dockerfile` | The image. |
+| `Dockerfile` | Instructions for building the image. |
 | `compose.yml` | The service for [Docker Compose](#docker-compose). Only with `output.runner: "compose"`, the default. |
 | `docker-build.sh`, `docker-run.sh` | The image and the container for a host [without Docker Compose](#without-docker-compose). Only with `output.runner: "sh"`. |
 | `devcontainer.json` | The container for an editor that opens a [dev container](#dev-container). Only with `output.runner: "devcontainer"`. |
@@ -31,10 +31,10 @@ The `package.json` that the sample's build writes:
   "name": "wayuse-image",
   "private": true,
   "dependencies": {
-    "@wayuse/server": "^0.5",
+    "@wayuse/server": "^0.6",
     "html-slim": "^0.5.0",
     "node-pty": "1.2.0-beta.19",
-    "wayuse": "^0.5"
+    "wayuse": "^0.6"
   }
 }
 ```
@@ -56,7 +56,7 @@ One script starts one process, and the directories the container looks in are wh
 | `/etc/wayuse/service.d/` | Beside the services, and started again whenever one ends. | It is started again. |
 | `/opt/wayuse/service.d/` | The services of the image itself, which a build writes. | It is started again. |
 
-Each runs on every start of the container, as `wayuse`, with the variables the container was given.
+Scripts run at every start as the configured user (`wayuse` by default) with the container environment.
 A file is run as `bash <file>`, so no mode of its own is needed, and a name that does not end in `.sh` is left alone.
 In the two `service.d` directories, a name with a space in it is left alone as well, and the log names it.
 The screen is not there yet while `prestart.d` runs, so what needs the screen goes in one of the others.
@@ -76,7 +76,7 @@ A project bakes a script into the image by writing it under the build directory,
 mkdir -p docker/wayuse/rootfs/etc/wayuse/poststart.d
 cp 10-claude.sh docker/wayuse/rootfs/etc/wayuse/poststart.d/
 npx wayuse build
-docker compose up -d --build
+docker compose --env-file ~/.config/wayuse/server.env up -d --build
 ```
 
 Or it mounts a directory of its own over one of the three, and builds nothing:
@@ -98,19 +98,18 @@ docker/wayuse/docker-run.sh -v "$PWD/poststart.d:/etc/wayuse/poststart.d:ro"
 
 | `docker run` | Meaning |
 |---|---|
-| `--shm-size <size>` | sway keeps the screens in `/dev/shm`. The build writes the size they need into `compose.yml` and `docker-run.sh`. |
+| `--shm-size <size>` | sway uses `/dev/shm` for screens. The build calculates its size from the maximum screen dimensions unless you set `docker.shmSize`. |
 | `-e WAYUSE_SCREEN_OUTPUTS=<n>` | The number of screens, `HEADLESS-1` and up, from 1 to 8. Default: `screen.outputs`. Given another number, @wayuse/server answers every request with `503`. |
 | `-e WAYUSE_JWT_PUBLIC_KEY=<key>` | The key @wayuse/server verifies tokens with. Without it, the server answers every request with `503`, unless the image is built with `auth: false`. |
 | `-v <volume>:/home/wayuse` | Keeps the home of `wayuse` when the image is rebuilt. Chrome's profile is in it. |
 | `--hostname <name>` or `--uts=host` | Optional. `GET /wayuse/status` then reports that name, or the host's, in place of the container's id. `docker.hostname` or `docker.uts` of the configuration gives it. |
 
-The container runs as the user `wayuse`. In an image built with `terminal.sudo`, that user becomes root with `sudo`.
-`user.name` of the configuration gives the user another name. Its home is then `/home/<name>`, where this page says `/home/wayuse`.
-Its uid is `user.uid` of the configuration. Where the image of `docker.from` has a user of that name already, the container runs as that one, and a build stops unless its uid is `user.uid`. The default is the uid of the user that builds. On Linux, a directory of that user is then writable in the container when `-v` mounts it. A file the container makes there is that user's on the host.
-Its `PATH` starts with `/home/wayuse/.local/bin`. A command installed there is found by `wayuse exec` and by the terminal, and stays in the volume.
-The `wayuse` command is on the `PATH` too, as `/usr/local/bin/wayuse`. It reaches the server of the container with no `WAYUSE_URL`, and takes `WAYUSE_JWT` as it does on the host.
-It keeps a session D-Bus, sway, wayvnc, Chrome and @wayuse/server running: one that exits is started again.
-Each screen has a wayvnc of its own. One that exits is started again alone, and the VNC of the other screens stays connected.
+The container runs as `user.name` (default `wayuse`), with home `/home/<name>` and `~/.local/bin` first on `PATH`.
+The default UID is the host user’s UID, with a minimum of 1000. A matching user in the base image must have the configured UID.
+On Linux, matching UIDs preserve file ownership on writable bind mounts.
+
+The image includes `/usr/local/bin/wayuse`. It connects to the local server by default and reads `WAYUSE_JWT`.
+The supervisor restarts D-Bus, sway, the server and any configured Chrome process. Each screen’s wayvnc process restarts independently.
 tini is PID 1 in the image, so `--init` is not needed.
 
 | Port | Listener |
@@ -123,7 +122,7 @@ tini is PID 1 in the image, so `--init` is not needed.
 
 The user's home `/home/<user>` is stored in `<project>_home_<user>` by default.
 The build derives `<project>` from the configuration directory's name using Docker Compose's naming rules.
-All three runners use the resulting name as is. Compose adds no project prefix, even with `-p`.
+The volume name stays the same when you switch runners. Compose adds no project prefix, even with `-p`.
 
 For example, two repositories with `docker/wayuse/wayuse.config.ts` and the default user share `wayuse_home_wayuse` on the same Docker host.
 Use a project-specific name to share a home across worktrees of the same project.
@@ -177,13 +176,10 @@ Use the public key from [server.env](profiles.md#keys):
 WAYUSE_SCREEN_OUTPUTS=2 docker compose --env-file ~/.config/wayuse/server.env up -d --build
 ```
 
-The container then has two screens.
-Docker Compose also reads an `.env` beside the project's compose file, or the file that `--env-file` names.
-Only the public key reaches the container, as `compose.yml` names no private key.
+This starts two screens. The generated service passes only the public key to the container.
 
-The ports are published as `docker.ports` of the configuration says, each in the form that `docker run -p` takes.
-`"0.0.0.0:9580:9580"` publishes the server on every address of the host. A build writes them into `compose.yml` and `docker-run.sh`, and the image stays the same.
-`docker.hostname` and `docker.uts` go there the same way.
+Configure port mappings with `docker.ports` and the container hostname with `docker.hostname` or `docker.uts`.
+For example, `"0.0.0.0:9580:9580"` publishes the server on every host interface.
 
 The service is `wayuse`. Compose uses the volume key `home_wayuse` to refer to the [home volume](#home-volume):
 
@@ -214,7 +210,7 @@ services:
 output: {dir: "docker/wayuse", runner: "sh"},
 ```
 
-For the sample in `myproject` with that item, on a host named `myhost`, a build writes this `docker-run.sh`. Its header comments are left out here:
+With this setting and the [quickstart configuration](configuration.md#the-sample), the generated `docker-run.sh` on host `myhost` looks like this (header omitted).
 
 ```sh
 # A value in the environment wins, such as one that EnvironmentFile= of a systemd unit gives.
@@ -235,8 +231,7 @@ exec docker run --rm --name myproject-wayuse-1 \
     "$WAYUSE_IMAGE"
 ```
 
-It gives the container what `compose.yml` gives, under the names Docker Compose gives them.
-The variables come from the environment, such as from `EnvironmentFile=` of a systemd unit, which takes the file of the keys as it is.
+The scripts derive the image and container names from the configuration directory. Supply the public key through the environment or a systemd `EnvironmentFile=`.
 
 `WAYUSE_IMAGE` gives the image another name. Give the same one to both scripts:
 
@@ -318,7 +313,7 @@ A `--shm-size` copied there no longer follows the size of the screens.
 
 ## TEST A SAMPLE
 
-Run the [Samples workflow](../.github/workflows/samples.yml) by hand to build and start each sample in a separate job.
+The [Samples workflow](../.github/workflows/samples.yml) runs the samples in its test matrix on demand.
 To repeat one job locally, install Docker with Compose, curl and jq. With port 9580 free, run these commands from the repository root.
 
 ```sh
@@ -328,7 +323,7 @@ npm install
 
 Use any directory name from [samples/](../packages/build/samples/).
 The test image installs the server and CLI from tarballs packed from the checkout. A regular build still installs them from npm.
-The script uses a temporary configuration with `auth: false` and omits the terminal in `quickstart`, since a terminal requires authentication.
+The test disables authentication and omits the terminal, which requires it.
 It checks for a hostname from `GET /wayuse/status` and at least one screen from `GET /slot/`, then removes the container and its home volume.
 
 ## CHROME DEVTOOLS PROTOCOL
@@ -351,7 +346,7 @@ Chrome answers it while a command in a page is still running.
 A development server on the host, such as `wrangler dev`, is opened in the container as `http://host.docker.internal:<port>/`.
 On Linux a container does not reach the host's `127.0.0.1`, so two things are needed.
 
-1. Give the container the host's name, with `docker run --add-host host.docker.internal:host-gateway`. The `compose.yml` and `docker-run.sh` of a build do it.
+1. The generated launch files already map `host.docker.internal` to the host. For a manual `docker run`, pass `--add-host host.docker.internal:host-gateway`.
 
 2. Make the server listen on more than `127.0.0.1`, which is where `wrangler dev`, like most development servers, listens by default:
 
@@ -378,6 +373,9 @@ The address the server on the host listens on decides who reaches it:
 
 ```ts
 export default defineConfig({
+    output: {
+        dir: "docker/wayuse",
+    },
     apps: {
         chrome: {},
         redir: {ports: {8787: "host.docker.internal:8787"}},
