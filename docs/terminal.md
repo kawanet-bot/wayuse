@@ -66,7 +66,8 @@ One to keep belongs in `packages` of the [configuration](configuration.md#the-it
 
 ## THE CONSOLE
 
-Open `/console/terminal/` in the [console](console.md) and choose a name to start it. Opening the page alone starts nothing.
+Open `/console/terminal/` in the [console](console.md) and choose a name to start it. Each name is a link, so it opens in a new tab too.
+Opening the page alone starts nothing. A bookmark of `?run=<name>` shows the list with that name selected.
 The terminal fills the window, and shows the colors of `xterm-256color`. Its size follows the window and the zoom of the browser.
 Use Back to leave the session and return to the list, or click the exit message when the command ends.
 Forward starts the command again, as does reloading its page.

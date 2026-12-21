@@ -3,6 +3,7 @@
 import {FitAddon} from "@xterm/addon-fit"
 import {Terminal} from "@xterm/xterm"
 import {$, createConsoleClient} from "./console-client.ts"
+import {isFromOrigin} from "./console-util.ts"
 import {endLineOf, runInTerminal} from "./terminal-session.ts"
 
 const client = createConsoleClient()
@@ -25,7 +26,7 @@ const setTitle = (): void => {
     document.title = [STATES[state].icon, hostname, "terminal"].filter(Boolean).join(" ")
 }
 
-// A message tells what goes on. Once the command ends, a button loads the page again for another.
+// A message tells what goes on. Once the command ends, a button goes back to the menu for another.
 const setState = (name: State, {message = STATES[name].message ?? "", reload = ""} = {}): void => {
     state = name
     setTitle()
@@ -52,8 +53,9 @@ fit.fit()
 // As the window or the zoom changes, the terminal takes as many cells as fit, and the command is told the new size.
 new ResizeObserver(() => fit.fit()).observe($("terminal"))
 
-// Each history entry opens a fresh terminal or the menu, including a page restored from cache.
-window.addEventListener("popstate", () => location.reload())
+// A page kept for Back and Forward holds no command. It ends as the page leaves, and starts afresh as the page returns.
+const leaving = new AbortController()
+window.addEventListener("pagehide", () => leaving.abort())
 window.addEventListener("pageshow", event => {
     if (event.persisted) location.reload()
 })
@@ -72,6 +74,7 @@ const start = async (run: string): Promise<void> => {
         protocols,
         request: {run},
         term,
+        signal: leaving.signal,
         onOpen: () => {
             setState("connected")
             term.focus()
@@ -87,31 +90,28 @@ const failed = (error: unknown): void => {
     setState("ended", {reload: endLineOf(undefined)})
 }
 
-const choose = async (): Promise<void> => {
+const choose = async (selected: string | null): Promise<void> => {
     const {terminal} = await client.getConfig()
     const entries = Object.entries(terminal?.run ?? {})
     if (!entries.length) return setState("ended", {message: "No terminal commands configured"})
 
     const choices = $("choices")
     for (const [name, {description}] of entries) {
-        const button = document.createElement("button")
-        button.type = "button"
+        const link = document.createElement("a")
+        link.href = `?${new URLSearchParams({run: name})}`
         const label = document.createElement("strong")
         label.textContent = name
-        button.append(label)
-        if (description) button.append(description)
-        button.addEventListener("click", () => {
-            history.pushState({run: name}, "")
-            start(name).catch(failed)
-        })
-        choices.append(button)
+        link.append(label)
+        if (description) link.append(description)
+        choices.append(link)
     }
     setState("choosing")
     choices.hidden = false
-    choices.querySelector("button")?.focus()
+    choices.querySelectorAll("a")[Math.max(0, entries.findIndex(([name]) => name === selected))]?.focus()
 }
 
-const run = history.state?.run
-$("reload").onclick = () => history.state?.run ? history.back() : location.reload()
-if (run) start(run).catch(failed)
-else choose().catch(failed)
+// The menu links here, so only a link of this console starts a command at once.
+const run = new URLSearchParams(location.search).get("run")
+$("reload").onclick = () => location.replace(location.pathname)
+if (run && isFromOrigin(document.referrer, location.origin)) start(run).catch(failed)
+else choose(run).catch(failed)
