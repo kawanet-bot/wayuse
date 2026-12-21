@@ -89,9 +89,12 @@ describe(TITLE, () => {
         assert.equal((await exec({run: "missing", tty: TTY})).exit?.code, 127)
     })
 
-    it("rejects unknown names, inherited keys, missing TTYs and ambiguous requests", async () => {
-        for (const request of [{run: "ok"}, {run: "ok", tty: {}}, {run: "unknown", tty: TTY}, {run: "constructor", tty: TTY}, {run: "ok", tty: TTY, command: ["true"]}, {run: "ok", tty: TTY, cwd: "/"}]) {
-            assert.equal((await exec(request)).close.code, 1008)
+    it("distinguishes unknown names from malformed requests after authentication", async () => {
+        for (const run of ["unknown", "constructor", "__proto__"]) {
+            assert.deepEqual((await exec({run, tty: TTY})).close, {code: 1008, reason: "Unknown command name"})
+        }
+        for (const request of [{run: "ok"}, {run: "unknown", tty: {}}, {run: 1, tty: TTY}, {run: "ok", tty: TTY, command: ["true"]}, {run: "ok", tty: TTY, cwd: "/"}]) {
+            assert.deepEqual((await exec(request)).close, {code: 1008, reason: "Invalid request"})
         }
     })
 
