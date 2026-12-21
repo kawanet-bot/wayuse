@@ -1,7 +1,35 @@
 # The terminal
 
-How an image runs a command for a client.
-It runs one only when [its configuration](configuration.md#the-items) has `terminal.shell`.
+Set `terminal: {}` in [the configuration](configuration.md#the-items) to enable `wayuse exec`.
+Omit `terminal` to disable command execution. A terminal requires authentication.
+
+## WAYUSE RUN
+
+Add named commands to offer them in both the console and the CLI.
+
+```ts
+terminal: {
+    run: {
+        bash: {command: "/usr/bin/bash", description: "Open a Bash shell"},
+        session: {command: "tmux attach || tmux", description: "Resume or start tmux"},
+        info: {command: "uname -a | cut -d ' ' -f 1-3"},
+    },
+},
+```
+
+```sh
+npx wayuse run                 # list names and optional descriptions
+npx wayuse run bash            # open Bash in a TTY
+```
+
+Each entry takes an object with a required `command` and an optional one-line `description`.
+Install the programs you name in the image. For example, `session` needs the `tmux` package.
+The server starts a simple absolute path directly when it matches `^/[a-zA-Z0-9_./+-]+$`.
+It passes every other line to `/bin/sh -c`, including pipelines and alternatives with `||`.
+A named command always uses a TTY. The CLI requires a terminal on STDIN to start one.
+
+`GET /wayuse/config` and `wayuse config` show names and descriptions and omit the command lines.
+Keep secrets out of the commands. Anyone with a token can still use `exec` to run arbitrary commands and read the configuration in the image.
 
 ## WAYUSE EXEC
 
@@ -23,7 +51,7 @@ When its output closes first, as in `| head -1`, it exits with `141` and hangs u
 ## THE COMMAND
 
 A command runs as the user `wayuse`, the user of the server, and with the server's environment.
-It starts in `/home/wayuse`, the home of that user, unless `-w` names another directory. Its `SHELL` is `terminal.shell`.
+It starts in `/home/wayuse`, the home of that user, unless `-w` names another directory. It inherits `SHELL` if the server has it.
 
 Its `PATH` starts with `/home/wayuse/.local/bin`.
 With `user.name` of the configuration, the user has that name, and `/home/<name>` is in place of `/home/wayuse`.
@@ -40,16 +68,23 @@ One to keep belongs in `packages` of the [configuration](configuration.md#the-it
 
 ## THE CONSOLE
 
-The [console](console.md) runs `terminal.shell` in the browser, at `/console/terminal/`.
+Open `/console/terminal/` in the [console](console.md) and choose a name to start it. Even a single entry waits for a click.
 The terminal fills the window, and shows the colors of `xterm-256color`. Its size follows the window and the zoom of the browser.
-When the shell ends, a click starts another.
+When the command ends, click the exit message to return to the list.
 
 ## PROTOCOL
 
-Connect to [`ws://<host>/exec`](../packages/server/README.md#exec). Without `terminal.shell`, the server returns 404.
+Connect to [`ws://<host>/exec`](../packages/server/README.md#exec). Without `terminal`, the server returns 404.
 `wayuse exec` sends a Bearer token. The browser terminal uses a one-time ticket.
 
-The first message names the command, as text. Its arguments are given as they are, and no shell reads them:
+The first text message can select a name from `terminal.run` with a terminal size.
+The server closes with 1008 for an unknown name, a missing or invalid size, or a request that also gives `command` or `cwd`.
+
+```json
+{"run": "bash", "tty": {"cols": 80, "rows": 24}}
+```
+
+For direct execution, send a program and its arguments. The server passes them as they are without a shell.
 
 ```json
 {"command": ["ls", "-l", "/tmp"]}

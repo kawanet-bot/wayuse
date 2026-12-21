@@ -3,7 +3,7 @@ import {chmod, copyFile, cp, mkdir, readFile, readdir, rm, writeFile} from "node
 import {dirname, join, relative} from "node:path"
 import {fileURLToPath} from "node:url"
 import {minify} from "terser"
-import type {WayuseClient} from "wayuse"
+import type {ImageConfig} from "../terminal/image-config.ts"
 import {composeOf} from "./compose.ts"
 import {DEFAULT_VARS} from "./config/config-console.ts"
 import {devcontainerOf} from "./devcontainer.ts"
@@ -14,7 +14,7 @@ import {chromeStartOf, redirStartOf, swayStartOf, wayvncStartOf} from "./start-s
 import {SWAY_CONFIG, swayConfigOf} from "./sway-config.ts"
 import {TERSER, bundleVendor} from "./vendor.ts"
 
-type Resolved = WayuseClient.Config
+type Resolved = ImageConfig
 
 // Resolved by name, so the sources under test and the built copy find the same assets.
 const assetsRoot = (): string => fileURLToPath(new URL("../assets/", import.meta.resolve("@wayuse/build")))

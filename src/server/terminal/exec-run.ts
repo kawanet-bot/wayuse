@@ -6,8 +6,6 @@ import type {WayuseClient} from "wayuse"
 type ExecExit = WayuseClient.ExecExit
 
 export interface ExecRunOptions {
-    /** The terminal.shell of the image, which a command has as its SHELL. */
-    shell: string
     log(message: string): void
 }
 

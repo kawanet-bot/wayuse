@@ -43,7 +43,7 @@ const listen = async (handler: Awaited<ReturnType<typeof createUpgradeHandler>>)
 describe(TITLE, () => {
     const tickets = createAuthTickets()
     const lines: string[] = []
-    const config = resolveConfig({terminal: {shell: "/bin/sh"}}, "wayuse.config.ts")
+    const config = resolveConfig({terminal: {}}, "wayuse.config.ts")
     let server: http.Server
     let origin: string
 
@@ -76,18 +76,9 @@ describe(TITLE, () => {
         assert.deepEqual(exit, {code: 0})
     })
 
-    it("gives the command the shell of the image as its SHELL", async () => {
-        // No host has this shell, so the SHELL the tests run with cannot pass for it.
-        const shell = "/wayuse/test/sh"
-        const other = await listen(await createUpgradeHandler({auth: {audience: "wayuse"}, config: resolveConfig({terminal: {shell}}, "wayuse.config.ts"), tickets, vncPort: () => 9, log: () => 0}))
-        try {
-            const ws = await connect(`ws://${other.origin}/exec`, ["v1.wayuse", `ticket.${tickets.issue()}`])
-            const received = receive(ws)
-            ws.send(JSON.stringify({command: node(`process.stdout.write(process.env.SHELL)`)}))
-            assert.deepEqual((await received).channels, {1: shell})
-        } finally {
-            await new Promise(resolve => other.server.close(resolve))
-        }
+    it("inherits SHELL from the server", async () => {
+        const {channels} = await exec(node("console.log(JSON.stringify([process.env.SHELL]))"))
+        assert.deepEqual(JSON.parse(channels[1]!), [process.env.SHELL ?? null])
     })
 
     it("says a command it cannot find as a shell does", async () => {
@@ -306,7 +297,7 @@ describe(TITLE, () => {
         assert.equal(await statusOf(`http://${origin}/exec`), 401)
     })
 
-    it("has no /exec in an image that names no shell", async () => {
+    it("has no /exec in an image that has no terminal", async () => {
         const other = await listen(await createUpgradeHandler({auth: {audience: "wayuse"}, config: resolveConfig({}, "wayuse.config.ts"), tickets, vncPort: () => 9, log: () => 0}))
         try {
             assert.equal(await statusOf(`http://${other.origin}/exec`, `v1.wayuse, ticket.${tickets.issue()}`), 404)

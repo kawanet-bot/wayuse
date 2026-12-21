@@ -6,7 +6,7 @@ import {optionsLength} from "../utils/options-length.ts"
 import {authCommand, configCommand, statusCommand} from "./cli-api.ts"
 import {chromeCommand} from "./cli-chrome.ts"
 import {clipboardCommand} from "./cli-clipboard.ts"
-import {execCommand} from "./cli-exec.ts"
+import {execCommand, runNamedCommand} from "./cli-exec.ts"
 import {type CLIIO, type CommandHandler, ENV_FILE_OPTION, EXIT_FAILURE, UsageError} from "./cli-io.ts"
 import {jwtCommand} from "./cli-jwt.ts"
 import {packageOf, runPackage} from "./cli-package.ts"
@@ -33,6 +33,7 @@ const COMMANDS: Record<string, CommandHandler> = {
     chrome: chromeCommand,
     jwt: jwtCommand,
     exec: execCommand,
+    run: runNamedCommand,
     help: runHelp,
 }
 

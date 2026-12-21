@@ -1,16 +1,22 @@
-// terminal of the configuration, which lets the server run commands in the container.
-
 import type {WayuseBuild} from "@wayuse/build"
-import type {WayuseClient} from "wayuse"
-import {ConfigError, recordOf, stringOf} from "./config-check.ts"
+import {ConfigError, isRecord, recordOf} from "./config-check.ts"
 
-// The server runs it as it is. A path of the image, so it does not depend on the PATH of the server.
-const SHELL = /^\/[^\s\0]+$/
+const runOf = (name: string, value: unknown): WayuseBuild.RunConfig => {
+    const path = `config.terminal.run.${name}`
+    if (!name.trim() || /[\x00-\x1f\x7f]/.test(name)) throw new ConfigError("config.terminal.run needs a printable name")
+    const {command, description} = recordOf<WayuseBuild.RunConfig>(value, path, ["command", "description"])
+    if (typeof command !== "string" || !command.trim() || command.includes("\0")) throw new ConfigError(`${path}.command must be a non-empty command`)
+    if (description == null) return {command}
+    if (typeof description !== "string" || /[\x00-\x1f\x7f]/.test(description)) throw new ConfigError(`${path}.description must be a line of text`)
+    return {command, description}
+}
 
-export const terminalOf = (value: unknown): WayuseClient.TerminalConfig => {
-    const terminal = recordOf<WayuseBuild.TerminalConfig>(value, "config.terminal", ["shell", "sudo"])
-    if (terminal.shell == null) throw new ConfigError("config.terminal.shell is required")
+export const terminalOf = (value: unknown): WayuseBuild.TerminalConfig => {
+    const terminal = recordOf<WayuseBuild.TerminalConfig>(value, "config.terminal", ["run", "sudo"])
     const sudo = terminal.sudo ?? false
     if (typeof sudo !== "boolean") throw new ConfigError("config.terminal.sudo must be true or false")
-    return {shell: stringOf(terminal.shell, "config.terminal.shell", SHELL, ""), sudo}
+    if (terminal.run == null) return {sudo}
+    if (!isRecord(terminal.run)) throw new ConfigError("config.terminal.run must be an object")
+    const run = Object.fromEntries(Object.entries(terminal.run).map(([name, item]) => [name, runOf(name, item)]))
+    return {run, sudo}
 }

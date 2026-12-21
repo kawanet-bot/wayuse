@@ -75,7 +75,7 @@ const resize = (pty: IPty, {cols, rows}: ExecTty): void => {
 const signalOf = (signal: number): string | undefined => Object.entries(osConstants.signals).find(([, number]) => number === signal)?.[0]
 
 /** Runs the command in a terminal of the size given. Its STDOUT and STDERR are the terminal, and come on the channel of STDOUT. */
-export const runWithPty = (ws: WebSocket, {command: [file, ...args], cwd}: ExecRequest, {cols, rows}: ExecTty, {shell, log}: ExecRunOptions): void => {
+export const runWithPty = (ws: WebSocket, {command: [file, ...args], cwd}: ExecRequest, {cols, rows}: ExecTty, {log}: ExecRunOptions): void => {
     const started = Date.now()
 
     let exit: ExecExit | undefined
@@ -93,7 +93,7 @@ export const runWithPty = (ws: WebSocket, {command: [file, ...args], cwd}: ExecR
 
     let pty: UnixPty
     try {
-        pty = spawn(file!, args, {name: TERM, cols, rows, cwd, encoding: null, env: {...process.env, SHELL: shell}}) as UnixPty
+        pty = spawn(file!, args, {name: TERM, cols, rows, cwd, encoding: null, env: {...process.env}}) as UnixPty
     } catch (error) {
         return end(failureOf(file!, error as NodeJS.ErrnoException, cwd))
     }

@@ -4,8 +4,8 @@ import {mkdtemp, readFile, readdir, rm, stat} from "node:fs/promises"
 import {tmpdir} from "node:os"
 import {join} from "node:path"
 import {describe, it} from "node:test"
-import type {WayuseClient} from "wayuse"
 import {DEFAULT_CONFIG} from "../server/defaults.ts"
+import type {ImageConfig} from "../terminal/image-config.ts"
 import {resolveConfig} from "./config.ts"
 import {generatedFilesOf, writeBuildDir} from "./files.ts"
 import {APP_PACKAGES, TERMINAL_PACKAGES, rangeOf} from "./npm-package.ts"
@@ -147,8 +147,8 @@ describe(TITLE, () => {
     })
 
     it("installs what the server needs for a terminal beside the server, only in an image with terminal", () => {
-        const dependenciesOf = (config: WayuseClient.Config) => JSON.parse(generatedFilesOf(config)["rootfs/opt/wayuse/package.json"]!).dependencies
-        assert.deepEqual(dependenciesOf(resolveConfig({terminal: {shell: "/usr/bin/bash"}}, "wayuse.config.ts")), {"@wayuse/server": rangeOf(VERSION), "node-pty": "1.2.0-beta.19", "wayuse": rangeOf(VERSION)})
+        const dependenciesOf = (config: ImageConfig) => JSON.parse(generatedFilesOf(config)["rootfs/opt/wayuse/package.json"]!).dependencies
+        assert.deepEqual(dependenciesOf(resolveConfig({terminal: {}}, "wayuse.config.ts")), {"@wayuse/server": rangeOf(VERSION), "node-pty": "1.2.0-beta.19", "wayuse": rangeOf(VERSION)})
         assert.deepEqual(dependenciesOf(resolveConfig({}, "wayuse.config.ts")), {"@wayuse/server": rangeOf(VERSION), "wayuse": rangeOf(VERSION)})
     })
 
@@ -169,7 +169,7 @@ describe(TITLE, () => {
 
     // The default version of Node.js is the one of the host, which changes more often than the packages.
     it("installs Node.js after every apt layer", () => {
-        const dockerfile = generatedFilesOf(resolveConfig({apps: {redir: {ports: {9223: "127.0.0.1:9222"}}}, terminal: {shell: "/usr/bin/bash", sudo: true}}, "wayuse.config.ts"))["Dockerfile"]!
+        const dockerfile = generatedFilesOf(resolveConfig({apps: {redir: {ports: {9223: "127.0.0.1:9222"}}}, terminal: {sudo: true}}, "wayuse.config.ts"))["Dockerfile"]!
         assert.ok(dockerfile.lastIndexOf("apt-get install") < dockerfile.indexOf("nodejs.org"))
     })
 
@@ -185,7 +185,7 @@ describe(TITLE, () => {
     })
 
     it("names the user and its home after user.name, and leaves the directories of wayuse as they are", () => {
-        const named = resolveConfig({user: {name: "alice", uid: 2000}, terminal: {shell: "/usr/bin/bash", sudo: true}}, "wayuse.config.ts")
+        const named = resolveConfig({user: {name: "alice", uid: 2000}, terminal: {sudo: true}}, "wayuse.config.ts")
         const files = generatedFilesOf(named)
         const dockerfile = files["Dockerfile"]!
         const steps = [
@@ -204,10 +204,10 @@ describe(TITLE, () => {
     })
 
     it("installs sudo and lets wayuse use it with no password, only in an image with terminal.sudo", () => {
-        const without = generatedFilesOf(resolveConfig({terminal: {shell: "/usr/bin/bash"}}, "wayuse.config.ts"))["Dockerfile"]!
+        const without = generatedFilesOf(resolveConfig({terminal: {}}, "wayuse.config.ts"))["Dockerfile"]!
         assert.doesNotMatch(without, /sudo/)
 
-        const dockerfile = generatedFilesOf(resolveConfig({terminal: {shell: "/usr/bin/bash", sudo: true}}, "wayuse.config.ts"))["Dockerfile"]!
+        const dockerfile = generatedFilesOf(resolveConfig({terminal: {sudo: true}}, "wayuse.config.ts"))["Dockerfile"]!
         assert.match(dockerfile, /^ {8}sudo$/m)
         assert.match(dockerfile, /^RUN echo "wayuse ALL=\(ALL\) NOPASSWD:ALL" > \/etc\/sudoers\.d\/wayuse && \\\n    chmod 440 \/etc\/sudoers\.d\/wayuse$/m)
         assert.match(dockerfile, /useradd[\s\S]*\/etc\/sudoers\.d\/wayuse/)

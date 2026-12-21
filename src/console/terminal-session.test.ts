@@ -66,7 +66,7 @@ describe(TITLE, () => {
     let server: http.Server
     let url: string
     const tickets = createAuthTickets()
-    const config = resolveConfig({terminal: {shell: "/bin/sh"}}, "wayuse.config.ts")
+    const config = resolveConfig({terminal: {run: {check: {command: "printf ready"}}}}, "wayuse.config.ts")
 
     before(async () => {
         server = http.createServer().on("upgrade", await createUpgradeHandler({auth: {audience: "wayuse"}, config, tickets, vncPort: () => 9, log: () => 0}))
@@ -77,7 +77,14 @@ describe(TITLE, () => {
     after(() => new Promise(resolve => server.close(resolve)))
 
     const run = (command: string[], terminal: ReturnType<typeof terminalOf>, onOpen?: () => void) =>
-        runInTerminal({url, protocols: ticketProtocolsOf(tickets.issue()), command, term: terminal.term, onOpen})
+        runInTerminal({url, protocols: ticketProtocolsOf(tickets.issue()), request: {command}, term: terminal.term, onOpen})
+
+    it("asks the server to run a name with a one-time ticket", async () => {
+        const terminal = terminalOf(80, 24)
+        const exit = await runInTerminal({url, protocols: ticketProtocolsOf(tickets.issue()), request: {run: "check"}, term: terminal.term})
+        assert.deepEqual(exit, {code: 0})
+        assert.equal(terminal.shown(), "ready")
+    })
 
     it("runs the command in a terminal of the size of this one, and resolves to how it ended", async () => {
         const terminal = terminalOf(100, 30)
@@ -150,15 +157,15 @@ describe(TITLE, () => {
     it("resolves to nothing when the WebSocket closes before the command ends", {timeout: 10000}, async () => {
         const terminal = terminalOf(100, 30)
         let opened = false
-        const exit = await runInTerminal({url, protocols: ticketProtocolsOf("wayuse-no-such-ticket"), command: ["true"], term: terminal.term, onOpen: () => (opened = true)})
+        const exit = await runInTerminal({url, protocols: ticketProtocolsOf("wayuse-no-such-ticket"), request: {run: "check"}, term: terminal.term, onOpen: () => (opened = true)})
         assert.equal(exit, undefined)
         assert.equal(opened, false)
         assert.equal(terminal.listening(), 0)
     })
 
     it("says how the terminal ended, and what a click does", () => {
-        assert.equal(endLineOf({code: 0}), "Exited with 0 · click to start again")
-        assert.equal(endLineOf({code: 130, signal: "SIGINT"}), "Exited with 130 (SIGINT) · click to start again")
-        assert.equal(endLineOf(undefined), "Disconnected · click to connect again")
+        assert.equal(endLineOf({code: 0}), "Exited with 0 · click to choose a command")
+        assert.equal(endLineOf({code: 130, signal: "SIGINT"}), "Exited with 130 (SIGINT) · click to choose a command")
+        assert.equal(endLineOf(undefined), "Disconnected · click to choose a command")
     })
 })

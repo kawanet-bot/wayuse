@@ -4,7 +4,7 @@ export {} // external module indicator
 
 export declare namespace WayuseClient {
 
-    /** What the image was defined to hold, with every default filled in. Baked in as /opt/wayuse/wayuse.config.json. */
+    /** The resolved configuration returned by the server, without named command lines. */
     interface Config {
         /** The @wayuse/build that filled in the defaults, and the file name of the configuration it read. */
         wayuse: {build: {version: string, config: string}}
@@ -49,7 +49,7 @@ export declare namespace WayuseClient {
     }
 
     interface TerminalConfig {
-        shell: string
+        run?: Record<string, {description?: string}>
         sudo?: boolean
     }
 
@@ -111,7 +111,13 @@ export declare namespace WayuseClient {
         expires_in: number
     }
 
-    /** The first message of the WebSocket at /exec, as text: what to run. */
+    /** A named command always runs in a terminal. */
+    interface RunRequest {
+        run: string
+        tty: ExecTty
+    }
+
+    /** The first message of /exec for a command given by the client. */
     interface ExecRequest {
         /** The program and its arguments, run as they are, without a shell. */
         command: string[]

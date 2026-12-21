@@ -79,7 +79,8 @@ Every item may be left out. [docs/configuration.md](https://github.com/kawanet/w
 | `console.vars` | `icon` and `title` | The icon and the title of the console's pages. |
 | `console.terser` | `true` | Makes the console's scripts small. |
 | `console.signIn` | none | Where the console sends a visitor without a token. |
-| `terminal.shell` | none | The shell of the [terminal](https://github.com/kawanet/wayuse/blob/main/docs/terminal.md). With it, `wayuse exec` runs commands in the container. |
+| `terminal` | none | `{}` enables `wayuse exec` in the container. |
+| `terminal.run` | none | [Named commands](https://github.com/kawanet/wayuse/blob/main/docs/terminal.md#wayuse-run) for the console and `wayuse run`. |
 | `terminal.sudo` | `false` | `true` lets those commands run as root with sudo. |
 
 ## COMMAND

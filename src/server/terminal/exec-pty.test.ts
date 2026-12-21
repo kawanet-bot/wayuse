@@ -47,8 +47,6 @@ const ready = (ws: WebSocket) => new Promise<string>(resolve => ws.addEventListe
 describe(TITLE, () => {
     const tickets = createAuthTickets()
     const lines: string[] = []
-    // No host has this shell, so the SHELL the tests run with cannot pass for it.
-    const shell = "/wayuse/test/sh"
     let server: http.Server
     let origin: string
 
@@ -62,7 +60,7 @@ describe(TITLE, () => {
     }
 
     before(async () => {
-        const config = resolveConfig({terminal: {shell}}, "wayuse.config.ts")
+        const config = resolveConfig({terminal: {run: {ok: {command: "/bin/true"}, test: {command: "false || printf hello | tr a-z A-Z"}, missing: {command: "/wayuse/no-such-file"}}}}, "wayuse.config.ts")
         server = http.createServer().on("upgrade", await createUpgradeHandler({auth: {audience: "wayuse"}, config, tickets, vncPort: () => 9, log: line => lines.push(line)}))
         await new Promise<void>(resolve => server.listen(0, "127.0.0.1", resolve))
         origin = `127.0.0.1:${(server.address() as net.AddressInfo).port}`
@@ -80,9 +78,21 @@ describe(TITLE, () => {
         assert.deepEqual(exit, {code: 0})
     })
 
-    it("gives the command its TERM, and the shell of the image as its SHELL", async () => {
+    it("gives the command its TERM, and inherits SHELL", async () => {
         const {output} = await exec({command: node(`process.stdout.write(\`\${process.env.TERM} \${process.env.SHELL}\`)`), tty: TTY})
-        assert.equal(output, `xterm-256color ${shell}`)
+        assert.equal(output, `xterm-256color ${process.env.SHELL}`)
+    })
+
+    it("resolves names to executable paths or shell lines on the server", async () => {
+        assert.deepEqual((await exec({run: "ok", tty: TTY})).exit, {code: 0})
+        assert.equal((await exec({run: "test", tty: TTY})).output, "HELLO")
+        assert.equal((await exec({run: "missing", tty: TTY})).exit?.code, 127)
+    })
+
+    it("rejects unknown names, inherited keys, missing TTYs and ambiguous requests", async () => {
+        for (const request of [{run: "ok"}, {run: "ok", tty: {}}, {run: "unknown", tty: TTY}, {run: "constructor", tty: TTY}, {run: "ok", tty: TTY, command: ["true"]}, {run: "ok", tty: TTY, cwd: "/"}]) {
+            assert.equal((await exec(request)).close.code, 1008)
+        }
     })
 
     it("resizes the terminal as the client asks, and ignores a size it cannot have", async () => {

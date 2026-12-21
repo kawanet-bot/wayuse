@@ -8,7 +8,7 @@ Usage: wayuse <command> [options]
   help [build]                    print this usage, or that of @wayuse/build
   auth me                         print the claims of WAYUSE_JWT, as the server reads them
   auth ticket                     print a ticket that stands in for the token on one WebSocket
-  config                          print the configuration the image was built from
+  config                          print the configuration without named command lines
   slot list                       print every screen
   slot show [--slot <slot>]       print one screen
   slot capture [--slot <slot>] [-o <file>]
@@ -42,6 +42,7 @@ Usage: wayuse <command> [options]
   exec [-t] [-w <dir>] <command> [<arg>...]
                                   run the command in the container, from <dir> with -w, and exit with its exit code,
                                   or with -t in a terminal, as docker exec -it does
+  run [<name>]                    list named terminal commands, or run one by name in a TTY
   jwt keygen [-o <file>]          print a new key pair, as lines for an .env file
   jwt public-key [-o <file>]      print the public key of WAYUSE_JWT_PRIVATE_KEY
   jwt sign --sub <subject> [--aud <audience>] [--claim <name>[=<value>]]... [--format env|url] [-o <file>]

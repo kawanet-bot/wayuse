@@ -10,7 +10,9 @@ export default defineConfig({
         chrome: {},
     },
     terminal: {
-        shell: "/usr/bin/bash",
+        run: {
+            bash: {command: "/usr/bin/bash", description: "Open a Bash shell"},
+        },
     },
 })
 ```
@@ -88,5 +90,7 @@ Every item may be left out.
 | `console.terser` | `true` | Makes the console's scripts small with terser. |
 | `console.signIn` | none | Where the [console](console.md#sign-in)'s entry sends a visitor without a token. |
 | `terminal` | none | Lets the server run commands in the container, as `wayuse exec` asks. Anyone with a token can then run any command there. |
-| `terminal.shell` | required | The shell a [terminal](terminal.md) runs, as a path in the image. |
+| `terminal.run` | none | [Named commands](terminal.md#wayuse-run) for the console and `wayuse run`. Each value is an object. |
+| `terminal.run.<name>.command` | required | An executable path or a shell command line in the container. |
+| `terminal.run.<name>.description` | none | One line shown beside the name. |
 | `terminal.sudo` | `false` | `true` lets `wayuse` run any command as root with sudo. Anyone with a token is then root in the container. |

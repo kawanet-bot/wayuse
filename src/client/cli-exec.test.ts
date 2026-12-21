@@ -3,10 +3,10 @@ import http from "node:http"
 import type net from "node:net"
 import {Readable, Writable} from "node:stream"
 import {after, before, describe, it} from "node:test"
-import type {WayuseClient} from "wayuse"
 import {resolveConfig} from "../build/config.ts"
 import {createAuthTickets} from "../server/auth/auth-ticket.ts"
 import {createUpgradeHandler} from "../server/upgrade.ts"
+import type {ImageConfig} from "../terminal/image-config.ts"
 import {createFakeServer} from "../test-utils/fake-server.ts"
 import {commandAt} from "./cli-exec.ts"
 import type {Input, Output} from "./cli-io.ts"
@@ -22,7 +22,7 @@ const errorOf = (code: string) => Object.assign(new Error(`write ${code}`), {cod
 // An output that fails at its first write. Node.js tells it to the callback, and then as an error event.
 const failingOutput = (code: string) => new Writable({write: (_chunk, _encoding, callback) => callback(errorOf(code))})
 
-const listen = async (config: WayuseClient.Config) => {
+const listen = async (config: ImageConfig) => {
     const tickets = createAuthTickets()
     const fake = createFakeServer({config})
     const lines: string[] = []
@@ -61,14 +61,24 @@ const listen = async (config: WayuseClient.Config) => {
 }
 
 describe(TITLE, () => {
-    describe("in an image that names a shell", () => {
+    describe("in an image with a terminal", () => {
         let server: Awaited<ReturnType<typeof listen>>
 
         before(async () => {
-            server = await listen(resolveConfig({terminal: {shell: "/bin/sh"}}, "wayuse.config.ts"))
+            server = await listen(resolveConfig({terminal: {}}, "wayuse.config.ts"))
         })
 
         after(() => server.close())
+
+        it("lists an empty menu without a TTY and requires one for a name", async () => {
+            const list = await server.run(["run"])
+            assert.equal(list.code, 0)
+            assert.equal(list.stdout, "")
+            const named = await server.run(["run", "bash"])
+            assert.equal(named.code, 95)
+            assert.equal(named.stderr, "the input device is not a TTY\n")
+            assert.equal((await server.run(["run", "bash", "extra"])).code, 95)
+        })
 
         it("writes the output of the command to its own, and exits with its exit code", async () => {
             const {code, stdout, stderr} = await server.run(["exec", ...node(`process.stdout.write("out\\n"); process.stderr.write("err\\n"); process.exitCode = 3`)])
@@ -219,7 +229,7 @@ describe(TITLE, () => {
         try {
             const {code, stderr} = await server.run(["exec", "hostname"])
             assert.equal(code, 95)
-            assert.equal(stderr, "the image runs no command: its configuration has no terminal.shell\n")
+            assert.equal(stderr, "the image runs no command: its configuration has no terminal\n")
         } finally {
             await server.close()
         }

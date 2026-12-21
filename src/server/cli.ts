@@ -2,10 +2,10 @@ import {serve} from "@hono/node-server"
 import type * as declared from "@wayuse/server"
 import {readFileSync} from "node:fs"
 import {parseArgs} from "node:util"
-import type {WayuseClient} from "wayuse"
 import {DEFAULT_AUDIENCE} from "../jwt/jwt-format.ts"
 import {parsePublicKey} from "../jwt/jwt-verify.ts"
 import {outputsProblemOf} from "../screen/outputs.ts"
+import type {ImageConfig} from "../terminal/image-config.ts"
 import {terminalProblemOf} from "../terminal/terminal-problem.ts"
 import {EnvFileError, loadEnvFiles} from "../utils/env-file.ts"
 import {createApp, defaultVncPort} from "./app.ts"
@@ -94,7 +94,7 @@ export const CLI: typeof declared.CLI = async ({args}) => {
         return EXIT_FAILURE
     }
 
-    const config = JSON.parse(readFileSync(options.config, "utf8")) as WayuseClient.Config
+    const config = JSON.parse(readFileSync(options.config, "utf8")) as ImageConfig
     const {WAYUSE_JWT_PUBLIC_KEY, WAYUSE_SCREEN_OUTPUTS} = process.env
 
     const listen = (fetch: Parameters<typeof serve>[0]["fetch"]) => serve({fetch, port: options.port}, ({port}) => {

@@ -22,6 +22,15 @@ describe(TITLE, () => {
         assert.deepEqual(await client.getConfig(), server.config)
     })
 
+    it("publishes names and descriptions without exposing or changing the command lines", async () => {
+        const run = {bash: {command: "/bin/bash"}, session: {command: "tmux attach || tmux", description: "Resume"}}
+        const config = resolveConfig({terminal: {run}}, "wayuse.config.ts")
+        const {jwt, fetch} = createFakeServer({config})
+        const published = await createClient({url: "http://wayuse.test/", token: jwt, fetch}).getConfig()
+        assert.deepEqual(published.terminal, {run: {bash: {}, session: {description: "Resume"}}, sudo: false})
+        assert.deepEqual(config.terminal?.run, run)
+    })
+
     it("getSlots() returns every screen by number, with its windows", async () => {
         const slots = await client.getSlots()
         assert.deepEqual(slots.map(slot => slot.id), ["HEADLESS-1", "HEADLESS-2"])
