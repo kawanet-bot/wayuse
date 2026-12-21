@@ -53,23 +53,23 @@ export default defineConfig({
                 description: "Bash shell",
             },
             claude: {
-                command: "cd /workspaces/wayuse && command -v claude || curl -fsSL https://claude.ai/install.sh | bash && claude",
+                command: "command -v claude || curl -fsSL https://claude.ai/install.sh | bash && cd \"${PROJECT_ROOT:-.}\" && exec claude",
                 description: "Claude Code CLI",
             },
             codex: {
-                command: "cd /workspaces/wayuse && command -v codex || curl -fsSL https://chatgpt.com/codex/install.sh | CODEX_NON_INTERACTIVE=1 bash && codex --sandbox danger-full-access --ask-for-approval on-request",
+                command: "command -v codex || curl -fsSL https://chatgpt.com/codex/install.sh | CODEX_NON_INTERACTIVE=1 bash && cd \"${PROJECT_ROOT:-.}\" && exec codex --sandbox danger-full-access --ask-for-approval on-request",
                 description: "Codex CLI",
             },
             antigravity: {
-                command: "cd /workspaces/wayuse && command -v agy || curl -fsSL https://antigravity.google/cli/install.sh | bash && agy",
+                command: "command -v agy || curl -fsSL https://antigravity.google/cli/install.sh | bash && cd \"${PROJECT_ROOT:-.}\" && exec agy",
                 description: "Antigravity CLI",
             },
             grok: {
-                command: "cd /workspaces/wayuse && command -v grok || curl -fsSL https://grok.com/product/build/install.sh | bash && grok",
+                command: "command -v grok || curl -fsSL https://grok.com/product/build/install.sh | bash && cd \"${PROJECT_ROOT:-.}\" && exec grok",
                 description: "Grok CLI",
             },
             copilot: {
-                command: "cd /workspaces/wayuse && command -v copilot || curl -fsSL https://gh.io/copilot-install | bash && copilot",
+                command: "command -v copilot || curl -fsSL https://gh.io/copilot-install | bash && cd \"${PROJECT_ROOT:-.}\" && exec copilot",
                 description: "Copilot CLI",
             },
         },
@@ -82,6 +82,7 @@ export default defineConfig({
             "source=${localWorkspaceFolder}/packages/wayuse,target=/opt/wayuse/node_modules/wayuse,type=bind,readonly",
         ],
         containerEnv: {
+            PROJECT_ROOT: "${containerWorkspaceFolder}",
             WAYUSE_JWT_PUBLIC_KEY: "${localEnv:WAYUSE_JWT_PUBLIC_KEY}",
         },
     },
