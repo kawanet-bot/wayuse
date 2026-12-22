@@ -1,6 +1,12 @@
 import {defineConfig} from "@wayuse/build"
 import pkg from "./package.json" with {type: "json"}
 
+/**
+ * @example
+ * cd ~/kawanet-bot/wayuse
+ * SKIP_CLEAN=YES npm i && npx wayuse build && node --env-file ~/.config/wayuse/server.env /home/u-suke/.n/bin/npx @devcontainers/cli up --remove-existing-container
+ */
+
 export default defineConfig({
     output: {
         dir: ".devcontainer",
@@ -46,6 +52,8 @@ export default defineConfig({
         "fonts-noto-core",
         "fonts-noto-cjk",
         "fonts-noto-color-emoji",
+        "fonts-morisawa-bizud-gothic",
+        "fonts-morisawa-bizud-mincho",
         "git",
         "make",
         "vim",
@@ -76,6 +84,10 @@ export default defineConfig({
             copilot: {
                 command: "command -v copilot || curl -fsSL https://gh.io/copilot-install | bash && cd \"${PROJECT_ROOT:-.}\" && exec copilot",
                 description: "Copilot CLI",
+            },
+            opencode: {
+                command: "[ -x ~/.opencode/bin/opencode ] || curl -fsSL https://opencode.ai/v2/install | bash && cd \"${PROJECT_ROOT:-.}\" && exec ~/.opencode/bin/opencode",
+                description: "OpenCode CLI",
             },
         },
     },
