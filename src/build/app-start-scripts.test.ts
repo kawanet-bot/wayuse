@@ -39,6 +39,16 @@ describe(TITLE, () => {
         assert.match(start, /^exec \/opt\/wayuse\/bin\/supervise\.sh \\\n {4}"redir -n :9223 127\.0\.0\.1:9222" \\\n {4}"redir -n :18081 host\.docker\.internal:18081"\n$/m)
     })
 
+    it("installs the desktop and starts its launcher, only in an image with it", () => {
+        const name = "rootfs/opt/wayuse/service.d/waybar-start.sh"
+        const files = generatedFilesOf(resolveConfig({apps: {desktop: {}}}, "wayuse.config.ts"))
+        assert.match(files["Dockerfile"]!, /\n {8}waybar\n/)
+        assert.ok(files[name]!.endsWith("\nexec waybar\n"))
+        const without = generatedFilesOf(resolveConfig({}, "wayuse.config.ts"))
+        assert.doesNotMatch(without["Dockerfile"]!, /waybar/)
+        assert.equal(without[name], undefined)
+    })
+
     it("installs opencode at its first start, on loopback alone, and only in an image with it", () => {
         const name = "rootfs/opt/wayuse/service.d/opencode-start.sh"
         const files = generatedFilesOf(resolveConfig({apps: {opencode: {}}}, "wayuse.config.ts"))

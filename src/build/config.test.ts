@@ -122,6 +122,11 @@ describe(TITLE, () => {
         assert.deepEqual(resolveConfig({packages}, "wayuse.config.ts").packages, ["curl", "git"])
     })
 
+    it("has the desktop only in an image that asks for it", () => {
+        assert.deepEqual(resolveConfig({apps: {desktop: {}}}, "wayuse.config.ts").apps, {desktop: {}})
+        assert.deepEqual(resolveConfig({apps: {desktop: undefined}}, "wayuse.config.ts").apps, {})
+    })
+
     it("has opencode only in an image that asks for it", () => {
         assert.deepEqual(resolveConfig({apps: {opencode: {}}}, "wayuse.config.ts").apps, {opencode: {}})
         assert.deepEqual(resolveConfig({apps: {opencode: undefined}}, "wayuse.config.ts").apps, {})
@@ -149,6 +154,9 @@ describe(TITLE, () => {
         ["a User-Agent that is not a string", {apps: {chrome: {userAgent: 1}}}],
         ["a User-Agent on two lines", {apps: {chrome: {userAgent: "Test/1.0\nX-Other: 1"}}}],
         ["policies as the name of a file", {apps: {chrome: {policies: "./chrome-policies.json"}}}],
+        ["an item of the desktop", {apps: {desktop: {packages: ["foot"]}}}],
+        ["a desktop that is only said to be there", {apps: {desktop: true}}],
+        ["the desktop in an image that checks no token", {auth: false, apps: {desktop: {}}}],
         ["an item of opencode", {apps: {opencode: {version: "2.6.7"}}}],
         ["an opencode that is only said to be there", {apps: {opencode: true}}],
         ["opencode in an image that checks no token", {auth: false, apps: {opencode: {}}}],

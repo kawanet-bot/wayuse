@@ -10,13 +10,6 @@ const ENABLE_OPENCODE = false
 const ENABLE_VSCODE = false
 const ENABLE_DESKTOP = true
 
-const DESKTOP_PACKAGES = [
-    "gnome-terminal",
-    "mousepad",
-    "thunar",
-    "waybar",
-]
-
 export default defineConfig({
     output: {
         dir: ".devcontainer",
@@ -59,6 +52,7 @@ export default defineConfig({
                 BrowserAddPersonEnabled: false,
             },
         },
+        desktop: ENABLE_DESKTOP ? {} : undefined,
         opencode: ENABLE_OPENCODE ? {} : undefined,
         redir: {
             ports: {
@@ -83,7 +77,6 @@ export default defineConfig({
         "git",
         "make",
         "vim",
-        ...(ENABLE_DESKTOP ? DESKTOP_PACKAGES : []),
     ],
     terminal: {
         exec: {},

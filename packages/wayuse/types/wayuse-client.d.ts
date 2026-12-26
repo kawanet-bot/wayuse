@@ -12,6 +12,7 @@ export declare namespace WayuseClient {
         /** The installed applications. A key is present only for an installed one. */
         apps: {
             chrome?: ChromeConfig
+            desktop?: DesktopConfig
             opencode?: OpencodeConfig
             redir?: RedirConfig
             vscode?: VscodeConfig
@@ -38,6 +39,9 @@ export declare namespace WayuseClient {
         /** Chrome's User-Agent, as the image has it. Present only when the configuration gives one. */
         userAgent?: string
     }
+
+    /** A launcher on every screen, with a terminal, a file manager and a text editor. It has no items yet. */
+    type DesktopConfig = Record<string, never>
 
     /** The web UI of opencode, on a port of its own. It has no items yet. */
     type OpencodeConfig = Record<string, never>

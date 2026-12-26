@@ -69,6 +69,7 @@ export declare namespace WayuseBuild {
 
     interface AppsConfig {
         chrome?: ChromeConfig
+        desktop?: DesktopConfig
         opencode?: OpencodeConfig
         redir?: RedirConfig
         vscode?: VscodeConfig
@@ -84,6 +85,9 @@ export declare namespace WayuseBuild {
         /** Chrome's User-Agent. Default: Chrome's own. It is baked into the image, and no variable of the container changes it. */
         userAgent?: string
     }
+
+    /** A launcher on every screen, with a terminal, a file manager and a text editor. Whoever has a token can run commands through it, as with terminal. It has no items yet: give {}. */
+    type DesktopConfig = Record<string, never>
 
     /** The web UI of opencode, on a port of its own. Whoever has a token can run commands through it, as with terminal. It has no items yet: give {}. */
     type OpencodeConfig = Record<string, never>

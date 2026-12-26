@@ -6,6 +6,7 @@ import {terminalProblemOf} from "../terminal/terminal-problem.ts"
 import {ConfigError, recordOf, stringOf} from "./config/config-check.ts"
 import {chromeOf} from "./config/config-chrome.ts"
 import {consoleOf} from "./config/config-console.ts"
+import {desktopOf} from "./config/config-desktop.ts"
 import {nodeOf} from "./config/config-node.ts"
 import {opencodeOf} from "./config/config-opencode.ts"
 import {redirOf} from "./config/config-redir.ts"
@@ -33,11 +34,12 @@ export const defineConfig: typeof declared.defineConfig = config => config
  */
 export const resolveConfig = (input: Input, file: string): Resolved => {
     const config = recordOf<Input>(input ?? {}, "config", ["output", "docker", "devcontainer", "node", "apps", "timezone", "user", "screen", "packages", "auth", "console", "terminal"])
-    const apps = recordOf<WayuseBuild.AppsConfig>(config.apps, "config.apps", ["chrome", "opencode", "redir", "vscode"])
+    const apps = recordOf<WayuseBuild.AppsConfig>(config.apps, "config.apps", ["chrome", "desktop", "opencode", "redir", "vscode"])
     const pages = consoleOf(config.console)
 
     const installed: Resolved["apps"] = {}
     if (apps.chrome != null) installed.chrome = chromeOf(apps.chrome)
+    if (apps.desktop != null) installed.desktop = desktopOf(apps.desktop)
     if (apps.opencode != null) installed.opencode = opencodeOf(apps.opencode, pages)
     if (apps.vscode != null) installed.vscode = vscodeOf(apps.vscode, pages)
     // A redir with no port would have nothing to run, so each port can be commented out alone.

@@ -1,5 +1,5 @@
 import type {WayuseClient} from "wayuse"
-import {hasChrome, hasRedir, hasSsh, hasVscode} from "../config/features.ts"
+import {hasChrome, hasDesktop, hasRedir, hasSsh, hasVscode} from "../config/features.ts"
 import type {BuildOptions} from "./build-options.ts"
 import {homeOf, runtimeSetup, sudoSetup, userPathOf, userSetup} from "./dockerfile-user.ts"
 import {generatedBy} from "./generated.ts"
@@ -11,6 +11,9 @@ export const DEFAULT_FROM = "ubuntu:26.04"
 
 // The screen itself: sway (headless) served by wayvnc, with grim and wl-clipboard for the server's APIs.
 const SCREEN_PACKAGES = ["dbus-daemon", "fontconfig", "grim", "sway", "wayvnc", "wl-clipboard"]
+
+// apps.desktop: Waybar as the launcher, and what it starts beside Chrome.
+const DESKTOP_PACKAGES = ["gnome-terminal", "mousepad", "thunar", "waybar"]
 
 // tini is PID 1 in the image itself, so zombies are reaped even when `docker run` has no --init.
 const BASE_PACKAGES = ["ca-certificates", "curl", "procps", "tini", "tzdata", "tzdata-legacy", "xz-utils"]
@@ -138,6 +141,7 @@ export const dockerfileOf = (config: Resolved, options: BuildOptions = {}): stri
         aptInstall([...BASE_PACKAGES, ...SCREEN_PACKAGES]),
         hasChrome(config) && chromeInstall(config.apps.chrome.channel),
         hasVscode(config) && VSCODE_INSTALL,
+        hasDesktop(config) && aptInstall(DESKTOP_PACKAGES),
         // Debian generates host keys on install. Keep them out of every image layer.
         hasSsh(config) && aptInstall(["openssh-server"]) + " && \\\n    rm -f /etc/ssh/ssh_host_*_key*",
         // Ahead of Node.js, so a new version of it installs none of them again.

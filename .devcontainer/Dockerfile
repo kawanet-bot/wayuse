@@ -24,6 +24,13 @@ RUN curl -sSfo /tmp/chrome.deb "https://dl.google.com/linux/direct/google-chrome
 
 RUN apt-get update && \
     DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+        gnome-terminal \
+        mousepad \
+        thunar \
+        waybar
+
+RUN apt-get update && \
+    DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
         openssh-server && \
     rm -f /etc/ssh/ssh_host_*_key*
 
@@ -33,12 +40,8 @@ RUN apt-get update && \
         fonts-noto-color-emoji \
         fonts-noto-core \
         git \
-        gnome-terminal \
         make \
-        mousepad \
-        thunar \
-        vim \
-        waybar
+        vim
 
 RUN apt-get update && \
     DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \

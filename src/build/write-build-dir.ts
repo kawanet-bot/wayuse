@@ -3,6 +3,7 @@ import {chmod, copyFile, cp, mkdir, readFile, readdir, rm, writeFile} from "node
 import {dirname, join, relative} from "node:path"
 import {fileURLToPath} from "node:url"
 import {minify} from "terser"
+import {hasDesktop} from "../config/features.ts"
 import type {ImageConfig} from "../terminal/image-config.ts"
 import type {BuildOptions} from "./build-options.ts"
 import {DEFAULT_VARS} from "./config/config-console.ts"
@@ -84,8 +85,14 @@ const writeConsole = async (config: Resolved, outdir: string, options: BuildOpti
     return paths
 }
 
-// Only the console has files that depend on a feature.
-const isWanted = (config: Resolved, path: string): boolean => !path.startsWith(`${CONSOLE}/`) || hasPart(config, path.slice(CONSOLE.length + 1))
+// The launcher of apps.desktop. An image without it may have Waybar with settings of its own there.
+const WAYBAR = "rootfs/etc/xdg/waybar"
+
+// Only the console and the launcher have files that depend on a feature.
+const isWanted = (config: Resolved, path: string): boolean => {
+    if (path === WAYBAR || path.startsWith(`${WAYBAR}/`)) return hasDesktop(config)
+    return !path.startsWith(`${CONSOLE}/`) || hasPart(config, path.slice(CONSOLE.length + 1))
+}
 
 // Every file under the directory, by its path from there.
 const filesUnder = async (dir: string): Promise<string[]> =>

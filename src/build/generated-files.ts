@@ -1,7 +1,7 @@
-import {hasChrome, hasOpencode, hasRedir, hasSsh, hasVscode} from "../config/features.ts"
+import {hasChrome, hasDesktop, hasOpencode, hasRedir, hasSsh, hasVscode} from "../config/features.ts"
 import type {ImageConfig} from "../terminal/image-config.ts"
 import {BUILT_KEYS_FILE} from "../terminal/ssh-keys.ts"
-import {chromeStartOf, opencodeStartOf, redirStartOf, vscodeStartOf} from "./app-start-scripts.ts"
+import {chromeStartOf, opencodeStartOf, redirStartOf, vscodeStartOf, waybarStartOf} from "./app-start-scripts.ts"
 import type {BuildOptions} from "./build-options.ts"
 import {composeOf} from "./compose.ts"
 import {devcontainerOf} from "./devcontainer.ts"
@@ -61,6 +61,7 @@ export const generatedFilesOf = (config: Resolved, options: BuildOptions = {}): 
     if (hasChrome(config)) files[`${SERVICE}/chrome-start.sh`] = chromeStartOf(config)
     // One file holds every policy. Chrome does not say which wins when two files name the same one.
     if (hasChrome(config)) files[POLICIES] = JSON.stringify(config.apps.chrome.policies, null, 2) + "\n"
+    if (hasDesktop(config)) files[`${SERVICE}/waybar-start.sh`] = waybarStartOf(config)
     if (hasOpencode(config)) files[`${SERVICE}/opencode-start.sh`] = opencodeStartOf(config)
     if (hasRedir(config)) files[`${SERVICE}/redir-start.sh`] = redirStartOf(config)
     if (hasVscode(config)) files[`${SERVICE}/vscode-start.sh`] = vscodeStartOf(config)

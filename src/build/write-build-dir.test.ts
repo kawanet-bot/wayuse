@@ -62,6 +62,25 @@ describe(TITLE, () => {
         }
     })
 
+    it("writes the settings of the launcher for the desktop, and leaves those of a project alone without it", async () => {
+        const outdir = await mkdtemp(join(tmpdir(), "wayuse-"))
+        const name = "rootfs/etc/xdg/waybar/config.jsonc"
+        try {
+            await mkdir(join(outdir, "rootfs/etc/xdg/waybar"), {recursive: true})
+            await writeFile(join(outdir, name), "{}\n")
+
+            const without = await writeBuildDir(resolveConfig({console: false}, "wayuse.config.ts"), outdir)
+            assert.ok(!without.includes(name))
+            assert.equal(await readFile(join(outdir, name), "utf8"), "{}\n")
+
+            const paths = await writeBuildDir(resolveConfig({console: false, apps: {desktop: {}}}, "wayuse.config.ts"), outdir)
+            assert.ok(paths.includes(name))
+            assert.match(await readFile(join(outdir, name), "utf8"), /gnome-terminal/)
+        } finally {
+            await rm(outdir, {recursive: true, force: true})
+        }
+    })
+
     // A script outside rootfs/opt/wayuse/ outlives the build, and may have lost its mode, as an artifact of CI does.
     it("makes a script executable again when it writes over it", async () => {
         const outdir = await mkdtemp(join(tmpdir(), "wayuse-"))
