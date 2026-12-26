@@ -1,9 +1,9 @@
 import assert from "node:assert/strict"
 import {describe, it} from "node:test"
 import {resolveConfig} from "./config.ts"
-import {CONSOLE_PARTS, ROOT_PARTS, hasPart} from "./console-parts.ts"
+import {CONSOLE_PARTS, ROOT_PARTS, hasPart} from "./image-parts.ts"
 
-const TITLE = "build/console-parts.test.ts"
+const TITLE = "build/image-parts.test.ts"
 
 const FILE = "wayuse.config.ts"
 

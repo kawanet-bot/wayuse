@@ -5,7 +5,7 @@ import {join} from "node:path"
 import {describe, it} from "node:test"
 import {config} from "../test-utils/build-config.ts"
 import {resolveConfig} from "./config.ts"
-import {ROOT_PARTS} from "./console-parts.ts"
+import {ROOT_PARTS} from "./image-parts.ts"
 import {writeBuildDir} from "./write-build-dir.ts"
 
 const TITLE = "build/write-build-dir.test.ts"

@@ -6,8 +6,8 @@ import {minify} from "terser"
 import type {ImageConfig} from "../terminal/image-config.ts"
 import type {BuildOptions} from "./build-options.ts"
 import {DEFAULT_VARS} from "./config/config-console.ts"
-import {CONSOLE_PARTS, ROOT_PARTS, hasPart} from "./console-parts.ts"
 import {CONSOLE, HTDOCS, OWNED, generatedFilesOf} from "./generated-files.ts"
+import {CONSOLE_PARTS, ROOT_PARTS, hasPart} from "./image-parts.ts"
 import {TERSER, bundleVendor} from "./vendor.ts"
 
 type Resolved = ImageConfig
