@@ -102,6 +102,9 @@ export const RUNTIME_ENV = [
     "SWAYSOCK=/run/wayuse/xdg/sway.sock",
 ]
 
+// Has GSettings read the defaults in /etc/glib-2.0/. It is for the whole container, as D-Bus starts gnome-terminal and Waybar does not.
+const DESKTOP_ENV = "ENV GSETTINGS_BACKEND=keyfile"
+
 // Docker warns of LANG without the ARG. A default there would win over the base image.
 const runtimeOf = ({user}: Resolved, {docker}: BuildOptions): string => `
 EXPOSE ${PORT}
@@ -161,6 +164,7 @@ export const dockerfileOf = (config: Resolved, options: BuildOptions = {}): stri
         CLI_LINK,
         ROOTFS_COPY,
         runtimeOf(config, options),
+        hasDesktop(config) && DESKTOP_ENV,
         // After the variables of every image, so that one given here wins.
         Object.keys(env).length > 0 && envSetup(env),
         START,

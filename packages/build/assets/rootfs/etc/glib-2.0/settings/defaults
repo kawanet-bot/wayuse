@@ -1,0 +1,6 @@
+# The title bars of sway have no buttons, so each application draws its own.
+[org/gnome/terminal/legacy]
+headerbar=just true
+
+[org/xfce/mousepad/preferences/window]
+client-side-decorations=true

@@ -44,8 +44,9 @@ describe(TITLE, () => {
         const files = generatedFilesOf(resolveConfig({apps: {desktop: {}}}, "wayuse.config.ts"))
         assert.match(files["Dockerfile"]!, /\n {8}waybar\n/)
         assert.ok(files[name]!.endsWith("\nexec waybar\n"))
+        assert.match(files["Dockerfile"]!, /^ENV GSETTINGS_BACKEND=keyfile$/m)
         const without = generatedFilesOf(resolveConfig({}, "wayuse.config.ts"))
-        assert.doesNotMatch(without["Dockerfile"]!, /waybar/)
+        assert.doesNotMatch(without["Dockerfile"]!, /waybar|GSETTINGS/)
         assert.equal(without[name], undefined)
     })
 
