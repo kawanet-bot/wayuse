@@ -29,14 +29,16 @@ RUN apt-get update && \
 
 RUN apt-get update && \
     DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-        fonts-morisawa-bizud-gothic \
-        fonts-morisawa-bizud-mincho \
         fonts-noto-cjk \
         fonts-noto-color-emoji \
         fonts-noto-core \
         git \
         make \
-        vim
+        mousepad \
+        thunar \
+        vim \
+        waybar \
+        xfce4-terminal
 
 RUN apt-get update && \
     DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \

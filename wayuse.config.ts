@@ -1,11 +1,21 @@
+/**
+ * @example
+ * cd ~/kawanet-bot/wayuse && npm run devcontainer-up
+ */
+
 import {defineConfig} from "@wayuse/build"
 import pkg from "./package.json" with {type: "json"}
 
-/**
- * @example
- * cd ~/kawanet-bot/wayuse
- * SKIP_CLEAN=YES npm i && npx wayuse build && node --env-file ~/.config/wayuse/server.env ~/.n/bin/npx @devcontainers/cli up --remove-existing-container
- */
+const ENABLE_OPENCODE = false
+const ENABLE_VSCODE = false
+const ENABLE_DESKTOP = true
+
+const DESKTOP_PACKAGES = [
+    "mousepad",
+    "thunar",
+    "waybar",
+    "xfce4-terminal",
+]
 
 export default defineConfig({
     output: {
@@ -23,11 +33,7 @@ export default defineConfig({
         },
         ports: [
             // wayuse
-            "0.0.0.0:9580:9580",
-            // OpenCode
-            // "127.0.0.1:4096:14096",
-            // VS Code
-            // "127.0.0.1:8000:18000",
+            "127.0.0.1:9580:9580",
             // CDP
             // "127.0.0.1:9222:19222",
         ],
@@ -53,18 +59,14 @@ export default defineConfig({
                 BrowserAddPersonEnabled: false,
             },
         },
-        // opencode: {},
+        opencode: ENABLE_OPENCODE ? {} : undefined,
         redir: {
             ports: {
-                // OpenCode
-                // 14096: "127.0.0.1:4096",
-                // VS Code
-                // 18000: "127.0.0.1:8000",
                 // CDP
                 // 19222: "127.0.0.1:9222",
             },
         },
-        // vscode: {},
+        vscode: ENABLE_VSCODE ? {} : undefined,
     },
     timezone: "Asia/Tokyo",
     screen: {
@@ -76,11 +78,12 @@ export default defineConfig({
         "fonts-noto-core",
         "fonts-noto-cjk",
         "fonts-noto-color-emoji",
-        "fonts-morisawa-bizud-gothic",
-        "fonts-morisawa-bizud-mincho",
+        // "fonts-morisawa-bizud-gothic",
+        // "fonts-morisawa-bizud-mincho",
         "git",
         "make",
         "vim",
+        ...(ENABLE_DESKTOP ? DESKTOP_PACKAGES : []),
     ],
     terminal: {
         exec: {},
