@@ -86,6 +86,8 @@ ENV PATH=/home/wayuse/.local/bin:$PATH
 ARG LANG
 ENV LANG=${LANG:-C.UTF-8}
 
+ENV GSETTINGS_BACKEND=keyfile
+
 # From docker.env of the configuration.
 ENV EDITOR="vim"
 
