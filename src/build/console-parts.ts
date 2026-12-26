@@ -1,15 +1,22 @@
-// The files of the console that an image has only with their feature, by their path under console/.
+// The files that an image has only with their feature. A directory stands for every file below it.
 
 import type {WayuseClient} from "wayuse"
-import {hasApiTools, hasOpencode, hasRun, hasVscode} from "../config/features.ts"
+import {hasApiTools, hasDesktop, hasOpencode, hasRun, hasVscode} from "../config/features.ts"
 
 type Resolved = WayuseClient.Config
+type Parts = Record<string, (config: Resolved) => boolean>
 
 // The pages of both applications load it.
 const hasAppEntry = (config: Resolved): boolean => hasOpencode(config) || hasVscode(config)
 
-// A directory stands for every file below it.
-export const PARTS: Record<string, (config: Resolved) => boolean> = {
+// By the path under rootfs/.
+export const ROOT_PARTS: Parts = {
+    // An image without the desktop may have Waybar with settings of its own there.
+    "etc/xdg/waybar": hasDesktop,
+}
+
+// By the path under console/.
+export const CONSOLE_PARTS: Parts = {
     "api": hasApiTools,
     "js/api.js": hasApiTools,
     "terminal": hasRun,
@@ -26,7 +33,7 @@ export const PARTS: Record<string, (config: Resolved) => boolean> = {
 }
 
 /**
- * Whether the image has the file or the directory of the console. One that is not listed is in every image.
+ * Whether the image has the file or the directory. One that is not listed is in every image.
  */
-export const hasPart = (config: Resolved, path: string): boolean =>
-    Object.entries(PARTS).every(([part, test]) => (path !== part && !path.startsWith(`${part}/`)) || test(config))
+export const hasPart = (config: Resolved, parts: Parts, path: string): boolean =>
+    Object.entries(parts).every(([part, test]) => (path !== part && !path.startsWith(`${part}/`)) || test(config))

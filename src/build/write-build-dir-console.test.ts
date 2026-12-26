@@ -6,7 +6,7 @@ import {describe, it} from "node:test"
 import {DEFAULT_HTDOCS} from "../server/defaults.ts"
 import {config, consoleConfig} from "../test-utils/build-config.ts"
 import {resolveConfig} from "./config.ts"
-import {PARTS} from "./console-parts.ts"
+import {CONSOLE_PARTS} from "./console-parts.ts"
 import {generatedFilesOf} from "./generated-files.ts"
 import {VERSION} from "./version.ts"
 import {writeBuildDir} from "./write-build-dir.ts"
@@ -71,7 +71,7 @@ describe(TITLE, () => {
         try {
             const paths = await writeBuildDir(plain, outdir, {terser: false})
             const console = join(outdir, "rootfs", DEFAULT_HTDOCS, "console")
-            for (const part of Object.keys(PARTS)) {
+            for (const part of Object.keys(CONSOLE_PARTS)) {
                 await assert.rejects(stat(join(console, part)), {code: "ENOENT"}, part)
                 assert.deepEqual(paths.filter(path => path.includes(`/console/${part}`)), [], part)
             }
@@ -97,7 +97,7 @@ describe(TITLE, () => {
             // The console as its URLs lay it out, where the server looks for it by default.
             const console = join(outdir, "rootfs", DEFAULT_HTDOCS, "console")
             // A name in the list that the build no longer writes would leave its file in every image.
-            for (const part of Object.keys(PARTS)) {
+            for (const part of Object.keys(CONSOLE_PARTS)) {
                 await stat(join(console, part))
                 assert.ok(paths.some(path => path.includes(`/console/${part}`)), part)
             }

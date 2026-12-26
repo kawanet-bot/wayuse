@@ -5,6 +5,7 @@ import {join} from "node:path"
 import {describe, it} from "node:test"
 import {config} from "../test-utils/build-config.ts"
 import {resolveConfig} from "./config.ts"
+import {ROOT_PARTS} from "./console-parts.ts"
 import {writeBuildDir} from "./write-build-dir.ts"
 
 const TITLE = "build/write-build-dir.test.ts"
@@ -57,6 +58,22 @@ describe(TITLE, () => {
             // Each once, and each there.
             assert.equal(new Set(paths).size, paths.length)
             for (const path of paths) await stat(join(outdir, path))
+        } finally {
+            await rm(outdir, {recursive: true, force: true})
+        }
+    })
+
+    it("has the files of a feature only in an image with it", async () => {
+        const bare = resolveConfig({console: false}, "wayuse.config.ts")
+        const full = resolveConfig({console: false, apps: {desktop: {}}}, "wayuse.config.ts")
+        const outdir = await mkdtemp(join(tmpdir(), "wayuse-"))
+        try {
+            await writeBuildDir(bare, join(outdir, "bare"))
+            await writeBuildDir(full, join(outdir, "full"))
+            for (const part of Object.keys(ROOT_PARTS)) {
+                await assert.rejects(stat(join(outdir, "bare/rootfs", part)), {code: "ENOENT"}, part)
+                await stat(join(outdir, "full/rootfs", part))
+            }
         } finally {
             await rm(outdir, {recursive: true, force: true})
         }
