@@ -20,7 +20,7 @@ export declare namespace WayuseClient {
         timezone: string
         /** The user the container runs as. */
         user: {name: string, uid: number, sudo: boolean}
-        /** The size a screen has until a client resizes it, the bounds of a resize, and the background color. */
+        /** The screens of the container. */
         screen: {outputs: number, width: number, height: number, minWidth: number, minHeight: number, maxWidth: number, maxHeight: number, bgColor: string}
         packages: string[]
         /** `false` allows anonymous HTTP access and disables JWT-protected WebSockets. */
@@ -40,7 +40,7 @@ export declare namespace WayuseClient {
         userAgent?: string
     }
 
-    /** A launcher on every screen, with a terminal, a file manager and a text editor. It has no items yet. */
+    /** A launcher of desktop applications on every screen. It has no items yet. */
     type DesktopConfig = Record<string, never>
 
     /** The web UI of opencode, on a port of its own. It has no items yet. */

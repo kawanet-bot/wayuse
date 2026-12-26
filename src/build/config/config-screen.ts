@@ -1,4 +1,4 @@
-// screen of the configuration, which is the size of the screens, the bounds of a resize, and the background color.
+// screen of the configuration, which describes the screens of the container.
 
 import type {WayuseBuild} from "@wayuse/build"
 import type {WayuseClient} from "wayuse"

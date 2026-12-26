@@ -76,7 +76,7 @@ The table shows the defaults before applying the sample configuration.
 | `apps.chrome.env` | `{}` | Environment variables for Chrome alone. Baked into the image, so no secrets. |
 | `apps.chrome.userAgent` | Chrome's own | Chrome's User-Agent. |
 | `apps.chrome.policies` | the two of the [sample](../packages/build/samples/quickstart/wayuse.config.ts) | Chrome's [managed policies](https://chromeenterprise.google/policies/). Given, they replace the defaults. |
-| `apps.desktop` | not installed | Shows a launcher on every screen, for a terminal, a file manager and a text editor. Requires authentication, and lets any token holder run arbitrary commands. |
+| `apps.desktop` | not installed | Shows a launcher of desktop applications on every screen. Requires authentication, and lets any token holder run arbitrary commands. |
 | `apps.opencode` | not installed | Runs the web UI of [opencode](opencode.md). Requires authentication and the console, and lets any token holder run arbitrary commands. |
 | `apps.vscode` | not installed | Runs [VS Code](vscode.md) for the web. Requires authentication and the console, and lets any token holder run arbitrary commands. |
 | `apps.redir` | not installed | Installs [redir](https://github.com/troglobit/redir) when at least one port is configured. |

@@ -20,7 +20,7 @@ export declare namespace WayuseBuild {
         timezone?: string
         /** The user the container runs as. */
         user?: UserConfig
-        /** The size a screen has until a client resizes it, the bounds of a resize, and the background color. */
+        /** The screens of the container. */
         screen?: ScreenConfig
         /** Additional apt packages, fonts among them. */
         packages?: string[]
@@ -86,7 +86,7 @@ export declare namespace WayuseBuild {
         userAgent?: string
     }
 
-    /** A launcher on every screen, with a terminal, a file manager and a text editor. Whoever has a token can run commands through it, as with terminal. It has no items yet: give {}. */
+    /** A launcher of desktop applications on every screen. Whoever has a token can run commands through it, as with terminal. It has no items yet: give {}. */
     type DesktopConfig = Record<string, never>
 
     /** The web UI of opencode, on a port of its own. Whoever has a token can run commands through it, as with terminal. It has no items yet: give {}. */
@@ -112,7 +112,7 @@ export declare namespace WayuseBuild {
     interface ScreenConfig {
         /** The number of screens, HEADLESS-1 and up: 1 to 8. `docker run -e WAYUSE_SCREEN_OUTPUTS` wins, in the same range. Default: 1. */
         outputs?: number
-        /** Default: 1280. */
+        /** The size a screen has until a client resizes it. Default: 1280. */
         width?: number
         /** Default: 960. */
         height?: number
