@@ -64,6 +64,11 @@ describe(TITLE, () => {
         assert.match(sway, /^output HEADLESS-8 position 21504 0$/m)
     })
 
+    it("gives sway the background color", () => {
+        const sway = generatedFilesOf(resolveConfig({screen: {bgColor: "#16297C"}}, "wayuse.config.ts"))["rootfs/opt/wayuse/config/sway.conf"]!
+        assert.match(sway, /^output \* bg #16297C solid_color$/m)
+    })
+
     it("gives sway and wayvnc the number of screens, below what the container is given", () => {
         const files = generatedFilesOf(resolveConfig({screen: {outputs: 3}}, "wayuse.config.ts"))
         for (const name of ["sway-start.sh", "wayvnc-start.sh"]) {

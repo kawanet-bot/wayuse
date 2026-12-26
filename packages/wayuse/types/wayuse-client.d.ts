@@ -19,8 +19,8 @@ export declare namespace WayuseClient {
         timezone: string
         /** The user the container runs as. */
         user: {name: string, uid: number, sudo: boolean}
-        /** The size a screen has until a client resizes it, and the bounds of a resize. */
-        screen: {outputs: number, width: number, height: number, minWidth: number, minHeight: number, maxWidth: number, maxHeight: number}
+        /** The size a screen has until a client resizes it, the bounds of a resize, and the background color. */
+        screen: {outputs: number, width: number, height: number, minWidth: number, minHeight: number, maxWidth: number, maxHeight: number, bgColor: string}
         packages: string[]
         /** `false` allows anonymous HTTP access and disables JWT-protected WebSockets. */
         auth: AuthConfig | false

@@ -18,7 +18,7 @@ const pitchOf = (maxWidth: number): number => Math.ceil((maxWidth + CASCADE_STEP
  * The sway configuration: the outputs side by side, every window floating.
  */
 export const swayConfigOf = (config: Resolved): string => {
-    const {width, height, maxWidth} = config.screen
+    const {width, height, maxWidth, bgColor} = config.screen
 
     const pitch = pitchOf(maxWidth)
     // A line for every output a container may have: one for an output that does not exist is ignored.
@@ -28,6 +28,7 @@ export const swayConfigOf = (config: Resolved): string => {
 # ${generatedBy(config)}
 
 output * resolution ${width}x${height}
+output * bg ${bgColor} solid_color
 ${positions.join("\n")}
 
 # The image has no Xwayland, which sway would look for at every start.

@@ -1,12 +1,17 @@
-// screen of the configuration, which is the size of the screens and the bounds of a resize.
+// screen of the configuration, which is the size of the screens, the bounds of a resize, and the background color.
 
 import type {WayuseBuild} from "@wayuse/build"
 import type {WayuseClient} from "wayuse"
 import {outputsProblemOf} from "../../screen/outputs.ts"
-import {ConfigError, recordOf} from "./config-check.ts"
+import {ConfigError, recordOf, stringOf} from "./config-check.ts"
 
 // From 1024x768 to 1920x1080, turned either way. A larger screen takes more of /dev/shm.
 const DEFAULT_SCREEN = {outputs: 1, width: 1280, height: 960, minWidth: 768, minHeight: 768, maxWidth: 1920, maxHeight: 1920}
+
+// swaybg takes six digits alone, with no shorter form and no name.
+const COLOR = /^#[0-9A-Fa-f]{6}$/
+
+const DEFAULT_BG_COLOR = "#94B5FF"
 
 // The default is checked like a given value. A bound given alone may leave it outside.
 const integerOf = (value: unknown, path: string, min: number, max: number, fallback: number): number => {
@@ -17,7 +22,7 @@ const integerOf = (value: unknown, path: string, min: number, max: number, fallb
 }
 
 export const screenOf = (value: unknown): WayuseClient.Config["screen"] => {
-    const screen = recordOf<WayuseBuild.ScreenConfig>(value, "config.screen", Object.keys(DEFAULT_SCREEN) as (keyof typeof DEFAULT_SCREEN)[])
+    const screen = recordOf<WayuseBuild.ScreenConfig>(value, "config.screen", [...Object.keys(DEFAULT_SCREEN) as (keyof typeof DEFAULT_SCREEN)[], "bgColor"])
     const of = (key: keyof typeof DEFAULT_SCREEN, min: number, max: number): number =>
         integerOf(screen[key], `config.screen.${key}`, min, max, DEFAULT_SCREEN[key])
 
@@ -35,5 +40,6 @@ export const screenOf = (value: unknown): WayuseClient.Config["screen"] => {
         width: of("width", minWidth, maxWidth),
         height: of("height", minHeight, maxHeight),
         minWidth, minHeight, maxWidth, maxHeight,
+        bgColor: stringOf(screen.bgColor, "config.screen.bgColor", COLOR, DEFAULT_BG_COLOR),
     }
 }

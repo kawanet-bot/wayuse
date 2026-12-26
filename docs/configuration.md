@@ -88,6 +88,7 @@ The table shows the defaults before applying the sample configuration.
 | `screen.width`, `screen.height` | `1280`, `960` | The size a screen has until a client resizes it. |
 | `screen.minWidth`, `screen.minHeight` | `768`, `768` | The smallest size a client may resize a screen to. |
 | `screen.maxWidth`, `screen.maxHeight` | `1920`, `1920` | The largest size a client may resize a screen to. |
+| `screen.bgColor` | `"#94B5FF"` | The background color of every screen, in the form `"#RRGGBB"`. |
 | `packages` | `[]` | Additional apt packages, fonts among them. |
 | `auth` | tokens are checked | `false` allows anonymous HTTP access and disables JWT-protected WebSockets. |
 | `auth.audience` | `"wayuse"` | The `aud` a token must carry. |

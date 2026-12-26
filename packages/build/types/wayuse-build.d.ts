@@ -20,7 +20,7 @@ export declare namespace WayuseBuild {
         timezone?: string
         /** The user the container runs as. */
         user?: UserConfig
-        /** The size a screen has until a client resizes it, and the bounds of a resize. */
+        /** The size a screen has until a client resizes it, the bounds of a resize, and the background color. */
         screen?: ScreenConfig
         /** Additional apt packages, fonts among them. */
         packages?: string[]
@@ -120,6 +120,8 @@ export declare namespace WayuseBuild {
         maxWidth?: number
         /** Default: 1920. */
         maxHeight?: number
+        /** The background color of every screen, in the form "#RRGGBB". Default: "#94B5FF". */
+        bgColor?: string
     }
 
     interface AuthConfig {
