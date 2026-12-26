@@ -32,8 +32,8 @@ RUN apt-get update && \
         fonts-noto-cjk \
         fonts-noto-color-emoji \
         fonts-noto-core \
-        foot \
         git \
+        gnome-terminal \
         make \
         mousepad \
         thunar \

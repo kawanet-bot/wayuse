@@ -11,7 +11,7 @@ const ENABLE_VSCODE = false
 const ENABLE_DESKTOP = true
 
 const DESKTOP_PACKAGES = [
-    "foot",
+    "gnome-terminal",
     "mousepad",
     "thunar",
     "waybar",
