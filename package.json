@@ -4,6 +4,7 @@
   "version": "0.7.0",
   "author": "Kawanet",
   "devDependencies": {
+    "@devcontainers/cli": "^0.93.0",
     "@rollup/plugin-json": "^6.2.0",
     "@rollup/plugin-sucrase": "^5.2.0",
     "@types/node": "^24.19.5",
@@ -31,12 +32,14 @@
   },
   "scripts": {
     "build": "make -C builder",
+    "devcontainer-up": "SKIP_CLEAN=YES npm i && npx wayuse build && node --env-file ~/.config/wayuse/server.env ./node_modules/.bin/devcontainer up --remove-existing-container",
     "fixpack": "fixpack && fixpack packages/build/package.json && fixpack packages/server/package.json && fixpack packages/wayuse/package.json",
     "get-version": "npm pkg get version --workspaces --include-workspace-root",
+    "init-profile": "[ ! -d ~/.config/wayuse ] && mkdir -p -m 700 ~/.config/wayuse && npx wayuse jwt keygen -o ~/.config/wayuse/sign.env && npx wayuse --profile sign jwt public-key -o ~/.config/wayuse/server.env && npx wayuse --profile sign jwt sign --sub guest --format env -o ~/.config/wayuse/default.env",
+    "ncu": "for f in . packages/*/; do ( cd \"$f\" && npx npm-check-updates ); done",
     "prepare": "make -C builder is-not-buildable 2> /dev/null || make -C builder clean all test",
     "set-version": "npm version --workspaces --include-workspace-root --no-git-tag-version",
     "test": "make -C builder test",
-    "ncu": "ncu () { for f in . packages/*/; do env --chdir \"$f\" npx npm-check-updates $*; done }\nncu",
     "ts-refine": "./node_modules/.bin/ts-refine format && ./node_modules/.bin/ts-refine imports"
   },
   "type": "module",

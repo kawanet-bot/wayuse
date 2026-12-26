@@ -53,7 +53,7 @@ export default defineConfig({
                 BrowserAddPersonEnabled: false,
             },
         },
-        opencode: {},
+        // opencode: {},
         redir: {
             ports: {
                 // OpenCode
@@ -68,7 +68,7 @@ export default defineConfig({
     },
     timezone: "Asia/Tokyo",
     screen: {
-        outputs: 1,
+        outputs: 2,
         width: 1280,
         height: 960,
     },
