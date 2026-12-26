@@ -32,13 +32,13 @@ RUN apt-get update && \
         fonts-noto-cjk \
         fonts-noto-color-emoji \
         fonts-noto-core \
+        foot \
         git \
         make \
         mousepad \
         thunar \
         vim \
-        waybar \
-        xfce4-terminal
+        waybar
 
 RUN apt-get update && \
     DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \

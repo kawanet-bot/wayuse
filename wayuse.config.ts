@@ -11,10 +11,10 @@ const ENABLE_VSCODE = false
 const ENABLE_DESKTOP = true
 
 const DESKTOP_PACKAGES = [
+    "foot",
     "mousepad",
     "thunar",
     "waybar",
-    "xfce4-terminal",
 ]
 
 export default defineConfig({
