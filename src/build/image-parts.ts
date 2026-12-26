@@ -1,7 +1,7 @@
 // The files that an image has only with their feature. A directory stands for every file below it.
 
 import type {WayuseClient} from "wayuse"
-import {hasApiTools, hasDesktop, hasOpencode, hasRun, hasVscode} from "../config/features.ts"
+import {hasApiTools, hasDesktop, hasOpencode, hasRun, hasSsh, hasVscode} from "../config/features.ts"
 
 type Resolved = WayuseClient.Config
 type Parts = Record<string, (config: Resolved) => boolean>
@@ -13,6 +13,7 @@ const hasAppEntry = (config: Resolved): boolean => hasOpencode(config) || hasVsc
 export const ROOT_PARTS: Parts = {
     // An image without the desktop may have Waybar with settings of its own there.
     "etc/xdg/waybar": hasDesktop,
+    "opt/wayuse/bin/ssh-session.sh": hasSsh,
 }
 
 // By the path under console/.
