@@ -90,8 +90,10 @@ export declare namespace WayuseBuild {
     /** A launcher of desktop applications on every screen. Whoever has a token can run commands through it, as with terminal. It has no items yet: give {}. */
     type DesktopConfig = Record<string, never>
 
-    /** Firefox, from the packages of Mozilla. It has no items yet: give {}. */
-    type FirefoxConfig = Record<string, never>
+    interface FirefoxConfig {
+        /** Firefox's policies, under Firefox's own names. Given, they replace the default, which keeps Firefox from asking to be the default browser. */
+        policies?: Record<string, unknown>
+    }
 
     /** The web UI of opencode, on a port of its own. Whoever has a token can run commands through it, as with terminal. It has no items yet: give {}. */
     type OpencodeConfig = Record<string, never>

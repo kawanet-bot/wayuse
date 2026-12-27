@@ -2,10 +2,17 @@
 
 import type {WayuseBuild} from "@wayuse/build"
 import type {WayuseClient} from "wayuse"
-import {recordOf} from "./config-check.ts"
+import {ConfigError, isRecord, recordOf} from "./config-check.ts"
+
+// It keeps Firefox from asking to be the default browser. Policies given in a configuration replace it.
+const DEFAULT_POLICIES: Record<string, unknown> = {DontCheckDefaultBrowser: true}
 
 export const firefoxOf = (value: unknown): WayuseClient.FirefoxConfig => {
-    recordOf<WayuseBuild.FirefoxConfig>(value, "config.apps.firefox", [])
+    const firefox = recordOf<WayuseBuild.FirefoxConfig>(value, "config.apps.firefox", ["policies"])
 
-    return {}
+    // Firefox's own names and values, written to its file as given. Only Firefox can tell a wrong one.
+    const policies = firefox.policies ?? DEFAULT_POLICIES
+    if (!isRecord(policies)) throw new ConfigError("config.apps.firefox.policies must be an object")
+
+    return {policies: {...policies}}
 }

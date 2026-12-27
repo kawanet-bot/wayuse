@@ -1,4 +1,4 @@
-import {hasChrome, hasDesktop, hasOpencode, hasRedir, hasSsh, hasVscode} from "../config/features.ts"
+import {hasChrome, hasDesktop, hasFirefox, hasOpencode, hasRedir, hasSsh, hasVscode} from "../config/features.ts"
 import type {ImageConfig} from "../terminal/image-config.ts"
 import {BUILT_KEYS_FILE} from "../terminal/ssh-keys.ts"
 import {chromeStartOf, opencodeStartOf, redirStartOf, vscodeStartOf, waybarStartOf} from "./app-start-scripts.ts"
@@ -25,7 +25,10 @@ const SERVICE = "rootfs/opt/wayuse/service.d"
 export const OWNED = "rootfs/opt/wayuse"
 
 // Chrome reads every file beside it, so the file is in a directory that is not this package's alone.
-const POLICIES = "rootfs/etc/opt/chrome/policies/managed/wayuse.json"
+const CHROME_POLICIES = "rootfs/etc/opt/chrome/policies/managed/wayuse.json"
+
+// Firefox reads this one file.
+const FIREFOX_POLICIES = "rootfs/etc/firefox/policies/policies.json"
 
 /**
  * The generated files by their path in the build directory. rootfs/ mirrors the image's file system.
@@ -61,9 +64,10 @@ export const generatedFilesOf = (config: Resolved, options: BuildOptions = {}): 
 
     if (hasChrome(config)) files[`${SERVICE}/chrome-start.sh`] = chromeStartOf(config)
     // One file holds every policy. Chrome does not say which wins when two files name the same one.
-    if (hasChrome(config)) files[POLICIES] = JSON.stringify(config.apps.chrome.policies, null, 2) + "\n"
+    if (hasChrome(config)) files[CHROME_POLICIES] = JSON.stringify(config.apps.chrome.policies, null, 2) + "\n"
     if (hasDesktop(config)) files[`${SERVICE}/waybar-start.sh`] = waybarStartOf(config)
     if (hasDesktop(config)) files[`rootfs${WAYBAR_CONFIG}`] = waybarConfigOf(config)
+    if (hasFirefox(config)) files[FIREFOX_POLICIES] = JSON.stringify({policies: config.apps.firefox.policies}, null, 2) + "\n"
     if (hasOpencode(config)) files[`${SERVICE}/opencode-start.sh`] = opencodeStartOf(config)
     if (hasRedir(config)) files[`${SERVICE}/redir-start.sh`] = redirStartOf(config)
     if (hasVscode(config)) files[`${SERVICE}/vscode-start.sh`] = vscodeStartOf(config)

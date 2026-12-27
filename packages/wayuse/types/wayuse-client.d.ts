@@ -44,8 +44,10 @@ export declare namespace WayuseClient {
     /** A launcher of desktop applications on every screen. It has no items yet. */
     type DesktopConfig = Record<string, never>
 
-    /** Firefox, from the packages of Mozilla. It has no items yet. */
-    type FirefoxConfig = Record<string, never>
+    interface FirefoxConfig {
+        /** Firefox's policies, as the image has them. */
+        policies: Record<string, unknown>
+    }
 
     /** The web UI of opencode, on a port of its own. It has no items yet. */
     type OpencodeConfig = Record<string, never>

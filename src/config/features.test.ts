@@ -24,7 +24,7 @@ describe("config/features", () => {
 
     it("has each application that is set", () => {
         assert.equal(hasDesktop({apps: {desktop: {}}}), true)
-        assert.equal(hasFirefox({apps: {firefox: {}}}), true)
+        assert.equal(hasFirefox({apps: {firefox: {policies: {}}}}), true)
         assert.equal(hasOpencode({apps: {opencode: {}}}), true)
         assert.equal(hasVscode({apps: {opencode: {}}}), false)
         assert.equal(hasVscode({apps: {vscode: {}}}), true)

@@ -128,8 +128,14 @@ describe(TITLE, () => {
     })
 
     it("has Firefox only in an image that asks for it", () => {
-        assert.deepEqual(resolveConfig({apps: {firefox: {}}}, "wayuse.config.ts").apps, {firefox: {}})
+        assert.deepEqual(resolveConfig({apps: {firefox: {}}}, "wayuse.config.ts").apps, {firefox: {policies: {DontCheckDefaultBrowser: true}}})
         assert.deepEqual(resolveConfig({apps: {firefox: undefined}}, "wayuse.config.ts").apps, {})
+    })
+
+    it("takes the policies of Firefox as given, in place of the default", () => {
+        const policiesOf = (policies: Record<string, unknown>) => resolveConfig({apps: {firefox: {policies}}}, "wayuse.config.ts").apps.firefox?.policies
+        assert.deepEqual(policiesOf({DisableTelemetry: true}), {DisableTelemetry: true})
+        assert.deepEqual(policiesOf({}), {})
     })
 
     it("has opencode only in an image that asks for it", () => {
@@ -163,6 +169,7 @@ describe(TITLE, () => {
         ["a desktop that is only said to be there", {apps: {desktop: true}}],
         ["the desktop in an image that checks no token", {auth: false, apps: {desktop: {}}}],
         ["an item of Firefox", {apps: {firefox: {channel: "beta"}}}],
+        ["policies of Firefox in a list", {apps: {firefox: {policies: ["DisableTelemetry"]}}}],
         ["a Firefox that is only said to be there", {apps: {firefox: true}}],
         ["an item of opencode", {apps: {opencode: {version: "2.6.7"}}}],
         ["an opencode that is only said to be there", {apps: {opencode: true}}],

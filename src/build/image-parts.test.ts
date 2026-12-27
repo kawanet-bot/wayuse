@@ -26,11 +26,6 @@ describe(TITLE, () => {
         assert.equal(hasPart(desktop, ROOT_PARTS, "etc/xdg/waybar/style.css"), true)
     })
 
-    it("has the policies of Firefox only with it", () => {
-        assert.equal(hasPart(resolveConfig({}, FILE), ROOT_PARTS, "etc/firefox/policies/policies.json"), false)
-        assert.equal(hasPart(resolveConfig({apps: {firefox: {}}}, FILE), ROOT_PARTS, "etc/firefox/policies/policies.json"), true)
-    })
-
     it("has the files of the terminal only with terminal.run", () => {
         const none = resolveConfig({terminal: {exec: {}, ssh: {}}}, FILE)
         assert.equal(hasPart(none, CONSOLE_PARTS, "terminal"), false)

@@ -66,6 +66,13 @@ describe(TITLE, () => {
         assert.doesNotMatch(generatedFilesOf(resolveConfig({}, "wayuse.config.ts"))["Dockerfile"]!, /mozilla|firefox/)
     })
 
+    it("writes the policies of Firefox where it reads them, and only in an image with it", () => {
+        const name = "rootfs/etc/firefox/policies/policies.json"
+        const firefox = {policies: {DisableTelemetry: true}}
+        assert.deepEqual(JSON.parse(generatedFilesOf(resolveConfig({apps: {firefox}}, "wayuse.config.ts"))[name]!), firefox)
+        assert.equal(generatedFilesOf(resolveConfig({}, "wayuse.config.ts"))[name], undefined)
+    })
+
     it("spaces the outputs apart for the widest screen", () => {
         const sway = generatedFilesOf(resolveConfig({screen: {maxWidth: 2560}}, "wayuse.config.ts"))["rootfs/opt/wayuse/config/sway.conf"]!
         assert.match(sway, /^output HEADLESS-2 position 3072 0$/m)
