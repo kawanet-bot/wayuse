@@ -5,5 +5,17 @@
         "size": 40,
         "interval": 3600,
         "on-click": "google-chrome-stable --user-data-dir=$HOME/.config/chrome --profile-directory=Default --ozone-platform=wayland --no-sandbox"
+    },
+    "image#chrome-beta": {
+        "path": "/usr/share/icons/hicolor/256x256/apps/google-chrome-beta.png",
+        "size": 40,
+        "interval": 3600,
+        "on-click": "google-chrome-beta --user-data-dir=$HOME/.config/chrome --profile-directory=Default --ozone-platform=wayland --no-sandbox"
+    },
+    "image#chrome-unstable": {
+        "path": "/usr/share/icons/hicolor/256x256/apps/google-chrome-unstable.png",
+        "size": 40,
+        "interval": 3600,
+        "on-click": "google-chrome-unstable --user-data-dir=$HOME/.config/chrome --profile-directory=Default --ozone-platform=wayland --no-sandbox"
     }
 }

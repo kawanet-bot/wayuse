@@ -16,8 +16,9 @@ export const waybarConfigOf = (config: Resolved): string => {
     const include = [`${WAYBAR}/config-base.jsonc`, `${WAYBAR}/config-image.jsonc`]
     const items = ["image#terminal", "image#files", "image#editor"]
     if (hasChrome(config)) {
+        const {channel} = config.apps.chrome
         include.push(`${WAYBAR}/config-chrome.jsonc`)
-        items.unshift("image#chrome")
+        items.unshift(channel === "stable" ? "image#chrome" : `image#chrome-${channel}`)
     }
     return JSON.stringify({include, "modules-center": items}, null, 2) + "\n"
 }

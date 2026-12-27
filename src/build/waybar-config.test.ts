@@ -26,9 +26,14 @@ describe(TITLE, () => {
         assert.deepEqual(launcherOf({chrome: {}, desktop: {}})["modules-center"], ["image#chrome", ...items])
     })
 
+    it("shows the Chrome of the channel in the image", () => {
+        assert.equal(launcherOf({chrome: {channel: "beta"}, desktop: {}})["modules-center"][0], "image#chrome-beta")
+        assert.equal(launcherOf({chrome: {channel: "unstable"}, desktop: {}})["modules-center"][0], "image#chrome-unstable")
+    })
+
     it("includes a file with each item that the launcher shows", async () => {
-        for (const apps of [{desktop: {}}, {chrome: {}, desktop: {}}]) {
-            const launcher = launcherOf(apps)
+        for (const chrome of [undefined, {}, {channel: "beta"}, {channel: "unstable"}]) {
+            const launcher = launcherOf({chrome, desktop: {}})
             const included = await includedBy(launcher)
             for (const item of launcher["modules-center"]) assert.ok(included.includes(`"${item}": {`), item)
         }
