@@ -54,7 +54,7 @@ export const ENV_FILE_OPTION = {
     "env-file": {type: "string", multiple: true},
 } as const
 
-/** Wrong arguments: they end in the reason, the usage and EXIT_FAILURE. */
+/** Wrong arguments: they end in the reason, where the help is, and EXIT_FAILURE. */
 export class UsageError extends Error {
 }
 

@@ -214,10 +214,10 @@ describe(TITLE, () => {
             assert.equal(stderr, "write ENOSPC\n")
         })
 
-        it("ends without a command in the reason, the usage and exit code 95", async () => {
+        it("ends without a command in the reason, where the help is and exit code 95", async () => {
             const {code, stderr} = await server.run(["exec"])
             assert.equal(code, 95)
-            assert.match(stderr, /^exec takes a command\nUsage: wayuse <command> /)
+            assert.match(stderr, /^exec takes a command\nwayuse \S+\. Run "wayuse help"/)
         })
     })
 

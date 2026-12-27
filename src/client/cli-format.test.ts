@@ -84,7 +84,7 @@ describe(TITLE, () => {
         assert.equal((await run(["slot", "list", "--format", "json"], {}, fetch)).stdout, (await run(["slot", "list"], {}, fetch)).stdout)
     })
 
-    it("refuses a form the command does not have with the usage, before it calls the server", async () => {
+    it("refuses a form the command does not have, before it calls the server", async () => {
         const fetch = async (): Promise<Response> => {
             throw new Error("the server was called")
         }
@@ -92,7 +92,7 @@ describe(TITLE, () => {
             const {code, stdout, stderr} = await run(args, {}, fetch)
             assert.equal(code, 95, args.join(" "))
             assert.equal(stdout, "", args.join(" "))
-            assert.match(stderr, / takes (no )?--format.*\nUsage: wayuse <command>/, args.join(" "))
+            assert.match(stderr, / takes (no )?--format.*\nwayuse \S+\. Run "wayuse help"/, args.join(" "))
         }
     })
 })

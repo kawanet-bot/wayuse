@@ -29,12 +29,12 @@ describe(TITLE, () => {
         const help = await run(["--help", "build"], load)
         assert.equal(help.code, 95)
         assert.equal(help.stdout, "")
-        assert.match(help.stderr, /^--help takes no command\nUsage: wayuse <command>/)
+        assert.match(help.stderr, /^--help takes no command\nwayuse \S+\. Run "wayuse help"/)
         assert.deepEqual(await run(["-h", "chrome"], load), help)
 
         const version = await run(["-v", "build"], load)
         assert.equal(version.code, 95)
-        assert.match(version.stderr, /^--version takes no command\nUsage: wayuse <command>/)
+        assert.match(version.stderr, /^--version takes no command\nwayuse \S+\. Run "wayuse help"/)
         assert.deepEqual(seen, [])
     })
 
@@ -63,23 +63,23 @@ describe(TITLE, () => {
         const help = await run(["help", "NOSUCH"])
         assert.equal(help.code, 95)
         assert.equal(help.stdout, "")
-        assert.match(help.stderr, /^unknown command: NOSUCH\nUsage: wayuse <command>/)
+        assert.match(help.stderr, /^unknown command: NOSUCH\nwayuse \S+\. Run "wayuse help"/)
         assert.deepEqual(await run(["NOSUCH", "--help"]), help)
 
         const flag = await run(["help", "--", "-v"])
         assert.equal(flag.code, 95)
-        assert.match(flag.stderr, /^unknown command: -v\nUsage: wayuse <command>/)
+        assert.match(flag.stderr, /^unknown command: -v\nwayuse \S+\. Run "wayuse help"/)
 
         const envFlag = await run(["help", "--", "--env-file"])
         assert.equal(envFlag.code, 95)
-        assert.match(envFlag.stderr, /^unknown command: --env-file\nUsage: wayuse <command>/)
+        assert.match(envFlag.stderr, /^unknown command: --env-file\nwayuse \S+\. Run "wayuse help"/)
     })
 
     it("refuses help with more than one command, and runs none", async () => {
         const {code, stdout, stderr} = await run(["help", "exec", "ls"])
         assert.equal(code, 95)
         assert.equal(stdout, "")
-        assert.match(stderr, /^help takes one command at most\nUsage: wayuse <command>/)
+        assert.match(stderr, /^help takes one command at most\nwayuse \S+\. Run "wayuse help"/)
     })
 
     it("ignores --env-file and --profile with help", async () => {

@@ -39,7 +39,7 @@ describe(TITLE, () => {
             assert.equal(code, 95, args.join(" "))
             assert.equal(stdout, "", args.join(" "))
             assert.match(stderr, new RegExp(`^Unknown option '${option}'`), args.join(" "))
-            assert.match(stderr, /\nUsage: wayuse <command>/, args.join(" "))
+            assert.match(stderr, /\nwayuse \S+\. Run "wayuse help"/, args.join(" "))
         }
     })
 
@@ -47,7 +47,7 @@ describe(TITLE, () => {
         const {code, stdout, stderr} = await run(["toString"])
         assert.equal(code, 95)
         assert.equal(stdout, "")
-        assert.match(stderr, /^unknown command: toString\nUsage: wayuse <command>/)
+        assert.match(stderr, /^unknown command: toString\nwayuse \S+\. Run "wayuse help"/)
     })
 
     it("applies --env-file in order, including names starting with -", async () => {

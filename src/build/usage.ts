@@ -1,4 +1,4 @@
-// The text wayuse-build prints for --help, and for arguments it cannot read. The build writes it into the README.
+// The text wayuse-build prints for --help. The build writes it into the README.
 
 export const BUILD_USAGE = `
 Usage: wayuse-build [options]

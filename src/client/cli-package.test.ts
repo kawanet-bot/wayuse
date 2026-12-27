@@ -43,19 +43,19 @@ describe(TITLE, () => {
         assert.deepEqual(seen, ["@wayuse/firefox", ["open", "--new"]])
     })
 
-    it("names the package that is not installed, and prints the usage", async () => {
+    it("names the package that is not installed", async () => {
         const {code, stderr} = await run(["build"], {}, async name => {
             throw Object.assign(new Error(`Cannot find package '${name}' imported from /app/wayuse.js`), {code: "ERR_MODULE_NOT_FOUND"})
         })
         assert.equal(code, 95)
-        assert.match(stderr, /^@wayuse\/build is not installed\nUsage: wayuse <command> /)
+        assert.match(stderr, /^@wayuse\/build is not installed\nwayuse \S+\. Run "wayuse help"/)
     })
 
     // Node.js itself looks for the package here, and finds none of that name.
     it("takes a misspelled command the same way", async () => {
         const {code, stderr} = await run(["slto", "list"])
         assert.equal(code, 95)
-        assert.match(stderr, /^@wayuse\/slto is not installed\nUsage: wayuse <command> /)
+        assert.match(stderr, /^@wayuse\/slto is not installed\nwayuse \S+\. Run "wayuse help"/)
     })
 
     it("says so when the package has no CLI()", async () => {
