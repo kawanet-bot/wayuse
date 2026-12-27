@@ -67,8 +67,8 @@ describe(TITLE, () => {
 
     it("takes the size of a capture from a query, with a scale of 1", () => {
         assert.equal(resolveCaptureSize({}), undefined)
-        assert.deepEqual(resolveCaptureSize({width: "1280", height: "960"}), {width: 1280, height: 960, scale: 1})
-        assert.deepEqual(resolveCaptureSize({width: "390", height: "844", scale: "2.5"}), {width: 390, height: 844, scale: 2.5})
+        assert.deepEqual(resolveCaptureSize({width: "1280", height: "960"}), {width: 1280, minHeight: 960, maxHeight: 960, scale: 1})
+        assert.deepEqual(resolveCaptureSize({width: "390", height: "844", scale: "2.5"}), {width: 390, minHeight: 844, maxHeight: 844, scale: 2.5})
     })
 
     it("refuses a capture without both sides, and a scale that is no ratio", () => {
@@ -77,9 +77,21 @@ describe(TITLE, () => {
         for (const width of ["0", "-1", "1.5", "wide", ""]) assert.throws(() => resolveCaptureSize({width, height: "960"}), status(400, /^Invalid width/), width)
     })
 
+    it("takes a range of heights, with either end left out", () => {
+        const range = (height: string, scale?: string) => {
+            const size = resolveCaptureSize({width: "1280", height, scale})
+            return [size?.minHeight, size?.maxHeight]
+        }
+        assert.deepEqual(range("960-1920"), [960, 1920])
+        assert.deepEqual(range("-1920"), [1, 1920])
+        assert.deepEqual(range("960-"), [960, 16384])
+        assert.deepEqual(range("960-", "2"), [960, 8192])
+        for (const height of ["", "0", "1920-960", "960-16385", "1-2-3", "1.5", "tall"]) assert.throws(() => range(height), status(400, /^Invalid height/), height)
+    })
+
     it("bounds a capture by the pixels of its picture", () => {
-        assert.equal(resolveCaptureSize({width: "1280", height: "16384"})?.height, 16384)
-        assert.equal(resolveCaptureSize({width: "1280", height: "5461", scale: "3"})?.height, 5461)
+        assert.equal(resolveCaptureSize({width: "1280", height: "16384"})?.maxHeight, 16384)
+        assert.equal(resolveCaptureSize({width: "1280", height: "5461", scale: "3"})?.maxHeight, 5461)
         assert.throws(() => resolveCaptureSize({width: "1280", height: "5462", scale: "3"}), status(400, /^Invalid height: 5462 \(1 to 5461\)/))
         assert.throws(() => resolveCaptureSize({width: "16385", height: "960", scale: "0.5"}), status(400, /^Invalid width: 16385 \(1 to 16384\)/))
     })

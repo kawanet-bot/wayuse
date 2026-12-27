@@ -32,14 +32,28 @@ export const captureChromeHtml = (cdpOrigin: string, targetId: string): Promise<
 // Narrower than the smallest iPad is a phone.
 const TABLET_WIDTH = 744
 
+// A page without a viewport of its own is laid out wider than a phone, and shrunk to its width.
+const PAGE_HEIGHT = "Math.max(document.body?.scrollHeight ?? 0, document.documentElement.scrollHeight) / innerWidth"
+
 // It lasts as long as the session.
-const resizePage = async (cdp: CDP, sessionId: string, {width, height, scale}: CaptureSize): Promise<void> => {
+const resizePage = async (cdp: CDP, sessionId: string, {width, minHeight, maxHeight, scale}: CaptureSize): Promise<void> => {
     const mobile = width < TABLET_WIDTH
-    const resize = (width: number) => cdp.send("Emulation.setDeviceMetricsOverride", {width, height, deviceScaleFactor: scale, mobile}, sessionId)
+    const resize = (width: number, height: number) => cdp.send("Emulation.setDeviceMetricsOverride", {width, height, deviceScaleFactor: scale, mobile}, sessionId)
 
     // Chrome chooses from a srcset again when the width changes, and by the scale it had before that.
-    await resize(width + 1)
-    await resize(width)
+    await resize(width + 1, minHeight)
+    await resize(width, minHeight)
+    if (minHeight === maxHeight) return
+
+    const {result} = await cdp.send("Runtime.evaluate", {expression: PAGE_HEIGHT, returnByValue: true}, sessionId)
+    await resize(width, Math.min(maxHeight, Math.max(minHeight, Math.ceil(result.value * width))))
+}
+
+// A crashed tab never answers, and a tab behind another has stopped painting and would give an old picture.
+const checkShown = async (cdp: CDP, targetId: string): Promise<void> => {
+    const {crashed, document} = await getTabState(cdp, targetId)
+    if (crashed) throw new HttpError(409, `Tab is crashed: ${targetId}`)
+    if (document?.visibilityState !== "visible") throw new HttpError(409, `Tab is ${document?.visibilityState}: ${targetId}`)
 }
 
 /**
@@ -48,13 +62,12 @@ const resizePage = async (cdp: CDP, sessionId: string, {width, height, scale}: C
 export const captureChromeTab = (cdpOrigin: string, targetId: string, size: CaptureSize | undefined, wait: Wait | undefined): Promise<Buffer> => withCDP(cdpOrigin, async cdp => {
     await checkTarget(cdp, targetId)
     const {sessionId} = await cdp.send("Target.attachToTarget", {targetId, flatten: true})
-    if (size) await withTimeout(resizePage(cdp, sessionId, size), CAPTURE_TIMEOUT, `Resize timed out: ${targetId}`)
+    if (size) {
+        await checkShown(cdp, targetId)
+        await withTimeout(resizePage(cdp, sessionId, size), CAPTURE_TIMEOUT, `Resize timed out: ${targetId}`)
+    }
     await waitForLoad(cdpOrigin, targetId, wait)
-
-    // A crashed tab never answers, and a tab behind another has stopped painting and would give an old picture.
-    const {crashed, document} = await getTabState(cdp, targetId)
-    if (crashed) throw new HttpError(409, `Tab is crashed: ${targetId}`)
-    if (document?.visibilityState !== "visible") throw new HttpError(409, `Tab is ${document?.visibilityState}: ${targetId}`)
+    await checkShown(cdp, targetId)
 
     const capture = cdp.send("Page.captureScreenshot", {format: "jpeg", quality: 85}, sessionId)
     const {data} = await withTimeout(capture, CAPTURE_TIMEOUT, `Capture timed out: ${targetId}`)

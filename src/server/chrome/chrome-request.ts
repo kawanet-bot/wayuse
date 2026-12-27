@@ -71,10 +71,11 @@ export const resolveOpenRequest = (body: unknown, config: Config, slotIds: strin
 // The longest side Safari shows of a picture, in device pixels.
 const MAX_SIDE = 16384
 
-/** The page's size for a capture, in CSS pixels. */
+/** The page's size for a capture, in CSS pixels. Between the two heights, the page's own is taken. */
 export interface CaptureSize {
     width: number
-    height: number
+    minHeight: number
+    maxHeight: number
     /** The page's devicePixelRatio. */
     scale: number
 }
@@ -82,10 +83,19 @@ export interface CaptureSize {
 // What is no number is kept, for the message of its check.
 const numberOf = (value: string): string | number => (/^\d+(\.\d+)?$/.test(value) ? Number(value) : value)
 
+// "960" is a height, and "960-1920" is a range. An end left out is open.
+const rangeOf = (height: string, max: number): Pick<CaptureSize, "minHeight" | "maxHeight"> => {
+    const [, from, dash, to] = /^(\d*)(-?)(\d*)$/.exec(height) ?? []
+    if (!from && !dash) throw new HttpError(400, `Invalid height: ${JSON.stringify(height)}`)
+
+    const minHeight = checkInteger("height", Number(from || 1), 1, max)
+    return {minHeight, maxHeight: dash ? checkInteger("height", Number(to || max), minHeight, max) : minHeight}
+}
+
 /**
  * Checks the query of capture.jpg. Without a size, the tab is captured as it is.
  */
-export const resolveCaptureSize = ({width, height, scale}: Partial<Record<keyof CaptureSize, string>>): CaptureSize | undefined => {
+export const resolveCaptureSize = ({width, height, scale}: {width?: string, height?: string, scale?: string}): CaptureSize | undefined => {
     if (width == null && height == null && scale == null) return undefined
     if (width == null || height == null) throw new HttpError(400, "Specify both width and height")
 
@@ -95,7 +105,7 @@ export const resolveCaptureSize = ({width, height, scale}: Partial<Record<keyof 
     const max = Math.floor(MAX_SIDE / Math.max(ratio, 1))
     return {
         width: checkInteger("width", numberOf(width), 1, max),
-        height: checkInteger("height", numberOf(height), 1, max),
+        ...rangeOf(height, max),
         scale: ratio,
     }
 }

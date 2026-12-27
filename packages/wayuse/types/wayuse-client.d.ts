@@ -261,7 +261,8 @@ export declare namespace WayuseClient {
     interface ChromeCaptureOptions extends ChromeWaitOptions {
         /** In CSS pixels. Give it with height. Below 744 the page is laid out as on a phone. */
         width?: number
-        height?: number
+        /** A range such as "960-1920" takes the page's own height between the two. Either end may be left out. */
+        height?: number | string
         /** The page's devicePixelRatio, and the pixels of the picture for each CSS pixel. No side of the picture may exceed 16384. Default: 1. */
         scale?: number
     }

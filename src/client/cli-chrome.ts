@@ -52,11 +52,11 @@ const sizeOf = (size: string | undefined): {width?: number, height?: number} => 
     return {width: Number(width), height: Number(height)}
 }
 
-const captureSizeOf = (size: string | undefined): {width?: number, height?: number, scale?: number} => {
+const captureSizeOf = (size: string | undefined): Pick<WayuseClient.ChromeCaptureOptions, "width" | "height" | "scale"> => {
     if (size == null) return {}
-    const [, width, height, scale] = /^(\d+)x(\d+)(?:x([\d.]+))?$/.exec(size) ?? []
+    const [, width, height, scale] = /^(\d+)x([\d-]+)(?:x([\d.]+))?$/.exec(size) ?? []
     if (!width || !height) throw new UsageError(`--size takes <width>x<height>[x<scale>]: ${size}`)
-    return {width: Number(width), height: Number(height), scale: scale == null ? undefined : Number(scale)}
+    return {width: Number(width), height, scale: scale == null ? undefined : Number(scale)}
 }
 
 const runChrome = async (client: Client, command: string | undefined, args: string[], values: ChromeValues, io: CLIIO): Promise<void> => {

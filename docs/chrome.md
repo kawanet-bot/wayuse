@@ -62,8 +62,10 @@ npx wayuse chrome capture --size 1280x960x2 --wait 1000 -o page.jpg
 
 | Item | Default | Meaning |
 |---|---|---|
-| `width`, `height` | none | The size of the page in CSS pixels. Give both. With a width below 744, the page is laid out as on a phone. |
+| `width`, `height` | none | The size of the page in CSS pixels. Give both. With a width below 744, the page is laid out as on a phone. `height` may be a range. |
 | `scale` | `1` | The `devicePixelRatio` of the page. With `2`, the picture has twice the pixels on each side. |
+
+Give a range of heights to capture a long page as a whole. `960-4000` takes the height of the page, but at least 960 and at most 4000. Either end may be left out, as in `960-`.
 
 - No side of the picture may exceed 16384 pixels.
 - The page is resized first, then `wait` applies, and then it is captured. The page goes back to its own size after that.
