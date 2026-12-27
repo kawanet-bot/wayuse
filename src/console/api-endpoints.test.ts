@@ -17,7 +17,7 @@ const shellSplit = (command: string): string[] =>
 
 const VALUES: Values = {
     slot: "HEADLESS-2", id: "0123456789ABCDEF0123456789ABCDEF", url: "https://example.test/?a=1&b=2", width: "1024", height: "768", context: "temporary",
-    x: "100", y: "200", button: "ctrl+button1", keys: "ctrl+l .. Return", text: "it's a text", key: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAI0example user@example.test", expression: "document.title",
+    name: "sid", x: "100", y: "200", button: "ctrl+button1", keys: "ctrl+l .. Return", text: "it's a text", key: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAI0example user@example.test", expression: "document.title",
 }
 
 describe(TITLE, () => {
@@ -102,6 +102,12 @@ describe(TITLE, () => {
     })
 
     // The form promises that the command does what the request does, so each command is run and its request compared.
+    it("keeps the placeholder of a cookie name that would reach every cookie", () => {
+        for (const name of ["", ".", ".."]) {
+            assert.equal(requestOf(find("DELETE app/chrome/tab/:id/cookie/:name"), {...VALUES, name}).path, `app/chrome/tab/${VALUES.id}/cookie/:name`)
+        }
+    })
+
     it("shows for each endpoint a command that sends the very request shown beside it", async () => {
         const server = createFakeServer()
         const sent: {method: string, path: string, body?: unknown}[] = []

@@ -2,16 +2,17 @@
 
 import {type ENode, EN} from "html-ele"
 import type {WayuseClient} from "wayuse"
+import {isCookieName} from "../api/cookie-name.ts"
 import {hasSsh} from "../config/features.ts"
 import {CHROME_CLICKABLE, CHROME_ENDPOINTS} from "./api-endpoints-chrome.ts"
 
 /** The form's fields. A path takes them as `:name`, a body as its items, a command as its arguments. */
-export type Field = "slot" | "id" | "url" | "width" | "height" | "context" | "x" | "y" | "button" | "keys" | "text" | "key" | "expression"
+export type Field = "slot" | "id" | "name" | "url" | "width" | "height" | "context" | "x" | "y" | "button" | "keys" | "text" | "key" | "expression"
 
 export type Values = Partial<Record<Field, string>>
 
 export const SELECTS: Field[] = ["slot", "id", "context"]
-export const INPUTS: Field[] = ["url", "width", "height", "x", "y", "button", "keys", "text", "key", "expression"]
+export const INPUTS: Field[] = ["name", "url", "width", "height", "x", "y", "button", "keys", "text", "key", "expression"]
 
 export interface Endpoint {
     method: "GET" | "PUT" | "POST" | "DELETE"
@@ -101,7 +102,11 @@ export interface ApiRequest {
  * The request the form's values make of an endpoint.
  */
 export const requestOf = (endpoint: Endpoint, values: Values): ApiRequest => {
-    const path = endpoint.path.replace(/:(\w+)/g, (_, name: Field) => encodeURIComponent(values[name] ?? ""))
+    const path = endpoint.path.replace(/:(\w+)/g, (placeholder, field: Field) => {
+        const value = values[field] ?? ""
+        // Kept as it is, ":name" finds no cookie. An empty one would turn a delete of one into a delete of all.
+        return field === "name" && !isCookieName(value) ? placeholder : encodeURIComponent(value)
+    })
     if (!endpoint.body) return {method: endpoint.method, path}
 
     const body: Record<string, string | number> = {}
