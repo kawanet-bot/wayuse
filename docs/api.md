@@ -53,8 +53,8 @@ An image built with `apps.chrome` also has these. See [Chrome](chrome.md) for th
 | Request | Response |
 |---|---|
 | `GET /app/chrome/tab/` | The state of every tab, as `{"data": [...]}`. |
-| `PUT /app/chrome/tab/` | Closes every window on the slot, sets the screen to the size, and opens the URL in a window that fills it. Returns the new tab. |
-| `POST /app/chrome/tab/` | Opens the URL in one more window of the size, over what is on the slot. Returns the new tab. |
+| `PUT /app/chrome/tab/` | Closes every window on the slot, and opens the URL in a window that fills the screen. A size sets the screen first. Returns the new tab. |
+| `POST /app/chrome/tab/` | Opens the URL in one more window, over what is on the slot. A size sets the size of the window. Returns the new tab. |
 | `GET /app/chrome/tab/:id` | The state of one tab: its URL and title, its window, and `document.readyState`. |
 | `DELETE /app/chrome/tab/:id` | Closes the tab, and returns it as it was. |
 | `GET /app/chrome/tab/:id/capture.jpg` | A JPEG of what the tab shows. `Page-Video-Geometry` tells where the page's main video is, as `880x495+16-427`. |

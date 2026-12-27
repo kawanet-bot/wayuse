@@ -243,7 +243,7 @@ export declare namespace WayuseClient {
         url: string
         /** Default: the first slot. */
         slot?: string
-        /** Within the image's screen bounds, given together with height. Default: the size in the image's configuration. */
+        /** Within the image's screen bounds, given together with height. Default: nothing is resized. */
         width?: number
         height?: number
         /** "temporary" shares no login and no cookie with any other window. Default: "default". */
