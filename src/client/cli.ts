@@ -123,5 +123,16 @@ export const runCLI = async (args: string[], io: CLIIO): Promise<number> => {
     }
 }
 
-export const CLI: typeof declared.CLI = ({args, env = process.env}) =>
-    runCLI(args, {env, stdin: process.stdin, stdout: process.stdout, stderr: process.stderr})
+// Node.js makes a pipe non-blocking at its first use, and ssh would leave it so to the commands that share the pipe.
+export const CLI: typeof declared.CLI = ({args, env = process.env}) => runCLI(args, {
+    env,
+    get stdin() {
+        return process.stdin
+    },
+    get stdout() {
+        return process.stdout
+    },
+    get stderr() {
+        return process.stderr
+    },
+})

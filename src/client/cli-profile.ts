@@ -30,10 +30,13 @@ const defaultFileOf = (env: Env): string | undefined => {
 /**
  * The environment with the variables of the files filled in. Without a file named, the default profile stands in, if the user has one.
  */
-export const withEnvFiles = (io: CLIIO, files: string[] | undefined): CLIIO => {
+export const envOf = (io: Pick<CLIIO, "env" | "cwd">, files: string[] | undefined): Env => {
     // A copy of it: whoever calls CLI() with an environment of their own is given no secret back in it.
     const env = {...io.env}
     const file = files?.length ? undefined : defaultFileOf(io.env)
     loadEnvFiles(file ? [file] : files, env, io.cwd)
-    return {...io, env}
+    return env
 }
+
+/** The same environment, with the rest of what the command line touches. */
+export const withEnvFiles = (io: CLIIO, files: string[] | undefined): CLIIO => ({...io, env: envOf(io, files)})

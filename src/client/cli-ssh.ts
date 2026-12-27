@@ -2,10 +2,15 @@
 
 import {spawnSync} from "node:child_process"
 import {fileURLToPath} from "node:url"
+import {DEFAULT_URL} from "./cli-api.ts"
 import {type CommandHandler, EXIT_FAILURE} from "./cli-io.ts"
+import {envOf} from "./cli-profile.ts"
 
 const SSH_PORT = 22
-const WAYUSE_PORT = 9580
+const WAYUSE_PORT = Number(new URL(DEFAULT_URL).port)
+
+// A profile comes ahead of the arguments in this form. ssh has no long options.
+const ENV_FILE = "--env-file="
 
 // ssh gives ProxyCommand to a shell, after it replaces each %.
 const quote = (path: string) => `'${path.replaceAll("'", `'\\''`).replaceAll("%", "%%")}'`
@@ -28,21 +33,20 @@ export const sshArgsOf = (config: string, args: string[], command: string[]): st
 }
 
 export const sshCommand: CommandHandler = async (args, io) => {
-    // A profile comes ahead of the arguments as --env-file, and ssh has no option of that name.
-    const at = args.findIndex(arg => !arg.startsWith("--env-file="))
-    const rest = at < 0 ? [] : args.slice(at)
+    const files: string[] = []
+    while (args[files.length]?.startsWith(ENV_FILE)) files.push(args[files.length]!.slice(ENV_FILE.length))
+    const rest = args.slice(files.length)
+    const env = envOf(io, files)
 
-    const {error, status, stdout, stderr} = spawnSync("ssh", ["-G", ...rest], {encoding: "utf8", stdio: ["ignore", "pipe", "pipe"]})
-    if (error) throw error
-    if (status) {
-        io.stderr.write(stderr)
-        return status
+    const {error, status, stdout, stderr} = spawnSync("ssh", ["-G", ...rest], {env, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"]})
+    if (error || status !== 0) {
+        io.stderr.write(error ? `${error.message}\n` : stderr)
+        return status ?? EXIT_FAILURE
     }
 
     const bin = fileURLToPath(new URL("../bin/wayuse.js", import.meta.resolve("wayuse")))
     const ssh = sshArgsOf(stdout, rest, [process.execPath, bin])
 
     // In the place of this process, ssh takes the signals, the terminal and the exit code by itself.
-    process.execve?.("/usr/bin/env", ["env", "ssh", ...ssh], process.env)
-    return EXIT_FAILURE
+    return process.execve!("/usr/bin/env", ["env", "ssh", ...ssh], env)
 }
