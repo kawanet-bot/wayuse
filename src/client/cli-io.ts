@@ -58,6 +58,12 @@ export const ENV_FILE_OPTION = {
 export class UsageError extends Error {
 }
 
+// The only item of a list. Otherwise the command fails and shows the items to choose from.
+export const soleOf = <T>(items: T[], heading: string, lineOf: (item: T) => string): T => {
+    if (items.length !== 1) throw new UsageError(`${heading}:${items.map(item => `\n  ${lineOf(item)}`).join("")}`)
+    return items[0]!
+}
+
 export const jsonOf = (value: unknown): string => `${JSON.stringify(value, null, 2)}\n`
 
 export const printJson = (io: CLIIO, value: unknown): void => {

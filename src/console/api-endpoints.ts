@@ -2,16 +2,17 @@
 
 import {type ENode, EN} from "html-ele"
 import type {WayuseClient} from "wayuse"
+import {isCookieName} from "../api/cookie-name.ts"
 import {hasSsh} from "../config/features.ts"
 import {CHROME_CLICKABLE, CHROME_ENDPOINTS} from "./api-endpoints-chrome.ts"
 
 /** The form's fields. A path takes them as `:name`, a body as its items, a command as its arguments. */
-export type Field = "slot" | "id" | "url" | "width" | "height" | "context" | "x" | "y" | "button" | "keys" | "text" | "key" | "expression"
+export type Field = "slot" | "id" | "cookie" | "url" | "width" | "height" | "context" | "x" | "y" | "button" | "keys" | "text" | "key" | "expression"
 
 export type Values = Partial<Record<Field, string>>
 
 export const SELECTS: Field[] = ["slot", "id", "context"]
-export const INPUTS: Field[] = ["url", "width", "height", "x", "y", "button", "keys", "text", "key", "expression"]
+export const INPUTS: Field[] = ["cookie", "url", "width", "height", "x", "y", "button", "keys", "text", "key", "expression"]
 
 export interface Endpoint {
     method: "GET" | "PUT" | "POST" | "DELETE"
@@ -95,14 +96,23 @@ export interface ApiRequest {
     /** Relative to the server's root. */
     path: string
     body?: Record<string, string | number>
+    /** Why the request is shown and not to be sent. */
+    refusal?: string
 }
 
 /**
  * The request the form's values make of an endpoint.
  */
 export const requestOf = (endpoint: Endpoint, values: Values): ApiRequest => {
-    const path = endpoint.path.replace(/:(\w+)/g, (_, name: Field) => encodeURIComponent(values[name] ?? ""))
-    if (!endpoint.body) return {method: endpoint.method, path}
+    let refusal: string | undefined
+    const path = endpoint.path.replace(/:(\w+)/g, (placeholder, field: Field) => {
+        const value = values[field] ?? ""
+        if (field !== "cookie" || isCookieName(value)) return encodeURIComponent(value)
+        // Shown as ":cookie" and not sent. It is a name Chrome takes too, and an empty one would name every cookie.
+        refusal = `Invalid cookie name: ${JSON.stringify(value)}`
+        return placeholder
+    })
+    if (!endpoint.body) return {method: endpoint.method, path, ...(refusal && {refusal})}
 
     const body: Record<string, string | number> = {}
     for (const field of endpoint.body) {

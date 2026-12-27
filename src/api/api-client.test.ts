@@ -175,6 +175,29 @@ describe(TITLE, () => {
         await assert.rejects(client.addChromeTab({url: "about:blank", width: 100, height: 100}), refusal(400, /^Invalid width/))
     })
 
+    // A name goes into the path, where "/", "?" and "%" must not change which route is reached.
+    it("reaches the cookie routes of a tab, whatever characters a name has", async () => {
+        const id = "0".repeat(32)
+        const calls = [() => client.getChromeCookies(id), () => client.getChromeCookie(id, "a/b?c%41"), () => client.deleteChromeCookie(id, "a b"), () => client.clearChromeCookies(id)]
+        for (const call of calls) await assert.rejects(call(), refusal(503, /^Chrome is not running/))
+        await assert.rejects(client.getChromeCookies("nosuch"), refusal(400, /^Invalid tab/))
+    })
+
+    it("sends nothing for a cookie name that would make the path of every cookie", async () => {
+        const sent: unknown[] = []
+        const of = createClient({
+            url: "http://wayuse.test/", fetch: async input => {
+                sent.push(input)
+                return new Response()
+            },
+        })
+        for (const name of ["", ".", ".."]) {
+            await assert.rejects(of.getChromeCookie("0".repeat(32), name), refusal(400, /^Invalid cookie name/))
+            await assert.rejects(of.deleteChromeCookie("0".repeat(32), name), refusal(400, /^Invalid cookie name/))
+        }
+        assert.deepEqual(sent, [])
+    })
+
     it("answers 503 while Chrome cannot be reached", async () => {
         await assert.rejects(client.getChromeTabs(), refusal(503, /^Chrome is not running/))
         await assert.rejects(client.evaluateChromeTab("0".repeat(32), "1 + 1"), refusal(503, /^Chrome is not running/))

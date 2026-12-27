@@ -61,6 +61,10 @@ An image built with `apps.chrome` also has these. See [Chrome](chrome.md) for th
 | `GET /app/chrome/tab/:id/capture.html` | The tab's DOM as it is now, as HTML lightened by [html-slim](https://github.com/kawanet/html-slim): no scripts, styles or comments. Structured data (`application/ld+json`) stays. |
 | `POST /app/chrome/tab/:id/click` | Clicks a pixel of the capture: `{"x": 100, "y": 200, "button": "ctrl+button1"}`. |
 | `POST /app/chrome/tab/:id/evaluate` | Evaluates `{"expression": "document.title"}` in the page, and returns `{"result": {"type": "string", "value": "..."}}`. |
+| `GET /app/chrome/tab/:id/cookie/` | The [cookies](chrome.md#cookies) of the tab's page, as `{"data": [...]}`, without their values. |
+| `GET /app/chrome/tab/:id/cookie/:name` | Every cookie of the name, with its value. |
+| `DELETE /app/chrome/tab/:id/cookie/:name` | Deletes every cookie of the name, and returns them. |
+| `DELETE /app/chrome/tab/:id/cookie/` | Deletes every cookie of the page, and returns them. |
 
 ## OPENCODE AND VS CODE
 

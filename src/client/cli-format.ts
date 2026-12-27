@@ -11,6 +11,7 @@ const FORMATS: Record<string, Format[]> = {
     "clipboard get": ["text", "json"],
     "clipboard set": [],
     "chrome capture": [],
+    "chrome cookie get": ["text", "json"],
     "chrome html": ["text"],
     "chrome eval": ["json", "text"],
     "jwt keygen": ["env", "json"],

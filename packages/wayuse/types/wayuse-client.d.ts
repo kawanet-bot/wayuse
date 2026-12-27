@@ -234,6 +234,27 @@ export declare namespace WayuseClient {
         data: ChromeTab[]
     }
 
+    /** A cookie Chrome sends to a tab's page. */
+    interface ChromeCookie {
+        name: string
+        domain: string
+        path: string
+        /** When it ends, in seconds since 1970. A session cookie has none. */
+        expires?: number
+        httpOnly: boolean
+        secure: boolean
+        /** "Strict", "Lax" or "None", when the site set one. */
+        sameSite?: string
+    }
+
+    interface ChromeCookieWithValue extends ChromeCookie {
+        value: string
+    }
+
+    interface ChromeCookieList {
+        data: ChromeCookie[]
+    }
+
     /** "temporary" is a context the server made for one window. "other" is any it did not make, such as an incognito window. */
     type ChromeContext = "default" | "temporary" | "other"
 
@@ -378,6 +399,14 @@ export declare namespace WayuseClient {
         /** The tab's DOM as it is now, as HTML without scripts, styles and what else a reader has no use for. */
         captureChromeHtml(id: string, options?: ChromeWaitOptions): Promise<string>
         clickChromeTab(id: string, request: ChromeClickRequest): Promise<ChromeTab>
+        /** The cookies Chrome sends to the tab's page, without their values. */
+        getChromeCookies(id: string): Promise<ChromeCookie[]>
+        /** Every cookie of the name, with its value. Rejects with a 404 when there is none. */
+        getChromeCookie(id: string, name: string): Promise<ChromeCookieWithValue[]>
+        /** Deletes every cookie of the name, and resolves to what they were. Rejects with a 404 when there is none. */
+        deleteChromeCookie(id: string, name: string): Promise<ChromeCookie[]>
+        /** Deletes every cookie Chrome sends to the tab's page, and resolves to what they were. */
+        clearChromeCookies(id: string): Promise<ChromeCookie[]>
         /** Rejects with an ApiError of status 400 when the expression throws. With an event in options.wait it resolves after the page the expression leads to. */
         evaluateChromeTab(id: string, expression: string, options?: ChromeWaitOptions): Promise<ChromeEvaluateResult>
 

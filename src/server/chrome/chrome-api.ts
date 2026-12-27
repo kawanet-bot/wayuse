@@ -5,8 +5,9 @@ import {HttpError} from "../http-error.ts"
 import {getSwayOutputs, getSwayWindows} from "../sway/swaymsg.ts"
 import {waitFor} from "../utils/wait-for.ts"
 import {createBrowserContexts} from "./browser-context.ts"
-import {withCDP} from "./cdp.ts"
+import {type CDP, withCDP} from "./cdp.ts"
 import {captureChromeHtml, captureChromeTab} from "./chrome-capture.ts"
+import {deleteChromeCookies, getChromeCookie, getChromeCookies} from "./chrome-cookie.ts"
 import {evaluateChromeTab} from "./chrome-evaluate.ts"
 import {clickChromeTab} from "./chrome-input.ts"
 import {type OpenMode, openChromeTab} from "./chrome-open.ts"
@@ -91,6 +92,22 @@ export const createChromeApp = (deps: ServerDeps): Hono => {
         // Another site's HTML served from this origin: sandboxed, it runs no script and reads no storage when opened in a browser.
         return c.body(html, 200, {"content-type": "text/html; charset=utf-8", "cache-control": "no-store", "content-security-policy": "sandbox"})
     })
+
+    // A cookie's value signs a user in, so no answer about cookies may stay in a cache.
+    const cookies = async (c: Context, id: string, run: (cdp: CDP, id: string) => Promise<WayuseClient.ChromeCookie[]>) => {
+        const tab = checkTabId(id)
+        const data = await withCDP(cdpOrigin, cdp => run(cdp, tab))
+        if (c.req.method === "DELETE") log(`${tab} cookie delete ${data.length}`)
+        return c.json({data} satisfies WayuseClient.ChromeCookieList, 200, {"cache-control": "no-store"})
+    }
+
+    app.get("/app/chrome/tab/:id/cookie/", c => cookies(c, c.req.param("id"), getChromeCookies))
+
+    app.delete("/app/chrome/tab/:id/cookie/", c => cookies(c, c.req.param("id"), (cdp, id) => deleteChromeCookies(cdp, id)))
+
+    app.get("/app/chrome/tab/:id/cookie/:name", c => cookies(c, c.req.param("id"), (cdp, id) => getChromeCookie(cdp, id, c.req.param("name"))))
+
+    app.delete("/app/chrome/tab/:id/cookie/:name", c => cookies(c, c.req.param("id"), (cdp, id) => deleteChromeCookies(cdp, id, c.req.param("name"))))
 
     // click and evaluate touch nothing of sway, so they wait in no queue: the order on one tab is the caller's to keep.
     app.post("/app/chrome/tab/:id/click", async c => {

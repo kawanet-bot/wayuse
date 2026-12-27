@@ -79,6 +79,7 @@ const run = async ({keepImage = false} = {}): Promise<void> => {
 
     const started = performance.now()
     try {
+        if (request.refusal) throw new Error(request.refusal)
         const init = request.body ? {method: request.method, headers: {"content-type": "application/json"}, body: JSON.stringify(request.body)} : {method: request.method}
         const res = await client.fetch(request.path, init)
         setStatus(`${res.status} ${res.statusText} · ${Math.round(performance.now() - started)} ms`, res.ok)

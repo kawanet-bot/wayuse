@@ -94,6 +94,13 @@ Chrome:
                                   click at page capture coordinates
   chrome eval <expression> [--tab <id>] [--format json|text] [--wait <event|msec>]
                                   evaluate JavaScript, or use - to read it from stdin
+  chrome cookie list [--tab <id>] list the cookies of the page, without their values
+  chrome cookie get <name> [--tab <id>] [--format text|json]
+                                  print the value of a cookie
+  chrome cookie delete <name> [--tab <id>]
+                                  delete a cookie of the page
+  chrome cookie clear [--tab <id>]
+                                  delete every cookie of the page
   --slot defaults to the first screen. Omit --tab when only one tab is open.
   --wait accepts a CDP event such as load or networkAlmostIdle, or milliseconds.
   For open, click and eval, the event is of the resulting navigation.

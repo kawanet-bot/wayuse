@@ -17,7 +17,7 @@ const shellSplit = (command: string): string[] =>
 
 const VALUES: Values = {
     slot: "HEADLESS-2", id: "0123456789ABCDEF0123456789ABCDEF", url: "https://example.test/?a=1&b=2", width: "1024", height: "768", context: "temporary",
-    x: "100", y: "200", button: "ctrl+button1", keys: "ctrl+l .. Return", text: "it's a text", key: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAI0example user@example.test", expression: "document.title",
+    cookie: "sid", x: "100", y: "200", button: "ctrl+button1", keys: "ctrl+l .. Return", text: "it's a text", key: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAI0example user@example.test", expression: "document.title",
 }
 
 describe(TITLE, () => {
@@ -102,6 +102,23 @@ describe(TITLE, () => {
     })
 
     // The form promises that the command does what the request does, so each command is run and its request compared.
+    it("sends nothing for a cookie name that a path cannot hold", () => {
+        for (const cookie of ["", ".", ".."]) {
+            const {path, refusal} = requestOf(find("DELETE app/chrome/tab/:id/cookie/:cookie"), {...VALUES, cookie})
+            assert.equal(path, `app/chrome/tab/${VALUES.id}/cookie/:cookie`)
+            assert.ok(refusal)
+        }
+    })
+
+    // The form reads a field by its id, and of two elements with one id it takes the first.
+    it("has one element for each field's id in the page, a control", () => {
+        const html = readFileSync(new URL("../../packages/build/rootfs/opt/wayuse/htdocs/console/api/index.html", import.meta.url), "utf8")
+        for (const field of [...SELECTS, ...INPUTS]) {
+            const tags = [...html.matchAll(new RegExp(`<(\\w+)[^>]*\\sid="${field}"`, "g"))].map(([, tag]) => tag)
+            assert.match(tags.join(" "), /^(input|select|textarea)$/, field)
+        }
+    })
+
     it("shows for each endpoint a command that sends the very request shown beside it", async () => {
         const server = createFakeServer()
         const sent: {method: string, path: string, body?: unknown}[] = []
