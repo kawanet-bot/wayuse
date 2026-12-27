@@ -235,7 +235,7 @@ describe(TITLE, () => {
 
     // The image leaves the directories empty, so nothing but this test holds the two sides together.
     it("makes the directories a project drops its own scripts into, and looks in each of them", () => {
-        const start = readFileSync(new URL("../../packages/build/assets/rootfs/opt/wayuse/bin/container-start.sh", import.meta.url), "utf8")
+        const start = readFileSync(new URL("../../packages/build/rootfs/opt/wayuse/bin/container-start.sh", import.meta.url), "utf8")
         const made = generatedFilesOf(uidConfig)["Dockerfile"]!.match(/^RUN install -d (\/etc\/.+)$/m)![1]!.split(" ")
         assert.deepEqual(made, ["/etc/wayuse/prestart.d", "/etc/wayuse/poststart.d", "/etc/wayuse/service.d"])
         for (const dir of made) assert.ok(start.includes(`${dir.replace("/etc/", "/opt/")}/*.sh ${dir}/*.sh`), dir)

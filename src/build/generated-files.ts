@@ -49,7 +49,7 @@ export const generatedFilesOf = (config: Resolved, options: BuildOptions = {}): 
     }
     if (runner === "devcontainer") files["devcontainer.json"] = devcontainerOf(config, options)
 
-    // assets/ cannot hold it. npm pack leaves out a directory with a .gitignore in it.
+    // rootfs/ cannot hold it. npm pack leaves out a directory with a .gitignore in it.
     files[`${OWNED}/.gitignore`] = "# A build writes this directory anew, so git keeps none of it.\n*\n"
 
     // The entry reads it before it has a token, which the API would ask for.

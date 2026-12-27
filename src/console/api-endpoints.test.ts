@@ -48,7 +48,7 @@ describe(TITLE, () => {
 
     it("lists each endpoint once, and takes only fields the form has", () => {
         assert.equal(new Set(ENDPOINTS.map(keyOf)).size, ENDPOINTS.length)
-        const html = readFileSync(new URL("../../packages/build/assets/rootfs/opt/wayuse/htdocs/console/api/index.html", import.meta.url), "utf8")
+        const html = readFileSync(new URL("../../packages/build/rootfs/opt/wayuse/htdocs/console/api/index.html", import.meta.url), "utf8")
         for (const endpoint of ENDPOINTS) {
             for (const field of fieldsOf(endpoint)) {
                 assert.ok(field in VALUES, `${keyOf(endpoint)}: ${field}`)

@@ -1,4 +1,4 @@
-// The part of Waybar's configuration that depends on the image. It includes the rest, which is copied from assets/ as it is.
+// The part of Waybar's configuration that depends on the image. It includes the rest, which is copied from rootfs/ as it is.
 
 import type {WayuseClient} from "wayuse"
 import {hasChrome} from "../config/features.ts"
