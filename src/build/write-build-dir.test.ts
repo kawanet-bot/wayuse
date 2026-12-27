@@ -92,7 +92,7 @@ describe(TITLE, () => {
 
             const paths = await writeBuildDir(resolveConfig({console: false, apps: {desktop: {}}}, "wayuse.config.ts"), outdir)
             assert.ok(paths.includes(name))
-            assert.match(await readFile(join(outdir, name), "utf8"), /gnome-terminal/)
+            assert.match(await readFile(join(outdir, name), "utf8"), /images\.jsonc/)
         } finally {
             await rm(outdir, {recursive: true, force: true})
         }

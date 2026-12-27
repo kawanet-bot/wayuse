@@ -1,33 +1,9 @@
 {
+    // images.jsonc has every item of the launcher. A build writes modules.json, which has those to show.
+    "include": ["/etc/xdg/waybar/images.jsonc", "/etc/xdg/waybar/modules.json"],
     "layer": "bottom",
     "position": "bottom",
     "exclusive": false,
     "height": 60,
-    "margin-bottom": 8,
-    "modules-center": ["image#chrome", "image#terminal", "image#files", "image#editor"],
-    // Without an interval, Waybar 0.15.0 draws an image again every millisecond.
-    "image#chrome": {
-        "path": "/usr/share/icons/hicolor/256x256/apps/google-chrome.png",
-        "size": 40,
-        "interval": 3600,
-        "on-click": "google-chrome-stable --user-data-dir=$HOME/.config/chrome --profile-directory=Default --ozone-platform=wayland --no-sandbox"
-    },
-    "image#terminal": {
-        "path": "/usr/share/icons/hicolor/scalable/apps/org.gnome.Terminal.svg",
-        "size": 40,
-        "interval": 3600,
-        "on-click": "gnome-terminal"
-    },
-    "image#files": {
-        "path": "/usr/share/icons/Adwaita/scalable/places/folder.svg",
-        "size": 40,
-        "interval": 3600,
-        "on-click": "thunar"
-    },
-    "image#editor": {
-        "path": "/usr/share/icons/hicolor/scalable/apps/org.xfce.mousepad.svg",
-        "size": 40,
-        "interval": 3600,
-        "on-click": "mousepad --opening-mode=window"
-    }
+    "margin-bottom": 8
 }

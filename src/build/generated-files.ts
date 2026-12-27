@@ -10,6 +10,7 @@ import {dockerfileOf} from "./dockerfile.ts"
 import {npmPackageOf} from "./npm-package.ts"
 import {sshHostKeyOf, swayStartOf, wayvncStartOf} from "./start-scripts.ts"
 import {SWAY_CONFIG, swayConfigOf} from "./sway-config.ts"
+import {WAYBAR_MODULES, waybarModulesOf} from "./waybar-config.ts"
 
 type Resolved = ImageConfig
 
@@ -62,6 +63,7 @@ export const generatedFilesOf = (config: Resolved, options: BuildOptions = {}): 
     // One file holds every policy. Chrome does not say which wins when two files name the same one.
     if (hasChrome(config)) files[POLICIES] = JSON.stringify(config.apps.chrome.policies, null, 2) + "\n"
     if (hasDesktop(config)) files[`${SERVICE}/waybar-start.sh`] = waybarStartOf(config)
+    if (hasDesktop(config)) files[`rootfs${WAYBAR_MODULES}`] = waybarModulesOf(config)
     if (hasOpencode(config)) files[`${SERVICE}/opencode-start.sh`] = opencodeStartOf(config)
     if (hasRedir(config)) files[`${SERVICE}/redir-start.sh`] = redirStartOf(config)
     if (hasVscode(config)) files[`${SERVICE}/vscode-start.sh`] = vscodeStartOf(config)
