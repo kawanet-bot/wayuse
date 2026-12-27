@@ -2,6 +2,7 @@
 
 import type * as declared from "wayuse"
 import type {WayuseClient} from "wayuse"
+import {isCookieName} from "./cookie-name.ts"
 
 export class ApiError extends Error implements declared.ApiError {
     status: number
@@ -50,6 +51,11 @@ export const createClient: typeof declared.createClient = ({url, token, fetch: f
 
     const slotPath = (id: string): string => `slot/${encodeURIComponent(id)}`
     const tabPath = (id: string): string => `app/chrome/tab/${encodeURIComponent(id)}`
+    const cookiesPath = (id: string): string => `${tabPath(id)}/cookie/`
+    const cookiePath = (id: string, name: string): string => {
+        if (!isCookieName(name)) throw new ApiError(400, `Invalid cookie name: ${JSON.stringify(name)}`)
+        return cookiesPath(id) + encodeURIComponent(name)
+    }
     const queryOf = (options: object = {}): string => {
         const query = new URLSearchParams(Object.entries(options).filter(([, value]) => value != null).map(([name, value]) => [name, String(value)]))
         return query.size ? `?${query}` : ""
@@ -91,6 +97,10 @@ export const createClient: typeof declared.createClient = ({url, token, fetch: f
         captureChromeHtml: async (id, options) => (await request(`${tabPath(id)}/capture.html${queryOf(options)}`)).text(),
         clickChromeTab: (id, request) => json(`${tabPath(id)}/click`, "POST", request),
         evaluateChromeTab: async (id, expression, options) => (await json<WayuseClient.ChromeEvaluateResponse>(`${tabPath(id)}/evaluate`, "POST", {expression, wait: options?.wait})).result,
+        getChromeCookies: async id => (await json<WayuseClient.ChromeCookieList>(cookiesPath(id))).data,
+        getChromeCookie: async (id, name) => (await json<{data: WayuseClient.ChromeCookieWithValue[]}>(cookiePath(id, name))).data,
+        deleteChromeCookie: async (id, name) => (await json<WayuseClient.ChromeCookieList>(cookiePath(id, name), "DELETE")).data,
+        clearChromeCookies: async id => (await json<WayuseClient.ChromeCookieList>(cookiesPath(id), "DELETE")).data,
 
         pairOpencode: () => json("app/opencode/pair", "POST"),
 
