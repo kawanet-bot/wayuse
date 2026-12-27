@@ -46,6 +46,11 @@ describe(TITLE, () => {
         assert.match(proxy!, / '\/a b\/node' '\/it'\\''s 100%%\/wayuse\.js' ssh-proxy$/)
     })
 
+    it("names the files of --profile to ssh-proxy, which reads default.env otherwise", () => {
+        const [, proxy] = sshArgsOf(configOf("localhost", 9580), ["box"], NODE, ["/home/a b/first.env", "/home/a b/second.env"])
+        assert.match(proxy!, / ssh-proxy --env-file='\/home\/a b\/first\.env' --env-file='\/home\/a b\/second\.env'$/)
+    })
+
     it("adds nothing when ssh connects to no host", () => {
         assert.deepEqual(sshArgsOf("", ["-V"], NODE), ["-V"])
     })
