@@ -70,6 +70,7 @@ Give a range of heights to capture a long page as a whole. `960-4000` takes the 
 - No side of the picture may exceed 16384 pixels.
 - The page is resized first, then `wait` applies, and then it is captured. The page goes back to its own size after that.
 - A page often loads other images at another size. Give `wait` in milliseconds, because Chrome sends no event for them once the page has loaded. `1000` is a good start.
+- With a range, a section of `100vh` grows with the picture, and pushes out what is below it. Give a single height to capture the first screen of such a page.
 - Images of the CSS function `image-set()` stay as they were loaded.
 - `click` takes the pixels of a capture without a size.
 
