@@ -239,8 +239,8 @@ export declare namespace WayuseClient {
         name: string
         domain: string
         path: string
-        /** When it ends, in seconds since 1970. A session cookie has none. */
-        expires?: number
+        /** When it ends, as "2027-01-31T09:00:00Z". A session cookie has none. */
+        expires?: string
         httpOnly: boolean
         secure: boolean
         /** "Strict", "Lax" or "None", when the site set one. */

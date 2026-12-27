@@ -18,8 +18,11 @@ export interface CdpCookie {
     partitionKey?: object
 }
 
+// CDP counts in seconds. The fraction is dropped, as jq's fromdate reads no date with one.
+const dateOf = (seconds: number): string => new Date(seconds * 1000).toISOString().replace(/\.\d+Z$/, "Z")
+
 export const cookieOf = ({name, domain, path, expires, session, httpOnly, secure, sameSite}: CdpCookie): Cookie =>
-    ({name, domain, path, expires: session ? undefined : expires, httpOnly, secure, sameSite})
+    ({name, domain, path, expires: session ? undefined : dateOf(expires), httpOnly, secure, sameSite})
 
 // The cookies Chrome sends to the tab's own URL. Those of a frame of another site stay out, so a clear leaves its sign-in.
 const cookiesOf = async (cdp: CDP, targetId: string): Promise<{sessionId: string, cookies: CdpCookie[]}> => {

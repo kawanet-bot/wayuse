@@ -39,7 +39,7 @@ const fakeChrome = () => {
 
 const HOST_SID = {name: "sid", domain: "app.example.test", path: "/", expires: undefined, httpOnly: true, secure: true, sameSite: "Lax"}
 const DOMAIN_SID = {name: "sid", domain: ".example.test", path: "/", expires: undefined, httpOnly: false, secure: true, sameSite: undefined}
-const THEME = {name: "theme", domain: "app.example.test", path: "/", expires: 2000000000.5, httpOnly: false, secure: true, sameSite: undefined}
+const THEME = {name: "theme", domain: "app.example.test", path: "/", expires: "2033-05-18T03:33:20Z", httpOnly: false, secure: true, sameSite: undefined}
 
 describe(TITLE, () => {
     it("lists the cookies sent to the tab's URL, without their values", async () => {
