@@ -84,14 +84,14 @@ describe(TITLE, () => {
         assert.deepEqual(seen, ["@wayuse/build", [`--env-file=${join(config, "wayuse", "first.env")}`, "--env-file", "x.env", "-d", "out"]])
     })
 
-    it("ends in the name of the file when there is none, and in the usage for a path or after the command", async () => {
+    it("ends in the name of the file when there is none, and in where the help is for a path or after the command", async () => {
         const missing = await run(["--profile", "nosuch", ...SIGN])
         assert.equal(missing.code, 95)
         assert.equal(missing.stderr, `${join(config, "wayuse", "nosuch.env")}: not found\n`)
 
         const path = await run(["--profile", join(config, "other"), ...SIGN])
         assert.equal(path.code, 95)
-        assert.match(path.stderr, /^--profile takes a name: .*\nUsage: wayuse <command> /)
+        assert.match(path.stderr, /^--profile takes a name: .*\nwayuse \S+\. Run "wayuse help"/)
 
         const late = await run([...SIGN, "--profile", "first"])
         assert.equal(late.code, 95)

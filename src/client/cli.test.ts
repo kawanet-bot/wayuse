@@ -185,13 +185,20 @@ describe(TITLE, () => {
         assert.deepEqual({code, out}, {code: 95, out: ["connect ECONNREFUSED 127.0.0.1:9580\n"]})
     })
 
-    it("ends wrong arguments in the reason, the usage and exit code 95", async () => {
-        for (const args of [[], ["nosuch"], ["slot", "nosuch"], ["jwt", "nosuch"], ["jwt", "sign"], ["--nosuch"]]) {
+    it("ends wrong arguments in the reason, where the help is, and exit code 95", async () => {
+        for (const args of [["nosuch"], ["slot"], ["slot", "nosuch"], ["jwt", "nosuch"], ["jwt", "sign"], ["--nosuch"]]) {
             const {code, stdout, stderr} = await run(args)
             assert.equal(code, 95, args.join(" "))
             assert.equal(stdout, "")
-            assert.match(stderr, /Usage: wayuse <command>/)
+            assert.match(stderr, /^.+\nwayuse \S+\. Run "wayuse help" for the commands\.\n$/, args.join(" "))
         }
+    })
+
+    it("prints the usage without a command, and exits 95", async () => {
+        const {code, stdout, stderr} = await run([])
+        assert.equal(code, 95)
+        assert.equal(stdout, "")
+        assert.match(stderr, /^Usage: wayuse <command>/)
     })
 
     it("takes what the environment lacks from the file --env-file names", async () => {

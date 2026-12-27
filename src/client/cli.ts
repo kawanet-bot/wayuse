@@ -78,7 +78,11 @@ const runCommand = async (args: string[], io: CLIIO): Promise<number> => {
         return 0
     }
 
-    if (command == null) throw new UsageError("")
+    // Nothing was asked, so the usage says what there is to ask.
+    if (command == null) {
+        io.stderr.write(CLIENT_USAGE)
+        return EXIT_FAILURE
+    }
 
     const profiles = (global.profile ?? []).map(name => profileFileOf(name, io.env))
     return await dispatch(command, rest, extendIO(io, {profiles}))
@@ -111,8 +115,8 @@ export const runCLI = async (args: string[], io: CLIIO): Promise<number> => {
 
         // parseArgs reports an unknown option as a TypeError with a code of its own.
         if (error instanceof UsageError || (error instanceof TypeError && "code" in error)) {
-            if (error.message) io.stderr.write(`${error.message}\n`)
-            io.stderr.write(CLIENT_USAGE)
+            // The usage is long, and would push the reason off the screen.
+            io.stderr.write(`${error.message}\nwayuse ${VERSION}. Run "wayuse help" for the commands.\n`)
             return EXIT_FAILURE
         }
 
