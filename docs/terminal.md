@@ -80,8 +80,8 @@ Add your SSH public key to the container. Replace `~/.ssh/id_ed25519.pub` with y
 npx wayuse ssh-key add ~/.ssh/id_ed25519.pub
 ```
 
-It prints the type, the fingerprint and the comment of the key, and fails for a key that is there already.
-The token goes over HTTP, so use it on the same machine or over a connection you trust.
+It shows the key it added. If the key is there already, it stops with an error.
+This command sends your token over HTTP. Use it on the same machine, or over a connection you trust.
 
 With `auth: false` there is no token. Add the key from the Compose project instead.
 
@@ -138,7 +138,7 @@ For a container on another machine, change `HostName` and `Port`. For HTTPS, cha
 
 ### Keys in the image
 
-List public keys in `authorizedKeys` to let them in. Each item is text of `authorized_keys` lines, so a file of the build host can be read as it is.
+Put your public key in the image, and every container of it lets you in from the start.
 
 ```ts
 import {defineConfig} from "@wayuse/build"
@@ -154,14 +154,14 @@ export default defineConfig({
 })
 ```
 
-sshd reads them beside `~/.ssh/authorized_keys`. To change them, edit the configuration and build again.
-It reads `/etc/wayuse/config/authorized_keys` too, which the build does not write. Mount a file there to add keys without a build.
-Removing a key here does not remove one that `ssh-key add` put in `~/.ssh/authorized_keys`.
+Each item is the text of a public key file. To change the keys, edit the configuration and build again.
+To add keys without a build, mount a file of them at `/etc/wayuse/config/authorized_keys`.
+The keys you added with `ssh-key add` are not in this list. To remove one, edit `~/.ssh/authorized_keys` in the container.
 
-### The context of the server
+### Environment variables and the directory
 
-sshd gives each session a new environment, without the variables of the container.
-With `inheritContext`, sessions have the server's environment and directory, as `exec` and `run` do.
+An SSH session does not have the environment variables of the container, and starts in the home directory.
+Set `inheritContext` to give it the same variables and directory as `exec` and `run`.
 
 ```ts
 terminal: {
@@ -169,8 +169,8 @@ terminal: {
 },
 ```
 
-A GUI application started over SSH then finds the screen. Relative paths of `sftp` and `scp` start in the server's directory too.
-It uses `ForceCommand` of sshd, so a `command=` in `authorized_keys` has no effect.
+You can then start a GUI application over SSH, and it opens on the screen of the container.
+Relative paths of `sftp` and `scp` start in that directory too. A `command=` in `authorized_keys` has no effect.
 
 ## THE CONSOLE
 
