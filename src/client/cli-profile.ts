@@ -2,7 +2,7 @@ import {existsSync} from "node:fs"
 import {homedir} from "node:os"
 import {isAbsolute, join} from "node:path"
 import {loadEnvFiles} from "../utils/env-file.ts"
-import {type CLIIO, type Env, UsageError} from "./cli-io.ts"
+import {type CLIIO, type Env, UsageError, extendIO} from "./cli-io.ts"
 
 // The configuration directory of the user, when the environment tells it. The XDG Base Directory Specification has a relative XDG_CONFIG_HOME ignored.
 const configOf = ({XDG_CONFIG_HOME, HOME}: Env): string | undefined => {
@@ -30,10 +30,11 @@ const defaultFileOf = (env: Env): string | undefined => {
 /**
  * The environment with the variables of the files filled in. Without a file named, the default profile stands in, if the user has one.
  */
-export const withEnvFiles = (io: CLIIO, files: string[] | undefined): CLIIO => {
+export const withEnvFiles = (io: CLIIO, files: string[] = []): CLIIO => {
     // A copy of it: whoever calls CLI() with an environment of their own is given no secret back in it.
     const env = {...io.env}
-    const file = files?.length ? undefined : defaultFileOf(io.env)
-    loadEnvFiles(file ? [file] : files, env, io.cwd)
-    return {...io, env}
+    const named = [...io.profiles ?? [], ...files]
+    const file = named.length ? undefined : defaultFileOf(io.env)
+    loadEnvFiles(file ? [file] : named, env, io.cwd)
+    return extendIO(io, {env})
 }

@@ -59,6 +59,9 @@ Terminal:
   -t, --tty                       allocate a terminal
   -w, --workdir <dir>             set the working directory (absolute container path)
   run [<name>]                    list named commands or start one in a terminal
+  ssh [<ssh option>...] [<user>@]<host> [<command>]
+                                  connect over SSH, with any options of your ssh command
+                                  -p defaults to 9580, and a port ending in 443 uses HTTPS
   ssh-key add <file>              add an SSH public key file to the container
   ssh-proxy                       connect OpenSSH to the container as a ProxyCommand
 

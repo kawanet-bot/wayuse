@@ -26,22 +26,27 @@ export type Input = Readable & {isTTY?: boolean, fd?: number, setRawMode?(mode: 
 
 /** What a command line touches besides its arguments, so a test stands in for each. */
 export interface CLIIO {
-    env: Env
+    readonly env: Env
     /** The directory a relative path is read from and written to. Default: the current directory of the process. */
-    cwd?: string
+    readonly cwd?: string
     /** Default: none, as for a terminal. */
-    stdin?: Input
-    stdout: Output
-    stderr: Output
-    fetch?: WayuseClient.ClientOptions["fetch"]
+    readonly stdin?: Input
+    readonly stdout: Output
+    readonly stderr: Output
+    readonly fetch?: WayuseClient.ClientOptions["fetch"]
+    /** The files of --profile. --env-file of a command wins over them. */
+    readonly profiles?: string[]
     /** Loads the package of a subcommand. Default: as Node.js finds it from this package. */
-    load?: (name: string) => Promise<CommandPackage>
+    readonly load?: (name: string) => Promise<CommandPackage>
 }
 
 /** A package that holds a subcommand. Its CLI() takes the arguments after the subcommand, and resolves to the exit code. */
 export interface CommandPackage {
     CLI(options: {args: string[]}): Promise<number>
 }
+
+/** The same io with some of it replaced. A copy would read process.stdin and the like ahead of their use. */
+export const extendIO = (io: CLIIO, fields: Partial<CLIIO>): CLIIO => Object.create(io, Object.getOwnPropertyDescriptors(fields))
 
 export type CommandHandler = (args: string[], io: CLIIO) => Promise<number> | number
 

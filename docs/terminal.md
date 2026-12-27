@@ -80,8 +80,8 @@ Add your SSH public key to the container. Replace `~/.ssh/id_ed25519.pub` with y
 npx wayuse ssh-key add ~/.ssh/id_ed25519.pub
 ```
 
-It prints the type, the fingerprint and the comment of the key, and fails for a key that is there already.
-The token goes over HTTP, so use it on the same machine or over a connection you trust.
+It shows the key it added. If the key is there already, it stops with an error.
+This command sends your token over HTTP. Use it on the same machine, or over a connection you trust.
 
 With `auth: false` there is no token. Add the key from the Compose project instead.
 
@@ -89,13 +89,45 @@ With `auth: false` there is no token. Add the key from the Compose project inste
 docker compose exec -T wayuse sh -c 'umask 077; mkdir -p ~/.ssh && cat >> ~/.ssh/authorized_keys' < ~/.ssh/id_ed25519.pub
 ```
 
-Connect with the [Quickstart](quickstart.md) defaults. OpenSSH substitutes the host for `%h` and the port for `%p`.
+Now connect. The user is `wayuse`, unless your configuration sets another `user.name`.
 
 ```sh
-ssh -p 9580 -o 'ProxyCommand=env WAYUSE_URL=http://%h:%p/ npx wayuse ssh-proxy' wayuse@127.0.0.1
+npx wayuse ssh wayuse@127.0.0.1             # open a shell in the container
+npx wayuse ssh wayuse@127.0.0.1 whoami      # run one command
 ```
 
-Or add this host to `~/.ssh/config`.
+The shell starts in the home directory. Your SSH key lets you in, without a token.
+SSH goes through the port wayuse already has, so there is no other port to publish.
+
+`wayuse ssh` runs the `ssh` command of your Linux or macOS machine. Use its options as you usually do.
+Without `-p`, it connects to port 9580. For a port that ends in `443`, it uses HTTPS.
+
+```sh
+npx wayuse ssh -p 8000 wayuse@wayuse.example.org    # through http://wayuse.example.org:8000/
+npx wayuse ssh -p 8443 wayuse@wayuse.example.org    # through https://wayuse.example.org:8443/
+```
+
+Tip: `ssh` remembers a host key for each address. If you switch between containers at one address, name each with an option such as `-o HostKeyAlias=myproject`.
+
+### Forward a port
+
+Use wayuse on another machine as if it ran on yours. While this runs, open `http://localhost:19580/` in your browser.
+
+```sh
+npx wayuse ssh -N -L 19580:localhost:9580 wayuse@wayuse.example.org    # your port 19580 leads to port 9580 of the container
+```
+
+The other way round, let the container use a web server on your machine. Chrome in the container opens it at `http://localhost:13000/`.
+
+```sh
+npx wayuse ssh -N -R 13000:localhost:3000 wayuse@wayuse.example.org    # port 13000 of the container leads to your port 3000
+```
+
+Press Ctrl-C to stop.
+
+### Use scp or an editor
+
+Other programs that use SSH find the container by a name in `~/.ssh/config`.
 
 ```sshconfig
 Host wayuse-dev
@@ -105,20 +137,15 @@ Host wayuse-dev
     ProxyCommand env WAYUSE_URL=http://%h:%p/ npx wayuse ssh-proxy
 ```
 
-For a remote server, set `HostName` and `Port` to its reachable wayuse HTTP address and `User` to the container's `user.name`.
-
 ```sh
-ssh wayuse-dev whoami
-ssh -N -L 8080:localhost:3000 wayuse-dev    # local :8080 to a container service on :3000
-ssh -N -R 9000:localhost:8000 wayuse-dev    # container :9000 to a local service on :8000
+scp report.pdf wayuse-dev:
 ```
 
-`ssh-proxy` relays SSH bytes over `/ssh` without sending a JWT. Each connection starts `sshd -i` as the container user.
-OpenSSH verifies your public key and starts sessions in your home directory. No SSH port is published.
+For a container on another machine, change `HostName` and `Port`. For HTTPS, change `http` to `https`.
 
 ### Keys in the image
 
-List public keys in `authorizedKeys` to let them in. Each item is text of `authorized_keys` lines, so a file of the build host can be read as it is.
+Put your public key in the image, and every container of it lets you in from the start.
 
 ```ts
 import {defineConfig} from "@wayuse/build"
@@ -134,14 +161,14 @@ export default defineConfig({
 })
 ```
 
-sshd reads them beside `~/.ssh/authorized_keys`. To change them, edit the configuration and build again.
-It reads `/etc/wayuse/config/authorized_keys` too, which the build does not write. Mount a file there to add keys without a build.
-Removing a key here does not remove one that `ssh-key add` put in `~/.ssh/authorized_keys`.
+Each item is the text of a public key file. To change the keys, edit the configuration and build again.
+To add keys without a build, mount a file of them at `/etc/wayuse/config/authorized_keys`.
+The keys you added with `ssh-key add` are not in this list. To remove one, edit `~/.ssh/authorized_keys` in the container.
 
-### The context of the server
+### Environment variables and the directory
 
-sshd gives each session a new environment, without the variables of the container.
-With `inheritContext`, sessions have the server's environment and directory, as `exec` and `run` do.
+An SSH session does not have the environment variables of the container, and starts in the home directory.
+Set `inheritContext` to give it the same variables and directory as `exec` and `run`.
 
 ```ts
 terminal: {
@@ -149,8 +176,8 @@ terminal: {
 },
 ```
 
-A GUI application started over SSH then finds the screen. Relative paths of `sftp` and `scp` start in the server's directory too.
-It uses `ForceCommand` of sshd, so a `command=` in `authorized_keys` has no effect.
+You can then start a GUI application over SSH, and it opens on the screen of the container.
+Relative paths of `sftp` and `scp` start in that directory too. A `command=` in `authorized_keys` has no effect.
 
 ## THE CONSOLE
 

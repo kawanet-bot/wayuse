@@ -18,7 +18,7 @@ opencode listens on port 4096, on 127.0.0.1 inside the container. The server of 
 Bring the port to your machine first, for example with [SSH](terminal.md#ssh). The local port can be any free one.
 
 ```sh
-ssh -N -L 4096:127.0.0.1:4096 wayuse-dev
+npx wayuse ssh -N -L 4096:127.0.0.1:4096 wayuse@127.0.0.1
 ```
 
 For a browser on the host of the container, [samples/opencode/](../packages/build/samples/opencode/) publishes the port with `apps.redir`:

@@ -28,5 +28,6 @@ export const runPackage = async (name: string, args: string[], io: CLIIO): Promi
         return EXIT_FAILURE
     }
 
-    return loaded.CLI({args})
+    // A profile reaches the package as one more --env-file, ahead of its own.
+    return loaded.CLI({args: [...(io.profiles ?? []).map(file => `--env-file=${file}`), ...args]})
 }
