@@ -31,9 +31,16 @@ describe(TITLE, () => {
         assert.equal(launcherOf({chrome: {channel: "unstable"}, desktop: {}})["modules-center"][0], "image#chrome-unstable")
     })
 
+    it("shows Firefox in the launcher only in an image with it, after Chrome", () => {
+        const items = launcherOf({desktop: {}})["modules-center"]
+        assert.ok(!items.some(item => item.includes("firefox")))
+        assert.deepEqual(launcherOf({firefox: {}, desktop: {}})["modules-center"], ["image#firefox", ...items])
+        assert.deepEqual(launcherOf({chrome: {}, firefox: {}, desktop: {}})["modules-center"], ["image#chrome", "image#firefox", ...items])
+    })
+
     it("includes a file with each item that the launcher shows", async () => {
-        for (const chrome of [undefined, {}, {channel: "beta"}, {channel: "unstable"}]) {
-            const launcher = launcherOf({chrome, desktop: {}})
+        for (const browsers of [{}, {chrome: {}}, {chrome: {channel: "beta"}}, {chrome: {channel: "unstable"}}, {firefox: {}}]) {
+            const launcher = launcherOf({...browsers, desktop: {}})
             const included = await includedBy(launcher)
             for (const item of launcher["modules-center"]) assert.ok(included.includes(`"${item}": {`), item)
         }

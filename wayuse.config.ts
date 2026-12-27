@@ -64,7 +64,7 @@ export default defineConfig({
     },
     timezone: "Asia/Tokyo",
     screen: {
-        outputs: 2,
+        outputs: ENABLE_DESKTOP ? 2 : 1,
         width: 1280,
         height: 960,
     },

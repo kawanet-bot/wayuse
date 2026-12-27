@@ -1,0 +1,9 @@
+{
+    // Without an interval, Waybar 0.15.0 draws an image again every millisecond.
+    "image#firefox": {
+        "path": "/usr/share/icons/hicolor/128x128/apps/firefox.png",
+        "size": 40,
+        "interval": 3600,
+        "on-click": "firefox"
+    }
+}

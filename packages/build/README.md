@@ -60,6 +60,7 @@ Start from [the quickstart sample](samples/quickstart/wayuse.config.ts) or custo
 | Host files | `docker: {volumes: ["./downloads:/home/wayuse/Downloads"]}` |
 | Screens | `screen: {outputs: 2, width: 1920, height: 1080}` |
 | Desktop launcher | `apps: {desktop: {}}` |
+| Firefox in the launcher | `apps: {desktop: {}, firefox: {}}` |
 | opencode | `apps: {opencode: {}}` |
 | VS Code | `apps: {vscode: {}}` |
 | SSH | `terminal: {ssh: {}}` |

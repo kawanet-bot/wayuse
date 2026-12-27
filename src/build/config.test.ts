@@ -127,6 +127,17 @@ describe(TITLE, () => {
         assert.deepEqual(resolveConfig({apps: {desktop: undefined}}, "wayuse.config.ts").apps, {})
     })
 
+    it("has Firefox only in an image that asks for it", () => {
+        assert.deepEqual(resolveConfig({apps: {firefox: {}}}, "wayuse.config.ts").apps, {firefox: {policies: {DontCheckDefaultBrowser: true}}})
+        assert.deepEqual(resolveConfig({apps: {firefox: undefined}}, "wayuse.config.ts").apps, {})
+    })
+
+    it("takes the policies of Firefox as given, in place of the default", () => {
+        const policiesOf = (policies: Record<string, unknown>) => resolveConfig({apps: {firefox: {policies}}}, "wayuse.config.ts").apps.firefox?.policies
+        assert.deepEqual(policiesOf({DisableTelemetry: true}), {DisableTelemetry: true})
+        assert.deepEqual(policiesOf({}), {})
+    })
+
     it("has opencode only in an image that asks for it", () => {
         assert.deepEqual(resolveConfig({apps: {opencode: {}}}, "wayuse.config.ts").apps, {opencode: {}})
         assert.deepEqual(resolveConfig({apps: {opencode: undefined}}, "wayuse.config.ts").apps, {})
@@ -146,7 +157,7 @@ describe(TITLE, () => {
         ["a misspelled key", {timezome: "Asia/Tokyo"}],
         ["a version range", {node: {version: "^24"}}],
         ["a version with a prefix", {node: {version: "v24.11.1"}}],
-        ["an unknown application", {apps: {firefox: {}}}],
+        ["an unknown application", {apps: {safari: {}}}],
         ["an unknown channel", {apps: {chrome: {channel: "canary"}}}],
         ["an environment name with a space", {apps: {chrome: {env: {"A B": "1"}}}}],
         ["an environment value that is not a string", {apps: {chrome: {env: {A: 1}}}}],
@@ -157,6 +168,9 @@ describe(TITLE, () => {
         ["an item of the desktop", {apps: {desktop: {packages: ["foot"]}}}],
         ["a desktop that is only said to be there", {apps: {desktop: true}}],
         ["the desktop in an image that checks no token", {auth: false, apps: {desktop: {}}}],
+        ["an item of Firefox", {apps: {firefox: {channel: "beta"}}}],
+        ["policies of Firefox in a list", {apps: {firefox: {policies: ["DisableTelemetry"]}}}],
+        ["a Firefox that is only said to be there", {apps: {firefox: true}}],
         ["an item of opencode", {apps: {opencode: {version: "2.6.7"}}}],
         ["an opencode that is only said to be there", {apps: {opencode: true}}],
         ["opencode in an image that checks no token", {auth: false, apps: {opencode: {}}}],

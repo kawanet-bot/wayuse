@@ -9,6 +9,7 @@ export const rangeOf = (version: string): string => `^${version.split(".").slice
 export const APP_PACKAGES: Record<keyof WayuseClient.Config["apps"], Record<string, string>> = {
     chrome: {"html-slim": "^0.5.0"},
     desktop: {},
+    firefox: {},
     opencode: {},
     redir: {},
     vscode: {},
