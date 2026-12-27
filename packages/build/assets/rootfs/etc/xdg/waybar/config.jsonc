@@ -1,9 +1,0 @@
-{
-    // images.jsonc has every item of the launcher. A build writes modules.json, which has those to show.
-    "include": ["/etc/xdg/waybar/images.jsonc", "/etc/xdg/waybar/modules.json"],
-    "layer": "bottom",
-    "position": "bottom",
-    "exclusive": false,
-    "height": 60,
-    "margin-bottom": 8
-}

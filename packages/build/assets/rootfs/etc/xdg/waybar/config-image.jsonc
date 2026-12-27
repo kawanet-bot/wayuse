@@ -1,11 +1,5 @@
 {
     // Without an interval, Waybar 0.15.0 draws an image again every millisecond.
-    "image#chrome": {
-        "path": "/usr/share/icons/hicolor/256x256/apps/google-chrome.png",
-        "size": 40,
-        "interval": 3600,
-        "on-click": "google-chrome-stable --user-data-dir=$HOME/.config/chrome --profile-directory=Default --ozone-platform=wayland --no-sandbox"
-    },
     "image#terminal": {
         "path": "/usr/share/icons/hicolor/scalable/apps/org.gnome.Terminal.svg",
         "size": 40,

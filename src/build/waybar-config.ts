@@ -1,17 +1,23 @@
-// The part of Waybar's configuration that depends on the image. The rest is copied from assets/ as it is.
+// The part of Waybar's configuration that depends on the image. It includes the rest, which is copied from assets/ as it is.
 
 import type {WayuseClient} from "wayuse"
 import {hasChrome} from "../config/features.ts"
 
 type Resolved = WayuseClient.Config
 
-export const WAYBAR_MODULES = "/etc/xdg/waybar/modules.json"
+const WAYBAR = "/etc/xdg/waybar"
+
+export const WAYBAR_CONFIG = `${WAYBAR}/config.jsonc`
 
 /**
- * /etc/xdg/waybar/modules.json, which has the items that the launcher shows.
+ * /etc/xdg/waybar/config.jsonc, which names the items that the launcher shows.
  */
-export const waybarModulesOf = (config: Resolved): string => {
+export const waybarConfigOf = (config: Resolved): string => {
+    const include = [`${WAYBAR}/config-base.jsonc`, `${WAYBAR}/config-image.jsonc`]
     const items = ["image#terminal", "image#files", "image#editor"]
-    if (hasChrome(config)) items.unshift("image#chrome")
-    return JSON.stringify({"modules-center": items}, null, 2) + "\n"
+    if (hasChrome(config)) {
+        include.push(`${WAYBAR}/config-chrome.jsonc`)
+        items.unshift("image#chrome")
+    }
+    return JSON.stringify({include, "modules-center": items}, null, 2) + "\n"
 }
