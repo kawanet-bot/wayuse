@@ -249,23 +249,33 @@ export declare namespace WayuseClient {
         /** "temporary" shares no login and no cookie with any other window. Default: "default". */
         context?: "default" | "temporary"
         /** As ChromeWaitOptions has it, for the page that opens. */
-        wait?: string
+        wait?: string | number
     }
 
     interface ChromeWaitOptions {
-        /** A lifecycle event of CDP's Page domain to answer after: "load", "networkAlmostIdle". Default: the page is not waited for. */
-        wait?: string
+        /** A lifecycle event of CDP's Page domain to answer after: "load", "networkAlmostIdle". A number is milliseconds. Default: the page is not waited for. */
+        wait?: string | number
+    }
+
+    /** The query of capture.jpg. With a size, the page is laid out at it first, then waited for, and it goes back after the capture. */
+    interface ChromeCaptureOptions extends ChromeWaitOptions {
+        /** In CSS pixels, from 320. Give it with height. Below 744 the page is laid out as on a phone. */
+        width?: number
+        /** In CSS pixels, from 320. A range such as "960-1920" takes the page's own height between the two. Either end may be left out. */
+        height?: number | string
+        /** The page's devicePixelRatio, and the pixels of the picture for each CSS pixel: 1 to 4. No side of the picture may exceed 16384. Default: 1. */
+        scale?: number
     }
 
     /** The body of POST /app/chrome/tab/:id/click. */
     interface ChromeClickRequest {
-        /** A pixel of the tab's capture.jpg. */
+        /** A pixel of the tab's capture.jpg, taken without a size. */
         x: number
         y: number
         /** In the notation of sway's bindsym: "button1" to "button3", with "shift+", "ctrl+", "mod1+" or "mod4+". Default: "button1". */
         button?: string
         /** As ChromeWaitOptions has it, for the page the click leads to. */
-        wait?: string
+        wait?: string | number
     }
 
     /** The result of the Protocol's Runtime.evaluate, by value: a DOM element or a function has none. */
@@ -364,11 +374,11 @@ export declare namespace WayuseClient {
         /** Resolves to the tab as it was before it closed. */
         closeChromeTab(id: string): Promise<ChromeTab>
         /** A JPEG of what the tab shows. */
-        captureChromeTab(id: string, options?: ChromeWaitOptions): Promise<Uint8Array>
+        captureChromeTab(id: string, options?: ChromeCaptureOptions): Promise<Uint8Array>
         /** The tab's DOM as it is now, as HTML without scripts, styles and what else a reader has no use for. */
         captureChromeHtml(id: string, options?: ChromeWaitOptions): Promise<string>
         clickChromeTab(id: string, request: ChromeClickRequest): Promise<ChromeTab>
-        /** Rejects with an ApiError of status 400 when the expression throws. With options.wait it resolves after the page the expression leads to. */
+        /** Rejects with an ApiError of status 400 when the expression throws. With an event in options.wait it resolves after the page the expression leads to. */
         evaluateChromeTab(id: string, expression: string, options?: ChromeWaitOptions): Promise<ChromeEvaluateResult>
 
         pairOpencode(): Promise<OpencodePair>

@@ -135,6 +135,19 @@ describe(TITLE, () => {
         ])
     })
 
+    it("sends the size of chrome capture in the query, ahead of the wait", async () => {
+        const sent: string[] = []
+        const fetch: CLIIO["fetch"] = async url => Response.json({sent: sent.push(new URL(String(url)).search)})
+        const io = {env: {}, stdout: {write: () => 0}, stderr: {write: () => 0}, fetch}
+        const capture = (size: string) => runCLI(["chrome", "capture", "--tab", "T", "--size", size, "--wait", "500"], io)
+        assert.equal(await capture("1280x960"), 0)
+        assert.equal(await capture("1280x960x2"), 0)
+        assert.equal(await capture("1280x960-1920x2"), 0)
+        assert.deepEqual(sent, ["?width=1280&height=960&wait=500", "?width=1280&height=960&scale=2&wait=500", "?width=1280&height=960-1920&scale=2&wait=500"])
+        for (const size of ["1280", "1280x960x", "1280x960x1.2.3"]) assert.equal(await capture(size), 95, size)
+        assert.equal(sent.length, 3)
+    })
+
     it("evaluates what STDIN gives for an expression of -, as it is", async () => {
         const sent: unknown[] = []
         const fetch: CLIIO["fetch"] = async (_url, init) => Response.json({result: {type: "number", value: sent.push(JSON.parse(String(init?.body)))}})
