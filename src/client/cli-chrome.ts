@@ -68,10 +68,7 @@ const runChrome = async (client: Client, command: string | undefined, args: stri
     if (command === "close") return printJson(io, await client.closeChromeTab(await tabIdOf(client, values.tab)))
 
     if (command === "capture") {
-        const {jpeg, videoGeometry} = await client.captureChromeTab(await tabIdOf(client, values.tab), {wait})
-        // Beside the image rather than in it: STDOUT may be the image itself.
-        if (videoGeometry) io.stderr.write(`video: ${videoGeometry}\n`)
-        return writeOutput(io, values.output, jpeg)
+        return writeOutput(io, values.output, await client.captureChromeTab(await tabIdOf(client, values.tab), {wait}))
     }
 
     if (command === "html") return writeOutput(io, values.output, await client.captureChromeHtml(await tabIdOf(client, values.tab), {wait}))

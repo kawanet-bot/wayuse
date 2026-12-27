@@ -8,7 +8,6 @@ import {exceptionMessageOf} from "./chrome-evaluate.ts"
 import {cascadeOffset, prepareSlot} from "./chrome-open.ts"
 import type {OpenRequest} from "./chrome-request.ts"
 import {chromeWindowMark} from "./chrome-tab.ts"
-import {mainVideoOf, toGeometry} from "./page-video.ts"
 
 const TITLE = "server/chrome/chrome-logic.test.ts"
 
@@ -68,22 +67,6 @@ describe(TITLE, () => {
 
     it("names a window's mark after CDP's windowId", () => {
         assert.equal(chromeWindowMark(123), "chrome-window-123")
-    })
-
-    it("writes a video's place in the capture's pixels, a negative offset with its sign", () => {
-        const video = {x: 16.4, y: -427.2, width: 880.9, height: 495.5, visibleArea: 0}
-        assert.equal(toGeometry(video, 1), "880x495+16-427")
-        assert.equal(toGeometry(video, 2), "1761x991+33-854")
-        assert.equal(toGeometry({...video, x: -0.2, y: 0}, 1), "880x495+0+0")
-    })
-
-    it("picks the video most in view, and the larger of two equally in view", () => {
-        const hidden = {x: 0, y: -900, width: 1280, height: 720, visibleArea: 0}
-        const shown = {x: 0, y: 0, width: 640, height: 360, visibleArea: 230400}
-        const small = {x: 0, y: 0, width: 320, height: 180, visibleArea: 0}
-        assert.equal(mainVideoOf([hidden, shown]), shown)
-        assert.equal(mainVideoOf([small, hidden]), hidden)
-        assert.equal(mainVideoOf([]), undefined)
     })
 
     it("words an exception of the page in one line, without saying its first line twice", () => {

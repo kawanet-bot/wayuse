@@ -280,13 +280,6 @@ export declare namespace WayuseClient {
         result: ChromeEvaluateResult
     }
 
-    /** A JPEG of what a tab shows. */
-    interface ChromeCapture {
-        jpeg: Uint8Array
-        /** Where the page's main video is in the image, as "880x495+16-427", when it has one. */
-        videoGeometry?: string
-    }
-
     /** The token that signs a browser in to VS Code: "/?tkn=<token>" of VS Code. It works until the container restarts. */
     interface VscodeToken {
         token: string
@@ -370,7 +363,8 @@ export declare namespace WayuseClient {
         addChromeTab(request: ChromeOpenRequest): Promise<ChromeTab>
         /** Resolves to the tab as it was before it closed. */
         closeChromeTab(id: string): Promise<ChromeTab>
-        captureChromeTab(id: string, options?: ChromeWaitOptions): Promise<ChromeCapture>
+        /** A JPEG of what the tab shows. */
+        captureChromeTab(id: string, options?: ChromeWaitOptions): Promise<Uint8Array>
         /** The tab's DOM as it is now, as HTML without scripts, styles and what else a reader has no use for. */
         captureChromeHtml(id: string, options?: ChromeWaitOptions): Promise<string>
         clickChromeTab(id: string, request: ChromeClickRequest): Promise<ChromeTab>
