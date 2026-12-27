@@ -234,6 +234,27 @@ export declare namespace WayuseClient {
         data: ChromeTab[]
     }
 
+    /** A cookie Chrome sends to a tab's page. */
+    interface ChromeCookie {
+        name: string
+        domain: string
+        path: string
+        /** When it ends, in seconds since 1970. A session cookie has none. */
+        expires?: number
+        httpOnly: boolean
+        secure: boolean
+        /** "Strict", "Lax" or "None", when the site set one. */
+        sameSite?: string
+    }
+
+    interface ChromeCookieWithValue extends ChromeCookie {
+        value: string
+    }
+
+    interface ChromeCookieList {
+        data: ChromeCookie[]
+    }
+
     /** "temporary" is a context the server made for one window. "other" is any it did not make, such as an incognito window. */
     type ChromeContext = "default" | "temporary" | "other"
 
