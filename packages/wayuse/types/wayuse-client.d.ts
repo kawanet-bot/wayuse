@@ -243,7 +243,7 @@ export declare namespace WayuseClient {
         url: string
         /** Default: the first slot. */
         slot?: string
-        /** Within the image's screen bounds, given together with height. Default: nothing is resized. */
+        /** The screen's size for PUT, or the new window's size for POST. Give it with height, within the image's screen bounds. Without them, the screen keeps its size. */
         width?: number
         height?: number
         /** "temporary" shares no login and no cookie with any other window. Default: "default". */
@@ -364,9 +364,9 @@ export declare namespace WayuseClient {
 
         getChromeTabs(): Promise<ChromeTab[]>
         getChromeTab(id: string, options?: ChromeWaitOptions): Promise<ChromeTab>
-        /** Closes every window on the slot, and opens the URL in a window that fills the screen. A size sets the screen first. */
+        /** Shows the URL full screen, and closes every other window on the slot. With a size, the screen changes to it. */
         openChromeTab(request: ChromeOpenRequest): Promise<ChromeTab>
-        /** Opens the URL in one more window, over what is on the slot. A size sets the size of the window. */
+        /** Opens the URL in a new window, and keeps the others on the slot. With a size, the window opens at it. */
         addChromeTab(request: ChromeOpenRequest): Promise<ChromeTab>
         /** Resolves to the tab as it was before it closed. */
         closeChromeTab(id: string): Promise<ChromeTab>
