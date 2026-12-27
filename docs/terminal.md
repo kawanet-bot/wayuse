@@ -89,34 +89,38 @@ With `auth: false` there is no token. Add the key from the Compose project inste
 docker compose exec -T wayuse sh -c 'umask 077; mkdir -p ~/.ssh && cat >> ~/.ssh/authorized_keys' < ~/.ssh/id_ed25519.pub
 ```
 
-Connect as the user of the container, which is `user.name` of the configuration.
+Now connect. The user is `wayuse`, unless your configuration sets another `user.name`.
 
 ```sh
-npx wayuse ssh wayuse@127.0.0.1                              # open a login shell
-npx wayuse ssh wayuse@127.0.0.1 whoami                       # run a command
-npx wayuse ssh -N -L 8080:localhost:3000 wayuse@127.0.0.1    # local :8080 to a container service on :3000
-npx wayuse ssh -N -R 9000:localhost:8000 wayuse@127.0.0.1    # container :9000 to a local service on :8000
+npx wayuse ssh wayuse@127.0.0.1             # open a shell in the container
+npx wayuse ssh wayuse@127.0.0.1 whoami      # run one command
 ```
 
-`wayuse ssh` runs OpenSSH of your machine, on Linux or macOS. All that follows `ssh` is for OpenSSH, and `~/.ssh/config` applies.
-The host and the port of the arguments tell where wayuse is, in the place of `WAYUSE_URL`.
+The shell starts in the home directory. Your SSH key lets you in, without a token.
+SSH goes through the port wayuse already has, so there is no other port to publish.
 
-| Port | Connects to |
-|---|---|
-| None, or 22 | `http://<host>:9580/` |
-| One ending in 443, such as `-p 8443` | `https://<host>:8443/` |
-| Any other, such as `-p 8000` | `http://<host>:8000/` |
-
-OpenSSH refuses a container whose host key differs from the last one at the same address.
-To switch between containers there, give each a name.
+`wayuse ssh` runs the `ssh` command of your Linux or macOS machine. Use its options as you usually do.
+Without `-p`, it connects to port 9580. For a port that ends in `443`, it uses HTTPS.
 
 ```sh
-npx wayuse ssh -o HostKeyAlias=myproject wayuse@127.0.0.1
+npx wayuse ssh -p 8000 wayuse@server.example.com    # through http://server.example.com:8000/
+npx wayuse ssh -p 8443 wayuse@server.example.com    # through https://server.example.com:8443/
 ```
 
-### Other SSH clients
+Tip: `ssh` remembers a host key for each address. If you switch between containers at one address, name each with an option such as `-o HostKeyAlias=myproject`.
 
-Add the container to `~/.ssh/config` for `scp`, an editor and the like. OpenSSH substitutes the host for `%h` and the port for `%p`.
+### Forward a port
+
+Open a web server in the container from the browser of your machine, or the other way round. Press Ctrl-C to stop.
+
+```sh
+npx wayuse ssh -N -L 8080:localhost:3000 wayuse@127.0.0.1    # your localhost:8080 opens port 3000 of the container
+npx wayuse ssh -N -R 9000:localhost:8000 wayuse@127.0.0.1    # localhost:9000 in the container opens port 8000 of your machine
+```
+
+### Use scp or an editor
+
+Other programs that use SSH find the container by a name in `~/.ssh/config`.
 
 ```sshconfig
 Host wayuse-dev
@@ -126,14 +130,11 @@ Host wayuse-dev
     ProxyCommand env WAYUSE_URL=http://%h:%p/ npx wayuse ssh-proxy
 ```
 
-For a remote server, set `HostName` and `Port` to its reachable wayuse HTTP address and `User` to the container's `user.name`.
-
 ```sh
 scp report.pdf wayuse-dev:
 ```
 
-`ssh-proxy` relays SSH bytes over `/ssh` without sending a JWT. Each connection starts `sshd -i` as the container user.
-OpenSSH verifies your public key and starts sessions in your home directory. No SSH port is published.
+For a container on another machine, change `HostName` and `Port`. For HTTPS, change `http` to `https`.
 
 ### Keys in the image
 
