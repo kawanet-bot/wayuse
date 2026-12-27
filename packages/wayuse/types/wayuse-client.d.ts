@@ -364,9 +364,9 @@ export declare namespace WayuseClient {
 
         getChromeTabs(): Promise<ChromeTab[]>
         getChromeTab(id: string, options?: ChromeWaitOptions): Promise<ChromeTab>
-        /** Closes every window on the slot, sets the screen to the size, and opens the URL in a window that fills it. */
+        /** Closes every window on the slot, and opens the URL in a window that fills the screen. A size sets the screen first. */
         openChromeTab(request: ChromeOpenRequest): Promise<ChromeTab>
-        /** Opens the URL in one more window of the size, over what is on the slot. */
+        /** Opens the URL in one more window, over what is on the slot. A size sets the size of the window. */
         addChromeTab(request: ChromeOpenRequest): Promise<ChromeTab>
         /** Resolves to the tab as it was before it closed. */
         closeChromeTab(id: string): Promise<ChromeTab>

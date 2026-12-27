@@ -46,7 +46,7 @@ npx wayuse chrome capture -o page.jpg       # a JPEG of the page alone
 | `context` | `"default"` | `"temporary"` opens the window in a context of its own, which shares no login and no cookie with any other. |
 | `wait` | none | Wait for a CDP event such as `DOMContentLoaded`, `load`, `networkAlmostIdle` or `networkIdle`. |
 
-PUT closes every window on the screen first, and sets the screen to the size. POST opens one more window over what is there.
+PUT closes every window on the screen first. POST opens one more window over what is there.
 
 The response is the new tab. Its `id` is the targetId of the Chrome DevTools Protocol, and the other requests take it in their path.
 
