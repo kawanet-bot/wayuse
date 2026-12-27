@@ -160,7 +160,7 @@ describe(TITLE, () => {
     // sshd refuses a key file below a directory that a group can write, as a umask of 002 on the build host makes.
     it("removes the write modes of a group and others from the paths of wayuse after the copy", () => {
         const dockerfile = generatedFilesOf(uidConfig)["Dockerfile"]!
-        assert.match(dockerfile, /^    chmod go-w \/etc \/opt && \\\n    chmod -R go-w \/opt\/wayuse && \\\n    if \[ -d \/etc\/wayuse \]; then chmod -R go-w \/etc\/wayuse; fi$/m)
+        assert.match(dockerfile, /^    chmod go-w \/etc \/opt && \\\n    find \/opt\/wayuse \/etc\/wayuse ! -type l -perm \/go\+w -exec chmod go-w \{\} \+$/m)
         assert.ok(dockerfile.indexOf("\nCOPY rootfs/ /\n") < dockerfile.indexOf("\n    chmod go-w /etc /opt"))
     })
 

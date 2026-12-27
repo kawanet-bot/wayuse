@@ -83,10 +83,10 @@ const ROOTFS_COPY = [
     "COPY rootfs/ /",
     // The modes of a build directory may be lost on the way, as in a zip, and tini then cannot start a script.
     // A umask of 002 makes directories that a group can write, and sshd refuses a key file below them. Only the paths of wayuse change.
+    // find passes chmod only those paths, as overlayfs copies every file that chmod touches.
     `RUN chmod a+rx /opt/wayuse/bin/*.sh && \\
     chmod go-w /etc /opt && \\
-    chmod -R go-w /opt/wayuse && \\
-    if [ -d /etc/wayuse ]; then chmod -R go-w /etc/wayuse; fi`,
+    find /opt/wayuse /etc/wayuse ! -type l -perm /go+w -exec chmod go-w {} +`,
 ].join("\n")
 
 /** The port the server listens on in the image. */
