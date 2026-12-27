@@ -161,7 +161,8 @@ export default defineConfig({
 })
 ```
 
-Each item is the text of a public key file. To change the keys, edit the configuration and build again.
+Each item is the text of a public key file. The build writes the keys to `/opt/wayuse/config/authorized_keys` in the image.
+To change the keys, edit the configuration and build again.
 To add keys without a build, mount a file of them at `/etc/wayuse/config/authorized_keys`.
 The keys you added with `ssh-key add` are not in this list. To remove one, edit `~/.ssh/authorized_keys` in the container.
 
