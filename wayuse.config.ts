@@ -6,9 +6,11 @@
 import {defineConfig} from "@wayuse/build"
 import pkg from "./package.json" with {type: "json"}
 
+const ENABLE_CHROME = true
+const ENABLE_DESKTOP = false
+const ENABLE_FIREFOX = false
 const ENABLE_OPENCODE = false
 const ENABLE_VSCODE = false
-const ENABLE_DESKTOP = true
 
 export default defineConfig({
     output: {
@@ -42,7 +44,7 @@ export default defineConfig({
         version: "none",
     },
     apps: {
-        chrome: {
+        chrome: ENABLE_CHROME ? {
             channel: "stable",
             env: {
                 LANGUAGE: "en",
@@ -51,8 +53,15 @@ export default defineConfig({
                 BrowserGuestModeEnabled: false,
                 BrowserAddPersonEnabled: false,
             },
-        },
+        } : undefined,
         desktop: ENABLE_DESKTOP ? {} : undefined,
+        firefox: ENABLE_FIREFOX ? {
+            policies: {
+                DontCheckDefaultBrowser: true,
+                SkipTermsOfUse: true,
+                UserMessaging: {SkipOnboarding: true},
+            },
+        } : undefined,
         opencode: ENABLE_OPENCODE ? {} : undefined,
         redir: {
             ports: {
