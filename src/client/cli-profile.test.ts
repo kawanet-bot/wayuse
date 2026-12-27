@@ -4,7 +4,7 @@ import {homedir, tmpdir} from "node:os"
 import {join} from "node:path"
 import {after, before, describe, it} from "node:test"
 import type {CLIIO, Env} from "./cli-io.ts"
-import {profileFileOf} from "./cli-profile.ts"
+import {profileFileOf, withEnvFiles} from "./cli-profile.ts"
 import {runCLI} from "./cli.ts"
 
 const TITLE = "client/cli-profile.test.ts"
@@ -96,6 +96,24 @@ describe(TITLE, () => {
         const late = await run([...SIGN, "--profile", "first"])
         assert.equal(late.code, 95)
         assert.match(late.stderr, /^Unknown option '--profile'/)
+    })
+
+    it("reads no stream of the command line", () => {
+        const unread = () => assert.fail("unexpected read")
+        const io: CLIIO = {
+            env: {},
+            profiles: [join(config, "wayuse", "first.env")],
+            get stdin() {
+                return unread()
+            },
+            get stdout() {
+                return unread()
+            },
+            get stderr() {
+                return unread()
+            },
+        }
+        assert.equal(withEnvFiles(io).env.WAYUSE_URL, "http://first.test/")
     })
 
     it("reads default.env when no file is named", async () => {

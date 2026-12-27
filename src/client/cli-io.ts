@@ -34,6 +34,8 @@ export interface CLIIO {
     stdout: Output
     stderr: Output
     fetch?: WayuseClient.ClientOptions["fetch"]
+    /** The files of --profile. --env-file of a command wins over them. */
+    profiles?: string[]
     /** Loads the package of a subcommand. Default: as Node.js finds it from this package. */
     load?: (name: string) => Promise<CommandPackage>
 }
@@ -42,6 +44,9 @@ export interface CLIIO {
 export interface CommandPackage {
     CLI(options: {args: string[]}): Promise<number>
 }
+
+/** The same io with some of it replaced. A copy would read process.stdin and the like ahead of their use. */
+export const extendIO = (io: CLIIO, fields: Partial<CLIIO>): CLIIO => Object.assign(Object.create(io), fields)
 
 export type CommandHandler = (args: string[], io: CLIIO) => Promise<number> | number
 

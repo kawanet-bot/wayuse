@@ -7,7 +7,7 @@ import {authCommand, configCommand, statusCommand} from "./cli-api.ts"
 import {chromeCommand} from "./cli-chrome.ts"
 import {clipboardCommand} from "./cli-clipboard.ts"
 import {execCommand, runNamedCommand} from "./cli-exec.ts"
-import {type CLIIO, type CommandHandler, ENV_FILE_OPTION, EXIT_FAILURE, UsageError} from "./cli-io.ts"
+import {type CLIIO, type CommandHandler, ENV_FILE_OPTION, EXIT_FAILURE, UsageError, extendIO} from "./cli-io.ts"
 import {jwtCommand} from "./cli-jwt.ts"
 import {packageOf, runPackage} from "./cli-package.ts"
 import {profileFileOf} from "./cli-profile.ts"
@@ -22,7 +22,7 @@ import {VERSION} from "./version.ts"
 const runHelp: CommandHandler = async (args, io) => {
     const {positionals} = parseArgs({args, allowPositionals: true, options: ENV_FILE_OPTION})
     if (positionals.length > 1) throw new UsageError("help takes one command at most")
-    if (positionals[0] != null) return await dispatch(positionals[0], ["--help"], io)
+    if (positionals[0] != null) return await dispatch(positionals[0], ["--help"], extendIO(io, {profiles: []}))
     return await runCommand(["--help"], io)
 }
 
@@ -80,9 +80,8 @@ const runCommand = async (args: string[], io: CLIIO): Promise<number> => {
 
     if (command == null) throw new UsageError("")
 
-    // A profile reaches the command as one more --env-file, ahead of its own. So a file named by --env-file wins over it.
-    const profiles = (global.profile ?? []).map(name => `--env-file=${profileFileOf(name, io.env)}`)
-    return await dispatch(command, [...profiles, ...rest], io)
+    const profiles = (global.profile ?? []).map(name => profileFileOf(name, io.env))
+    return await dispatch(command, rest, extendIO(io, {profiles}))
 }
 
 /**
