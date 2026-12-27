@@ -42,11 +42,11 @@ npx wayuse chrome capture -o page.jpg       # a JPEG of the page alone
 |---|---|---|
 | `url` | required | `http:`, `https:` or `about:`. |
 | `slot` | the first screen | The screen the window opens on. |
-| `width`, `height` | the size in the image's configuration | Within the bounds in the image's configuration, given together. |
+| `width`, `height` | none | The screen's size for `PUT`, or the new window's size for `POST`. Give both, within the bounds in the image's configuration. Without them, the screen keeps its size, and Chrome chooses the size of a new window. |
 | `context` | `"default"` | `"temporary"` opens the window in a context of its own, which shares no login and no cookie with any other. |
 | `wait` | none | Wait for a CDP event such as `DOMContentLoaded`, `load`, `networkAlmostIdle` or `networkIdle`. |
 
-PUT closes every window on the screen first, and sets the screen to the size. POST opens one more window over what is there.
+Use `PUT` to show one page full screen. It closes the other windows on the screen. Use `POST` to keep them, and open one more window.
 
 The response is the new tab. Its `id` is the targetId of the Chrome DevTools Protocol, and the other requests take it in their path.
 

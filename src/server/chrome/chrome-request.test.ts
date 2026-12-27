@@ -12,9 +12,9 @@ describe(TITLE, () => {
     const config = resolveConfig({screen: {width: 1920, height: 1080}}, "wayuse.config.ts")
     const slots = ["HEADLESS-1", "HEADLESS-2"]
 
-    it("fills in the first slot, the configured size and the default context", () => {
+    it("fills in the first slot and the default context, and no size", () => {
         assert.deepEqual(resolveOpenRequest({url: "https://example.test/"}, config, slots), {
-            url: "https://example.test/", slot: "HEADLESS-1", width: 1920, height: 1080, context: "default",
+            url: "https://example.test/", slot: "HEADLESS-1", context: "default",
         })
     })
 

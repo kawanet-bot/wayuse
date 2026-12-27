@@ -1,9 +1,12 @@
 import assert from "node:assert/strict"
 import {describe, it} from "node:test"
+import {fakeExec} from "../../test-utils/fake-server.ts"
+import type {Exec} from "../exec.ts"
 import {createBrowserContexts} from "./browser-context.ts"
 import type {CDP} from "./cdp.ts"
 import {exceptionMessageOf} from "./chrome-evaluate.ts"
-import {cascadeOffset} from "./chrome-open.ts"
+import {cascadeOffset, prepareSlot} from "./chrome-open.ts"
+import type {OpenRequest} from "./chrome-request.ts"
 import {chromeWindowMark} from "./chrome-tab.ts"
 import {mainVideoOf, toGeometry} from "./page-video.ts"
 
@@ -27,7 +30,38 @@ const fakeChrome = (pages: {browserContextId: string}[]) => {
     return {cdp, sent}
 }
 
+// The recorded sway, which takes every other command and keeps it.
+const fakeSway = () => {
+    const sent: string[] = []
+    const exec: Exec = async (file, args) => {
+        if (file !== "swaymsg" || args[1] === "-t") return fakeExec(file, args)
+        sent.push(args[1]!)
+        return Buffer.from(`[{"success": true}]`)
+    }
+    return {sent, deps: {exec, runtimeDir: "/run/test", log: () => undefined}}
+}
+
 describe(TITLE, () => {
+    // HEADLESS-1 of the recorded sway has no window.
+    const unsized: OpenRequest = {url: "about:blank", slot: "HEADLESS-1", context: "default"}
+    const sized: OpenRequest = {...unsized, width: 1024, height: 768}
+
+    it("sets the screen to a size that is given, and leaves it without one", async () => {
+        const given = fakeSway()
+        const placement = await prepareSlot(given.deps, sized, "replace")
+        assert.deepEqual(given.sent, ["output HEADLESS-1 mode 1024x768"])
+
+        const omitted = fakeSway()
+        assert.equal(await prepareSlot(omitted.deps, unsized, "replace"), placement)
+        assert.deepEqual(omitted.sent, [])
+    })
+
+    it("resizes an added window only to a size that is given", async () => {
+        const {deps} = fakeSway()
+        assert.equal(await prepareSlot(deps, sized, "add"), "resize set width 1024 px height 768 px, move position 0 0")
+        assert.equal(await prepareSlot(deps, unsized, "add"), "move position 0 0")
+    })
+
     it("steps an added window down to the right, and back to the corner at the tenth", () => {
         assert.deepEqual([0, 1, 2, 9, 10, 11].map(cascadeOffset), [0, 44, 88, 396, 0, 44])
     })

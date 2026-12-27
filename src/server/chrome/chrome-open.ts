@@ -24,12 +24,12 @@ export type OpenMode = "replace" | "add"
 export const cascadeOffset = (count: number): number => count % CASCADE_COUNT * CASCADE_STEP
 
 // Runs in the slot's queue before the window exists, and returns the sway commands that size and place it.
-const prepare = async (deps: ServerDeps, {slot, width, height}: OpenRequest, mode: OpenMode): Promise<string> => {
+export const prepareSlot = async (deps: Pick<ServerDeps, "exec" | "runtimeDir" | "log">, {slot, width, height}: OpenRequest, mode: OpenMode): Promise<string> => {
     if (mode === "replace") {
         await clearSlot(deps, slot)
 
         // Set before opening, so the page is laid out at the size from its first paint.
-        await swayCommand(deps.exec, `output ${slot} mode ${width}x${height}`)
+        if (width != null) await swayCommand(deps.exec, `output ${slot} mode ${width}x${height}`)
 
         // sway has no maximize, and fullscreen would hide Chrome's tabs and address bar.
         return "resize set width 100 ppt height 100 ppt, move position 0 0"
@@ -37,7 +37,9 @@ const prepare = async (deps: ServerDeps, {slot, width, height}: OpenRequest, mod
 
     const [windows] = await Promise.all([getSwayWindows(deps.exec), getSlot(deps, slot)])
     const offset = cascadeOffset(windows.get(slot)?.length ?? 0)
-    return `resize set width ${width} px height ${height} px, move position ${offset} ${offset}`
+    const move = `move position ${offset} ${offset}`
+    // Without a size, the window has the one Chrome gives it.
+    return width == null ? move : `resize set width ${width} px height ${height} px, ${move}`
 }
 
 /**
@@ -53,7 +55,7 @@ export const openChromeTab = async (deps: ServerDeps, contexts: BrowserContexts,
 
     // The slot's queue is held only until the navigation starts, so a slow URL does not hold back what comes next.
     const {cdp, sessionId, targetId, browserContextId, navigated, loaded} = await locks.withSlot(slot, async () => {
-        const placement = await prepare(deps, request, mode)
+        const placement = await prepareSlot(deps, request, mode)
         const cdp = await connectCDP(deps.cdpOrigin)
         let browserContextId: string | undefined
         let targetId: string | undefined

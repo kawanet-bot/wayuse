@@ -4,8 +4,8 @@ import {type Modifier, parseCombo} from "../input/combo.ts"
 
 type Config = WayuseClient.Config
 
-/** An open request with every default filled in. */
-export type OpenRequest = Required<Omit<WayuseClient.ChromeOpenRequest, "wait">> & Pick<WayuseClient.ChromeOpenRequest, "wait">
+/** An open request with the slot and the context filled in. Without a size, nothing is resized. */
+export type OpenRequest = Required<Pick<WayuseClient.ChromeOpenRequest, "url" | "slot" | "context">> & Pick<WayuseClient.ChromeOpenRequest, "width" | "height" | "wait">
 
 const PROTOCOLS = ["http:", "https:", "about:"]
 const CONTEXTS = ["default", "temporary"]
@@ -53,8 +53,10 @@ export const resolveOpenRequest = (body: unknown, config: Config, slotIds: strin
     return {
         url,
         slot: slot ?? first,
-        width: width == null ? screen.width : checkSize("width", width, screen.minWidth, screen.maxWidth),
-        height: height == null ? screen.height : checkSize("height", height, screen.minHeight, screen.maxHeight),
+        ...(width != null && {
+            width: checkSize("width", width, screen.minWidth, screen.maxWidth),
+            height: checkSize("height", height, screen.minHeight, screen.maxHeight),
+        }),
         context: context as OpenRequest["context"],
         ...(wait != null && {wait: checkWait(wait)}),
     }
