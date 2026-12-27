@@ -5,6 +5,7 @@ import {ECDSA_LINE, ED25519_LINE} from "../test-utils/ssh-public-keys.ts"
 import {resolveConfig} from "./config.ts"
 import {ConfigError} from "./config/config-check.ts"
 import {DEFAULT_POLICIES} from "./config/config-chrome.ts"
+import {DEFAULT_POLICIES as FIREFOX_POLICIES} from "./config/config-firefox.ts"
 
 const TITLE = "build/config.test.ts"
 
@@ -128,7 +129,7 @@ describe(TITLE, () => {
     })
 
     it("has Firefox only in an image that asks for it", () => {
-        assert.deepEqual(resolveConfig({apps: {firefox: {}}}, "wayuse.config.ts").apps, {firefox: {policies: {DontCheckDefaultBrowser: true}}})
+        assert.deepEqual(resolveConfig({apps: {firefox: {}}}, "wayuse.config.ts").apps, {firefox: {policies: FIREFOX_POLICIES}})
         assert.deepEqual(resolveConfig({apps: {firefox: undefined}}, "wayuse.config.ts").apps, {})
     })
 
