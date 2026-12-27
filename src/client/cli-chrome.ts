@@ -3,7 +3,7 @@ import {parseArgs} from "node:util"
 import type {WayuseClient} from "wayuse"
 import {clientOf} from "./cli-api.ts"
 import {type Format, formatOf} from "./cli-format.ts"
-import {type CLIIO, type CommandHandler, ENV_FILE_OPTION, UsageError, pointOf, printJson, writeOutput} from "./cli-io.ts"
+import {type CLIIO, type CommandHandler, ENV_FILE_OPTION, UsageError, pointOf, printJson, soleOf, writeOutput} from "./cli-io.ts"
 import {withEnvFiles} from "./cli-profile.ts"
 
 type Client = WayuseClient.Client
@@ -37,8 +37,7 @@ const OPTIONS = {
 const tabIdOf = async (client: Client, id: string | undefined): Promise<string> => {
     if (id) return id
     const tabs = await client.getChromeTabs()
-    if (tabs.length !== 1) throw new UsageError(`--tab must name one of ${tabs.length} tabs:${tabs.map(tab => `\n  ${tab.id} ${tab.target.url}`).join("")}`)
-    return tabs[0]!.id
+    return soleOf(tabs, `--tab must name one of ${tabs.length} tabs`, tab => `${tab.id} ${tab.target.url}`).id
 }
 
 // A string as it is, for a shell to take without quotes. A value without JSON, such as a bigint, is its description.
