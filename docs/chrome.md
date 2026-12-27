@@ -67,7 +67,7 @@ npx wayuse chrome capture --size 1280x960x2 --wait 1000 -o page.jpg
 
 Give a range of heights to capture a long page as a whole. `960-4000` takes the height of the page, but at least 960 and at most 4000. Either end may be left out, as in `960-`.
 
-- No side of the picture may exceed 16384 pixels.
+- `width` and `height` start at 320, and `scale` is from 1 to 4. No side of the picture may exceed 16384 pixels.
 - The page is resized first, then `wait` applies, and then it is captured. The page goes back to its own size after that.
 - A page often loads other images at another size. Give `wait` in milliseconds, because Chrome sends no event for them once the page has loaded. `1000` is a good start.
 - With a range, a section of `100vh` grows with the picture, and pushes out what is below it. Give a single height to capture the first screen of such a page.

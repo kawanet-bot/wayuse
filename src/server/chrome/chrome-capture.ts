@@ -41,7 +41,7 @@ const resizePage = async (cdp: CDP, sessionId: string, {width, minHeight, maxHei
     const resize = (height: number) => cdp.send("Emulation.setDeviceMetricsOverride", {width, height, deviceScaleFactor: scale, mobile}, sessionId)
 
     // Chrome may choose from a srcset by the old scale or width until the size changes once more. The width stays, as it decides the layout.
-    await resize(Math.max(minHeight - 1, 1))
+    await resize(minHeight - 1)
     if (minHeight === maxHeight) return resize(minHeight)
 
     const {result} = await cdp.send("Runtime.evaluate", {expression: PAGE_HEIGHT, returnByValue: true}, sessionId)

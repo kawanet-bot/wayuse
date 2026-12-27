@@ -71,6 +71,11 @@ export const resolveOpenRequest = (body: unknown, config: Config, slotIds: strin
 // The longest side Safari shows of a picture, in device pixels.
 const MAX_SIDE = 16384
 
+// The shorter side of the first iPhone, in CSS pixels.
+const MIN_SIDE = 320
+
+const MAX_SCALE = 4
+
 /** The page's size for a capture, in CSS pixels. Between the two heights, the page's own is taken. */
 export interface CaptureSize {
     width: number
@@ -88,7 +93,7 @@ const rangeOf = (height: string, max: number): Pick<CaptureSize, "minHeight" | "
     const [, from, dash, to] = /^(\d*)(-?)(\d*)$/.exec(height) ?? []
     if (!from && !dash) throw new HttpError(400, `Invalid height: ${JSON.stringify(height)}`)
 
-    const minHeight = checkInteger("height", Number(from || 1), 1, max)
+    const minHeight = checkInteger("height", Number(from || MIN_SIDE), MIN_SIDE, max)
     return {minHeight, maxHeight: dash ? checkInteger("height", Number(to || max), minHeight, max) : minHeight}
 }
 
@@ -100,11 +105,11 @@ export const resolveCaptureSize = ({width, height, scale}: {width?: string, heig
     if (width == null || height == null) throw new HttpError(400, "Specify both width and height")
 
     const ratio = numberOf(scale ?? "1")
-    if (typeof ratio !== "number" || !ratio) throw new HttpError(400, `Invalid scale: ${JSON.stringify(scale)}`)
+    if (typeof ratio !== "number" || ratio < 1 || ratio > MAX_SCALE) throw new HttpError(400, `Invalid scale: ${JSON.stringify(scale)} (1 to ${MAX_SCALE})`)
 
-    const max = Math.floor(MAX_SIDE / Math.max(ratio, 1))
+    const max = Math.floor(MAX_SIDE / ratio)
     return {
-        width: checkInteger("width", numberOf(width), 1, max),
+        width: checkInteger("width", numberOf(width), MIN_SIDE, max),
         ...rangeOf(height, max),
         scale: ratio,
     }

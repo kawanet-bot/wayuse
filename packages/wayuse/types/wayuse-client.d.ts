@@ -259,11 +259,11 @@ export declare namespace WayuseClient {
 
     /** The query of capture.jpg. With a size, the page is laid out at it first, then waited for, and it goes back after the capture. */
     interface ChromeCaptureOptions extends ChromeWaitOptions {
-        /** In CSS pixels. Give it with height. Below 744 the page is laid out as on a phone. */
+        /** In CSS pixels, from 320. Give it with height. Below 744 the page is laid out as on a phone. */
         width?: number
-        /** A range such as "960-1920" takes the page's own height between the two. Either end may be left out. */
+        /** In CSS pixels, from 320. A range such as "960-1920" takes the page's own height between the two. Either end may be left out. */
         height?: number | string
-        /** The page's devicePixelRatio, and the pixels of the picture for each CSS pixel. No side of the picture may exceed 16384. Default: 1. */
+        /** The page's devicePixelRatio, and the pixels of the picture for each CSS pixel: 1 to 4. No side of the picture may exceed 16384. Default: 1. */
         scale?: number
     }
 

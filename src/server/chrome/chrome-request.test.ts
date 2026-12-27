@@ -73,8 +73,8 @@ describe(TITLE, () => {
 
     it("refuses a capture without both sides, and a scale that is no ratio", () => {
         for (const size of [{width: "1280"}, {height: "960"}, {scale: "2"}]) assert.throws(() => resolveCaptureSize(size), status(400, /both width and height/))
-        for (const scale of ["0", "-1", "2x", ""]) assert.throws(() => resolveCaptureSize({width: "1280", height: "960", scale}), status(400, /^Invalid scale/), scale)
-        for (const width of ["0", "-1", "1.5", "wide", ""]) assert.throws(() => resolveCaptureSize({width, height: "960"}), status(400, /^Invalid width/), width)
+        for (const scale of ["0", "0.9", "4.1", "-1", "2x", ""]) assert.throws(() => resolveCaptureSize({width: "1280", height: "960", scale}), status(400, /^Invalid scale: .* \(1 to 4\)/), scale)
+        for (const width of ["0", "319", "-1", "390.5", "wide", ""]) assert.throws(() => resolveCaptureSize({width, height: "960"}), status(400, /^Invalid width/), width)
     })
 
     it("takes a range of heights, with either end left out", () => {
@@ -83,17 +83,19 @@ describe(TITLE, () => {
             return [size?.minHeight, size?.maxHeight]
         }
         assert.deepEqual(range("960-1920"), [960, 1920])
-        assert.deepEqual(range("-1920"), [1, 1920])
+        assert.deepEqual(range("-1920"), [320, 1920])
         assert.deepEqual(range("960-"), [960, 16384])
         assert.deepEqual(range("960-", "2"), [960, 8192])
-        for (const height of ["", "0", "1920-960", "960-16385", "1-2-3", "1.5", "tall"]) assert.throws(() => range(height), status(400, /^Invalid height/), height)
+        for (const height of ["", "0", "319", "-319", "1920-960", "960-16385", "320-640-960", "960.5", "tall"]) assert.throws(() => range(height), status(400, /^Invalid height/), height)
     })
 
-    it("bounds a capture by the pixels of its picture", () => {
+    it("bounds a capture by the smallest phone and by the pixels of its picture", () => {
+        assert.equal(resolveCaptureSize({width: "320", height: "320"})?.minHeight, 320)
+        assert.equal(resolveCaptureSize({width: "1280", height: "4096", scale: "4"})?.maxHeight, 4096)
         assert.equal(resolveCaptureSize({width: "1280", height: "16384"})?.maxHeight, 16384)
         assert.equal(resolveCaptureSize({width: "1280", height: "5461", scale: "3"})?.maxHeight, 5461)
-        assert.throws(() => resolveCaptureSize({width: "1280", height: "5462", scale: "3"}), status(400, /^Invalid height: 5462 \(1 to 5461\)/))
-        assert.throws(() => resolveCaptureSize({width: "16385", height: "960", scale: "0.5"}), status(400, /^Invalid width: 16385 \(1 to 16384\)/))
+        assert.throws(() => resolveCaptureSize({width: "1280", height: "5462", scale: "3"}), status(400, /^Invalid height: 5462 \(320 to 5461\)/))
+        assert.throws(() => resolveCaptureSize({width: "16385", height: "960"}), status(400, /^Invalid width: 16385 \(320 to 16384\)/))
     })
 
     it("turns a button in bindsym's notation into CDP's button and modifier bits", () => {

@@ -144,7 +144,8 @@ describe(TITLE, () => {
         assert.equal(await capture("1280x960x2"), 0)
         assert.equal(await capture("1280x960-1920x2"), 0)
         assert.deepEqual(sent, ["?width=1280&height=960&wait=500", "?width=1280&height=960&scale=2&wait=500", "?width=1280&height=960-1920&scale=2&wait=500"])
-        assert.equal(await capture("1280"), 95)
+        for (const size of ["1280", "1280x960x", "1280x960x1.2.3"]) assert.equal(await capture(size), 95, size)
+        assert.equal(sent.length, 3)
     })
 
     it("evaluates what STDIN gives for an expression of -, as it is", async () => {

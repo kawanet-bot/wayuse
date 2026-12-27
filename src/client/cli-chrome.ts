@@ -54,7 +54,7 @@ const sizeOf = (size: string | undefined): {width?: number, height?: number} => 
 
 const captureSizeOf = (size: string | undefined): Pick<WayuseClient.ChromeCaptureOptions, "width" | "height" | "scale"> => {
     if (size == null) return {}
-    const [, width, height, scale] = /^(\d+)x([\d-]+)(?:x([\d.]+))?$/.exec(size) ?? []
+    const [, width, height, scale] = /^(\d+)x([\d-]+)(?:x(\d+(?:\.\d+)?))?$/.exec(size) ?? []
     if (!width || !height) throw new UsageError(`--size takes <width>x<height>[x<scale>]: ${size}`)
     return {width: Number(width), height, scale: scale == null ? undefined : Number(scale)}
 }
