@@ -2,6 +2,7 @@ import {text} from "node:stream/consumers"
 import {parseArgs} from "node:util"
 import type {WayuseClient} from "wayuse"
 import {clientOf} from "./cli-api.ts"
+import {runCookie} from "./cli-chrome-cookie.ts"
 import {type Format, formatOf} from "./cli-format.ts"
 import {type CLIIO, type CommandHandler, ENV_FILE_OPTION, UsageError, pointOf, printJson, soleOf, writeOutput} from "./cli-io.ts"
 import {withEnvFiles} from "./cli-profile.ts"
@@ -92,6 +93,8 @@ const runChrome = async (client: Client, command: string | undefined, args: stri
         return values.format === "text" ? void io.stdout.write(`${textOf(result)}\n`) : printJson(io, result)
     }
 
+    if (command === "cookie") return runCookie(client, args, () => tabIdOf(client, values.tab), values.format, io)
+
     throw new UsageError(`unknown command: chrome ${command ?? ""}`)
 }
 
@@ -99,7 +102,8 @@ const runChrome = async (client: Client, command: string | undefined, args: stri
 export const chromeCommand: CommandHandler = async (args, io) => {
     const {positionals: [command, ...rest], values} = parseArgs({args, allowPositionals: true, options: OPTIONS})
     const client = clientOf(withEnvFiles(io, values["env-file"]))
-    const format = formatOf(["chrome", command].filter(Boolean).join(" "), values.format)
+    // The formats of chrome cookie differ by what follows it.
+    const format = formatOf(["chrome", command, command === "cookie" && rest[0]].filter(Boolean).join(" "), values.format)
     await runChrome(client, command, rest, {...values, format}, io)
     return 0
 }
