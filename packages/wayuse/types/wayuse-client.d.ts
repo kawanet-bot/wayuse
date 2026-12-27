@@ -283,8 +283,6 @@ export declare namespace WayuseClient {
     /** A JPEG of what a tab shows. */
     interface ChromeCapture {
         jpeg: Uint8Array
-        /** Where the page's main video is in the image, as "880x495+16-427", when it has one. */
-        videoGeometry?: string
     }
 
     /** The token that signs a browser in to VS Code: "/?tkn=<token>" of VS Code. It works until the container restarts. */

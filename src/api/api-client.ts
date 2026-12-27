@@ -86,8 +86,7 @@ export const createClient: typeof declared.createClient = ({url, token, fetch: f
         closeChromeTab: id => json(tabPath(id), "DELETE"),
         captureChromeTab: async (id, options) => {
             const res = await request(`${tabPath(id)}/capture.jpg${waitOf(options)}`)
-            const videoGeometry = res.headers.get("page-video-geometry") ?? undefined
-            return {jpeg: new Uint8Array(await res.arrayBuffer()), videoGeometry}
+            return {jpeg: new Uint8Array(await res.arrayBuffer())}
         },
         captureChromeHtml: async (id, options) => (await request(`${tabPath(id)}/capture.html${waitOf(options)}`)).text(),
         clickChromeTab: (id, request) => json(`${tabPath(id)}/click`, "POST", request),

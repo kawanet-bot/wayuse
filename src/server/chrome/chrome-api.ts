@@ -81,10 +81,8 @@ export const createChromeApp = (deps: ServerDeps): Hono => {
     })
 
     app.get("/app/chrome/tab/:id/capture.jpg", async c => {
-        const {jpeg, videoGeometry} = await captureChromeTab(cdpOrigin, await settled(c.req.param("id"), c.req.query("wait")))
-        const headers: Record<string, string> = {"content-type": "image/jpeg", "cache-control": "no-store"}
-        if (videoGeometry) headers["page-video-geometry"] = videoGeometry
-        return c.body(new Uint8Array(jpeg), 200, headers)
+        const jpeg = await captureChromeTab(cdpOrigin, await settled(c.req.param("id"), c.req.query("wait")))
+        return c.body(new Uint8Array(jpeg), 200, {"content-type": "image/jpeg", "cache-control": "no-store"})
     })
 
     app.get("/app/chrome/tab/:id/capture.html", async c => {

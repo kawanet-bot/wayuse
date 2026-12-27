@@ -87,9 +87,7 @@ const run = async ({keepImage = false} = {}): Promise<void> => {
             const blob = await res.blob()
             const field = CLICKABLE[endpoint.path]?.field
             showImage(blob, endpoint.path, field && control(field).value)
-            // What comes beside the picture in a Page- header is part of the answer.
-            const headers = [...res.headers].filter(([name]) => name.startsWith("page-")).map(([name, value]) => `${name}: ${value}`)
-            $("response").textContent = [`${blob.type} ${blob.size} bytes`, ...headers].join("\n")
+            $("response").textContent = `${blob.type} ${blob.size} bytes`
         } else {
             showResponse(await res.text())
         }
