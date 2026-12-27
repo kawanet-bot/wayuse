@@ -91,7 +91,7 @@ export declare namespace WayuseBuild {
     type DesktopConfig = Record<string, never>
 
     interface FirefoxConfig {
-        /** Firefox's policies, under Firefox's own names. Given, they replace the default, which keeps Firefox from asking to be the default browser. */
+        /** Firefox's policies, under Firefox's own names. Given, they replace the defaults, which skip the tour of the first start and the question about the default browser. */
         policies?: Record<string, unknown>
     }
 
