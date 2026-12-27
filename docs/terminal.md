@@ -89,13 +89,34 @@ With `auth: false` there is no token. Add the key from the Compose project inste
 docker compose exec -T wayuse sh -c 'umask 077; mkdir -p ~/.ssh && cat >> ~/.ssh/authorized_keys' < ~/.ssh/id_ed25519.pub
 ```
 
-Connect with the [Quickstart](quickstart.md) defaults. OpenSSH substitutes the host for `%h` and the port for `%p`.
+Connect as the user of the container, which is `user.name` of the configuration.
 
 ```sh
-ssh -p 9580 -o 'ProxyCommand=env WAYUSE_URL=http://%h:%p/ npx wayuse ssh-proxy' wayuse@127.0.0.1
+npx wayuse ssh wayuse@127.0.0.1                              # open a login shell
+npx wayuse ssh wayuse@127.0.0.1 whoami                       # run a command
+npx wayuse ssh -N -L 8080:localhost:3000 wayuse@127.0.0.1    # local :8080 to a container service on :3000
+npx wayuse ssh -N -R 9000:localhost:8000 wayuse@127.0.0.1    # container :9000 to a local service on :8000
 ```
 
-Or add this host to `~/.ssh/config`.
+`wayuse ssh` runs OpenSSH of your machine, on Linux or macOS. All that follows `ssh` is for OpenSSH, and `~/.ssh/config` applies.
+The host and the port of the arguments tell where wayuse is, in the place of `WAYUSE_URL`.
+
+| Port | Connects to |
+|---|---|
+| None, or 22 | `http://<host>:9580/` |
+| One ending in 443, such as `-p 8443` | `https://<host>:8443/` |
+| Any other, such as `-p 8000` | `http://<host>:8000/` |
+
+OpenSSH refuses a container whose host key differs from the last one at the same address.
+To switch between containers there, give each a name.
+
+```sh
+npx wayuse ssh -o HostKeyAlias=myproject wayuse@127.0.0.1
+```
+
+### Other SSH clients
+
+Add the container to `~/.ssh/config` for `scp`, an editor and the like. OpenSSH substitutes the host for `%h` and the port for `%p`.
 
 ```sshconfig
 Host wayuse-dev
@@ -108,9 +129,7 @@ Host wayuse-dev
 For a remote server, set `HostName` and `Port` to its reachable wayuse HTTP address and `User` to the container's `user.name`.
 
 ```sh
-ssh wayuse-dev whoami
-ssh -N -L 8080:localhost:3000 wayuse-dev    # local :8080 to a container service on :3000
-ssh -N -R 9000:localhost:8000 wayuse-dev    # container :9000 to a local service on :8000
+scp report.pdf wayuse-dev:
 ```
 
 `ssh-proxy` relays SSH bytes over `/ssh` without sending a JWT. Each connection starts `sshd -i` as the container user.

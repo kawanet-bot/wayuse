@@ -18,7 +18,7 @@ VS Code listens on port 8000, on 127.0.0.1 inside the container. The server of w
 Bring the port to your machine first, for example with [SSH](terminal.md#ssh). The local port can be any free one.
 
 ```sh
-ssh -N -L 8000:127.0.0.1:8000 wayuse-dev
+npx wayuse ssh -N -L 8000:127.0.0.1:8000 wayuse@127.0.0.1
 ```
 
 For a browser on the host of the container, [samples/vscode/](../packages/build/samples/vscode/) publishes the port with `apps.redir`:
