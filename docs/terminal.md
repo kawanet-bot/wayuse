@@ -103,20 +103,27 @@ SSH goes through the port wayuse already has, so there is no other port to publi
 Without `-p`, it connects to port 9580. For a port that ends in `443`, it uses HTTPS.
 
 ```sh
-npx wayuse ssh -p 8000 wayuse@server.example.com    # through http://server.example.com:8000/
-npx wayuse ssh -p 8443 wayuse@server.example.com    # through https://server.example.com:8443/
+npx wayuse ssh -p 8000 wayuse@wayuse.example.org    # through http://wayuse.example.org:8000/
+npx wayuse ssh -p 8443 wayuse@wayuse.example.org    # through https://wayuse.example.org:8443/
 ```
 
 Tip: `ssh` remembers a host key for each address. If you switch between containers at one address, name each with an option such as `-o HostKeyAlias=myproject`.
 
 ### Forward a port
 
-Open a web server in the container from the browser of your machine, or the other way round. Press Ctrl-C to stop.
+Use wayuse on another machine as if it ran on yours. While this runs, open `http://localhost:19580/` in your browser.
 
 ```sh
-npx wayuse ssh -N -L 8080:localhost:3000 wayuse@127.0.0.1    # your localhost:8080 opens port 3000 of the container
-npx wayuse ssh -N -R 9000:localhost:8000 wayuse@127.0.0.1    # localhost:9000 in the container opens port 8000 of your machine
+npx wayuse ssh -N -L 19580:localhost:9580 wayuse@wayuse.example.org    # your port 19580 leads to port 9580 of the container
 ```
+
+The other way round, let the container use a web server on your machine. Chrome in the container opens it at `http://localhost:13000/`.
+
+```sh
+npx wayuse ssh -N -R 13000:localhost:3000 wayuse@wayuse.example.org    # port 13000 of the container leads to your port 3000
+```
+
+Press Ctrl-C to stop.
 
 ### Use scp or an editor
 
