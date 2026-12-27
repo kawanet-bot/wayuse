@@ -3,6 +3,7 @@
 A Wayland screen in a Docker container, shared by humans and AI agents.
 
 Open Chrome from the CLI, watch it in the browser console, and take control of the same screen over VNC.
+Add a launcher to the screen to use other desktop applications.
 Run terminal commands, chat with opencode, or connect Puppeteer and Playwright through the same server.
 
 [Quickstart](docs/quickstart.md) walks you through starting a container and capturing your first screenshot.
