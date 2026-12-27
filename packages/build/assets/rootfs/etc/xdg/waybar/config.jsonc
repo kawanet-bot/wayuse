@@ -2,7 +2,6 @@
     "layer": "bottom",
     "position": "bottom",
     "exclusive": false,
-    "width": 242,
     "height": 60,
     "margin-bottom": 8,
     "modules-center": ["image#chrome", "image#terminal", "image#files", "image#editor"],
