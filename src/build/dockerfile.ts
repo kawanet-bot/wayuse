@@ -12,7 +12,7 @@ export const DEFAULT_FROM = "ubuntu:26.04"
 // The screen itself: sway (headless) served by wayvnc, with grim and wl-clipboard for the server's APIs.
 const SCREEN_PACKAGES = ["dbus-daemon", "fontconfig", "grim", "sway", "wayvnc", "wl-clipboard"]
 
-// apps.desktop: Waybar as the launcher, and what it starts beside Chrome.
+// apps.desktop: Waybar as the launcher, and what it starts beside the browsers.
 const DESKTOP_PACKAGES = ["gnome-terminal", "mousepad", "thunar", "waybar"]
 
 // tini is PID 1 in the image itself, so zombies are reaped even when `docker run` has no --init.
