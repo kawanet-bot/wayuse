@@ -72,8 +72,7 @@ RUN ln -s /opt/wayuse/node_modules/.bin/wayuse /usr/local/bin/
 COPY rootfs/ /
 RUN chmod a+rx /opt/wayuse/bin/*.sh && \
     chmod go-w /etc /opt && \
-    chmod -R go-w /opt/wayuse && \
-    if [ -d /etc/wayuse ]; then chmod -R go-w /etc/wayuse; fi
+    find /opt/wayuse /etc/wayuse ! -type l -perm /go+w -exec chmod go-w {} +
 
 EXPOSE 9580
 USER wayuse
