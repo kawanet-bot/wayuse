@@ -29,6 +29,12 @@ const readArgs = (args: string[]) => parseArgs({
     },
 }).values
 
+// The reason, and where the help is. The usage itself would push the reason up the screen.
+const usageError = (message: string): number => {
+    process.stderr.write(`${message}\n@wayuse/build ${VERSION}. Run "wayuse-build --help" for the options.\n`)
+    return EXIT_USAGE
+}
+
 // Node strips the types of a .ts file outside node_modules, so the file is imported as it is.
 const loadConfig = async (file: string): Promise<unknown> => {
     // Checked ahead, so a module the configuration itself imports is not taken for the configuration.
@@ -44,8 +50,7 @@ export const CLI: typeof declared.CLI = async ({args}) => {
     try {
         options = readArgs(args)
     } catch (error) {
-        process.stderr.write(`${(error as Error).message}\n${BUILD_USAGE}`)
-        return EXIT_USAGE
+        return usageError((error as Error).message)
     }
 
     if (options.help) {
@@ -67,12 +72,9 @@ export const CLI: typeof declared.CLI = async ({args}) => {
         return EXIT_FAILURE
     }
 
-    // With no configuration here, the usage helps more than an error of import.
+    // Said in words: an error of import would not tell that there is no configuration here.
     const configFile = options.config ?? await findConfigFile(process.cwd())
-    if (configFile == null) {
-        process.stderr.write(BUILD_USAGE)
-        return EXIT_USAGE
-    }
+    if (configFile == null) return usageError("no wayuse.config.ts, .mjs or .js in this directory, and no -c")
 
     try {
         const input = await loadConfig(configFile) as declared.WayuseBuild.Config

@@ -1,4 +1,4 @@
-// The text wayuse-server prints for --help, and for arguments it cannot read. The build writes it into the README.
+// The text wayuse-server prints for --help. The build writes it into the README.
 
 import {MAX_OUTPUTS} from "../screen/outputs.ts"
 import {DEFAULT_CONFIG, DEFAULT_HTDOCS, DEFAULT_PORT} from "./defaults.ts"

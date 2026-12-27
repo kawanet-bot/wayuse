@@ -71,7 +71,7 @@ export const CLI: typeof declared.CLI = async ({args}) => {
     try {
         options = readArgs(args)
     } catch (error) {
-        process.stderr.write(`${(error as Error).message}\n${SERVER_USAGE}`)
+        process.stderr.write(`${(error as Error).message}\n@wayuse/server ${VERSION}. Run "wayuse-server --help" for the options.\n`)
         return EXIT_USAGE
     }
 
