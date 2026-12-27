@@ -65,7 +65,7 @@ describe(TITLE, () => {
 
     it("has the files of a feature only in an image with it", async () => {
         const bare = resolveConfig({console: false}, "wayuse.config.ts")
-        const full = resolveConfig({console: false, apps: {desktop: {}}, terminal: {ssh: {}}}, "wayuse.config.ts")
+        const full = resolveConfig({console: false, apps: {desktop: {}, firefox: {}}, terminal: {ssh: {}}}, "wayuse.config.ts")
         const outdir = await mkdtemp(join(tmpdir(), "wayuse-"))
         try {
             await writeBuildDir(bare, join(outdir, "bare"))

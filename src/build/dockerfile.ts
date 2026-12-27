@@ -1,5 +1,5 @@
 import type {WayuseClient} from "wayuse"
-import {hasChrome, hasDesktop, hasRedir, hasSsh, hasVscode} from "../config/features.ts"
+import {hasChrome, hasDesktop, hasFirefox, hasRedir, hasSsh, hasVscode} from "../config/features.ts"
 import type {BuildOptions} from "./build-options.ts"
 import {homeOf, runtimeSetup, sudoSetup, userPathOf, userSetup} from "./dockerfile-user.ts"
 import {generatedBy} from "./generated.ts"
@@ -49,6 +49,15 @@ RUN curl -sSfo /tmp/chrome.deb "https://dl.google.com/linux/direct/google-chrome
     apt-get update && \\
     DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends /tmp/chrome.deb && \\
     rm -f /tmp/chrome.deb
+`.trim()
+
+// Ubuntu has a firefox of a higher version, which only installs the snap. The priority keeps the one of Mozilla.
+const FIREFOX_INSTALL = `
+RUN curl -sSfo /etc/apt/keyrings/packages.mozilla.org.asc https://packages.mozilla.org/apt/repo-signing-key.gpg && \\
+    echo "deb [signed-by=/etc/apt/keyrings/packages.mozilla.org.asc] https://packages.mozilla.org/apt mozilla main" > /etc/apt/sources.list.d/mozilla.list && \\
+    printf "Package: *\\nPin: origin packages.mozilla.org\\nPin-Priority: 1000\\n" > /etc/apt/preferences.d/mozilla && \\
+    apt-get update && \\
+    DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends firefox
 `.trim()
 
 // The current stable server of VS Code for the web. With nlsCoreBaseUrl it would load translated texts that are numbered apart from its own.
@@ -143,6 +152,7 @@ export const dockerfileOf = (config: Resolved, options: BuildOptions = {}): stri
         // What no setting changes comes first, then one layer per setting: Chrome ahead, so no other setting moves its version.
         aptInstall([...BASE_PACKAGES, ...SCREEN_PACKAGES]),
         hasChrome(config) && chromeInstall(config.apps.chrome.channel),
+        hasFirefox(config) && FIREFOX_INSTALL,
         hasVscode(config) && VSCODE_INSTALL,
         hasDesktop(config) && aptInstall(DESKTOP_PACKAGES),
         // Debian generates host keys on install. Keep them out of every image layer.
