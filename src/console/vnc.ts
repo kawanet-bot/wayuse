@@ -1,7 +1,7 @@
 // One screen over VNC, seen and operated in the browser through noVNC.
 
 import RFB from "@novnc/novnc"
-import {hasChrome} from "../config/features.ts"
+import {hasChrome, hasDesktop} from "../config/features.ts"
 import {$, createConsoleClient} from "./console-client.ts"
 import {hashParams} from "./console-util.ts"
 
@@ -80,7 +80,9 @@ const start = async (): Promise<void> => {
     if (SLOT) {
         const config = await client.getConfig()
         if (config.auth === false) return setState("disconnected", "VNC is disabled")
-        if (hasChrome(config)) await openIfEmpty().catch(error => console.warn(error))
+        if (!hasDesktop(config) && hasChrome(config)) {
+            await openIfEmpty().catch(error => console.warn(error))
+        }
     }
     await connect()
 }

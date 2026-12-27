@@ -20,7 +20,7 @@ export declare namespace WayuseBuild {
         timezone?: string
         /** The user the container runs as. */
         user?: UserConfig
-        /** The size a screen has until a client resizes it, and the bounds of a resize. */
+        /** The screens of the container. */
         screen?: ScreenConfig
         /** Additional apt packages, fonts among them. */
         packages?: string[]
@@ -69,6 +69,7 @@ export declare namespace WayuseBuild {
 
     interface AppsConfig {
         chrome?: ChromeConfig
+        desktop?: DesktopConfig
         opencode?: OpencodeConfig
         redir?: RedirConfig
         vscode?: VscodeConfig
@@ -84,6 +85,9 @@ export declare namespace WayuseBuild {
         /** Chrome's User-Agent. Default: Chrome's own. It is baked into the image, and no variable of the container changes it. */
         userAgent?: string
     }
+
+    /** A launcher of desktop applications on every screen. Whoever has a token can run commands through it, as with terminal. It has no items yet: give {}. */
+    type DesktopConfig = Record<string, never>
 
     /** The web UI of opencode, on a port of its own. Whoever has a token can run commands through it, as with terminal. It has no items yet: give {}. */
     type OpencodeConfig = Record<string, never>
@@ -108,7 +112,7 @@ export declare namespace WayuseBuild {
     interface ScreenConfig {
         /** The number of screens, HEADLESS-1 and up: 1 to 8. `docker run -e WAYUSE_SCREEN_OUTPUTS` wins, in the same range. Default: 1. */
         outputs?: number
-        /** Default: 1280. */
+        /** The size a screen has until a client resizes it. Default: 1280. */
         width?: number
         /** Default: 960. */
         height?: number
@@ -120,6 +124,8 @@ export declare namespace WayuseBuild {
         maxWidth?: number
         /** Default: 1920. */
         maxHeight?: number
+        /** The background color of every screen, in the form "#RRGGBB". Default: "#94B5FF". */
+        bgColor?: string
     }
 
     interface AuthConfig {

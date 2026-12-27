@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The title bars of sway have no buttons, so Thunar draws its own. -->
+<channel name="thunar" version="1.0">
+  <property name="misc-use-csd" type="bool" value="true"/>
+</channel>

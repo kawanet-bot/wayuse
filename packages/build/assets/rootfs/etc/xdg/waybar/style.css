@@ -1,0 +1,19 @@
+/* The bar is as wide as the screen. The frame around the icons is as wide as they are. */
+window#waybar {
+    background-color: transparent;
+}
+
+.modules-center {
+    background-color: rgba(255, 255, 255, 0.15);
+    border: 1px solid rgba(255, 255, 255, 0.4);
+    border-radius: 16px;
+}
+
+#image {
+    padding: 9px 10px;
+    border-radius: 12px;
+}
+
+#image:hover {
+    background-color: rgba(255, 255, 255, 0.2);
+}

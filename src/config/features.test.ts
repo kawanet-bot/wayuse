@@ -1,11 +1,12 @@
 import assert from "node:assert/strict"
 import {describe, it} from "node:test"
-import {hasApiTools, hasChrome, hasExec, hasOpencode, hasRedir, hasRun, hasSsh, hasVscode, needsPty} from "./features.ts"
+import {hasApiTools, hasChrome, hasDesktop, hasExec, hasOpencode, hasRedir, hasRun, hasSsh, hasVscode, needsPty} from "./features.ts"
 
 describe("config/features", () => {
     it("has no feature in a configuration without one", () => {
         const config = {apps: {}}
         assert.equal(hasChrome(config), false)
+        assert.equal(hasDesktop(config), false)
         assert.equal(hasOpencode(config), false)
         assert.equal(hasRedir(config), false)
         assert.equal(hasVscode(config), false)
@@ -21,6 +22,7 @@ describe("config/features", () => {
     })
 
     it("has each application that is set", () => {
+        assert.equal(hasDesktop({apps: {desktop: {}}}), true)
         assert.equal(hasOpencode({apps: {opencode: {}}}), true)
         assert.equal(hasVscode({apps: {opencode: {}}}), false)
         assert.equal(hasVscode({apps: {vscode: {}}}), true)

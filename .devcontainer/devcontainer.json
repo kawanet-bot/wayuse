@@ -13,7 +13,7 @@
     "--volume=${localWorkspaceFolder}/packages/wayuse:/opt/wayuse/node_modules/wayuse:ro"
   ],
   "appPort": [
-    "0.0.0.0:9580:9580"
+    "127.0.0.1:9580:9580"
   ],
   "workspaceMount": "type=bind,source=${localWorkspaceFolder},target=/workspaces/wayuse",
   "workspaceFolder": "/workspaces/wayuse",

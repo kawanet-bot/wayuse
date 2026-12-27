@@ -21,6 +21,11 @@ describe(TITLE, () => {
         assert.match(terminalProblemOf({auth: false, terminal: {run: {test: {}}}})!, /config\.terminal\.run is set/)
     })
 
+    it("refuses the desktop in an image that checks no token, and lets it be in any other", () => {
+        assert.match(terminalProblemOf({auth: false, apps: {desktop: {}}})!, /^config\.auth is false, and config\.apps\.desktop is set\. /)
+        assert.equal(terminalProblemOf({auth: {audience: "wayuse"}, apps: {desktop: {}}}), undefined)
+    })
+
     it("refuses opencode in an image that checks no token, and lets it be in any other", () => {
         assert.match(terminalProblemOf({auth: false, apps: {opencode: {}}})!, /^config\.auth is false, and config\.apps\.opencode is set\. /)
         assert.equal(terminalProblemOf({auth: false, apps: {chrome: {channel: "stable", env: {}, policies: {}}}}), undefined)

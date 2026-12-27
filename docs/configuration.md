@@ -76,6 +76,7 @@ The table shows the defaults before applying the sample configuration.
 | `apps.chrome.env` | `{}` | Environment variables for Chrome alone. Baked into the image, so no secrets. |
 | `apps.chrome.userAgent` | Chrome's own | Chrome's User-Agent. |
 | `apps.chrome.policies` | the two of the [sample](../packages/build/samples/quickstart/wayuse.config.ts) | Chrome's [managed policies](https://chromeenterprise.google/policies/). Given, they replace the defaults. |
+| `apps.desktop` | not installed | Shows a launcher of desktop applications on every screen. Requires authentication, and lets any token holder run arbitrary commands. |
 | `apps.opencode` | not installed | Runs the web UI of [opencode](opencode.md). Requires authentication and the console, and lets any token holder run arbitrary commands. |
 | `apps.vscode` | not installed | Runs [VS Code](vscode.md) for the web. Requires authentication and the console, and lets any token holder run arbitrary commands. |
 | `apps.redir` | not installed | Installs [redir](https://github.com/troglobit/redir) when at least one port is configured. |
@@ -88,6 +89,7 @@ The table shows the defaults before applying the sample configuration.
 | `screen.width`, `screen.height` | `1280`, `960` | The size a screen has until a client resizes it. |
 | `screen.minWidth`, `screen.minHeight` | `768`, `768` | The smallest size a client may resize a screen to. |
 | `screen.maxWidth`, `screen.maxHeight` | `1920`, `1920` | The largest size a client may resize a screen to. |
+| `screen.bgColor` | `"#94B5FF"` | The background color of every screen, in the form `"#RRGGBB"`. |
 | `packages` | `[]` | Additional apt packages, fonts among them. |
 | `auth` | tokens are checked | `false` allows anonymous HTTP access and disables JWT-protected WebSockets. |
 | `auth.audience` | `"wayuse"` | The `aud` a token must carry. |

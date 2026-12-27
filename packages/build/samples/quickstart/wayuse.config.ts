@@ -49,6 +49,7 @@ export default defineConfig({
         minHeight: 768,
         maxWidth: 1920,
         maxHeight: 1920,
+        bgColor: "#94B5FF",
     },
     packages: [
         // "fonts-noto-cjk",

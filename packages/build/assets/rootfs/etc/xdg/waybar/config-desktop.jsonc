@@ -1,0 +1,21 @@
+{
+    // Without an interval, Waybar 0.15.0 draws an image again every millisecond.
+    "image#terminal": {
+        "path": "/usr/share/icons/hicolor/scalable/apps/org.gnome.Terminal.svg",
+        "size": 40,
+        "interval": 3600,
+        "on-click": "gnome-terminal"
+    },
+    "image#files": {
+        "path": "/usr/share/icons/Adwaita/scalable/places/folder.svg",
+        "size": 40,
+        "interval": 3600,
+        "on-click": "thunar"
+    },
+    "image#editor": {
+        "path": "/usr/share/icons/hicolor/scalable/apps/org.xfce.mousepad.svg",
+        "size": 40,
+        "interval": 3600,
+        "on-click": "mousepad --opening-mode=window"
+    }
+}

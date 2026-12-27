@@ -6,8 +6,8 @@ import {minify} from "terser"
 import type {ImageConfig} from "../terminal/image-config.ts"
 import type {BuildOptions} from "./build-options.ts"
 import {DEFAULT_VARS} from "./config/config-console.ts"
-import {hasPart} from "./console-parts.ts"
 import {CONSOLE, HTDOCS, OWNED, generatedFilesOf} from "./generated-files.ts"
+import {CONSOLE_PARTS, ROOT_PARTS, hasPart} from "./image-parts.ts"
 import {TERSER, bundleVendor} from "./vendor.ts"
 
 type Resolved = ImageConfig
@@ -59,7 +59,7 @@ const writeConsole = async (config: Resolved, outdir: string, options: BuildOpti
     // The pages are already there, written by hand in assets/. Their scripts join them.
     await mkdir(join(outdir, CONSOLE, "js"), {recursive: true})
     for (const name of (await readdir(consoleScripts())).sort()) {
-        if (!hasPart(config, `js/${name}`)) continue
+        if (!hasPart(config, CONSOLE_PARTS, `js/${name}`)) continue
         const script = `${CONSOLE}/js/${name}`
         const code = await readFile(join(consoleScripts(), name), "utf8")
         await writeFile(join(outdir, script), small ? await minifyScript(code) : code)
@@ -68,14 +68,14 @@ const writeConsole = async (config: Resolved, outdir: string, options: BuildOpti
 
     // Made here and never shipped in a wayuse package: each comes from its own package, under its own license.
     for (const [name, file, terser] of VENDORS) {
-        if (!hasPart(config, `vendor/${file}`)) continue
+        if (!hasPart(config, CONSOLE_PARTS, `vendor/${file}`)) continue
         const vendor = `${CONSOLE}/vendor/${file}`
         await bundleVendor(name, join(outdir, vendor), small && terser)
         paths.push(vendor)
     }
 
     for (const [name, file] of VENDOR_FILES) {
-        if (!hasPart(config, `vendor/${file}`)) continue
+        if (!hasPart(config, CONSOLE_PARTS, `vendor/${file}`)) continue
         const vendor = `${CONSOLE}/vendor/${file}`
         await copyFile(fileURLToPath(import.meta.resolve(name)), join(outdir, vendor))
         paths.push(vendor)
@@ -84,8 +84,9 @@ const writeConsole = async (config: Resolved, outdir: string, options: BuildOpti
     return paths
 }
 
-// Only the console has files that depend on a feature.
-const isWanted = (config: Resolved, path: string): boolean => !path.startsWith(`${CONSOLE}/`) || hasPart(config, path.slice(CONSOLE.length + 1))
+// A path outside the directory of a table starts with "..", which no part does.
+const isWanted = (config: Resolved, path: string): boolean =>
+    hasPart(config, ROOT_PARTS, relative("rootfs", path)) && hasPart(config, CONSOLE_PARTS, relative(CONSOLE, path))
 
 // Every file under the directory, by its path from there.
 const filesUnder = async (dir: string): Promise<string[]> =>

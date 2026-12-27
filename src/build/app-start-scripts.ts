@@ -58,6 +58,20 @@ exec google-chrome \\
 }
 
 /**
+ * /opt/wayuse/service.d/waybar-start.sh, for an image with the desktop.
+ */
+export const waybarStartOf = (config: Resolved): string => `
+#!/bin/bash
+${headerOf(config)}
+# Starts Waybar, which shows the launcher of the desktop on every screen.
+set -eu
+
+until [ -S "$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY" ]; do sleep 0.2; done
+
+exec waybar
+`.trimStart()
+
+/**
  * /opt/wayuse/service.d/opencode-start.sh, for an image with opencode.
  */
 export const opencodeStartOf = (config: Resolved): string => `

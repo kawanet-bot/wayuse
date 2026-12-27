@@ -14,7 +14,7 @@ describe(TITLE, () => {
         assert.match(config.wayuse.build.version, /^\d+\.\d+\.\d+/)
         assert.equal(config.node.version, process.versions.node)
         assert.deepEqual(config.apps, {})
-        assert.deepEqual(config.screen, {outputs: 1, width: 1280, height: 960, minWidth: 768, minHeight: 768, maxWidth: 1920, maxHeight: 1920})
+        assert.deepEqual(config.screen, {outputs: 1, width: 1280, height: 960, minWidth: 768, minHeight: 768, maxWidth: 1920, maxHeight: 1920, bgColor: "#94B5FF"})
         assert.deepEqual(config.packages, [])
         assert.deepEqual(config.auth, {audience: "wayuse"})
         assert.deepEqual(config.console, {})
@@ -47,7 +47,7 @@ describe(TITLE, () => {
             node: {version: "24.11.1"},
             apps: {chrome: {channel: "beta", env: {LANGUAGE: "ja"}, policies: {AutoplayAllowlist: ["https://www.youtube.com"]}}},
             timezone: "Asia/Tokyo",
-            screen: {outputs: 3, width: 1600, height: 900, minWidth: 800, minHeight: 600, maxWidth: 2048, maxHeight: 1536},
+            screen: {outputs: 3, width: 1600, height: 900, minWidth: 800, minHeight: 600, maxWidth: 2048, maxHeight: 1536, bgColor: "#16297C"},
             packages: ["fonts-noto-cjk"],
             console: {signIn: "../../sign-in/?next=", vars: {title: "my-wayuse"}},
         }, "wayuse.config.ts")
@@ -55,7 +55,7 @@ describe(TITLE, () => {
         // The policies given are all there is: the defaults are not kept beside them.
         assert.deepEqual(config.apps.chrome, {channel: "beta", env: {LANGUAGE: "ja"}, policies: {AutoplayAllowlist: ["https://www.youtube.com"]}})
         assert.equal(config.timezone, "Asia/Tokyo")
-        assert.deepEqual(config.screen, {outputs: 3, width: 1600, height: 900, minWidth: 800, minHeight: 600, maxWidth: 2048, maxHeight: 1536})
+        assert.deepEqual(config.screen, {outputs: 3, width: 1600, height: 900, minWidth: 800, minHeight: 600, maxWidth: 2048, maxHeight: 1536, bgColor: "#16297C"})
         assert.deepEqual(config.packages, ["fonts-noto-cjk"])
         // The values of vars go into the pages alone. The server would show this object to a client.
         assert.deepEqual(config.console, {signIn: "../../sign-in/?next="})
@@ -122,6 +122,11 @@ describe(TITLE, () => {
         assert.deepEqual(resolveConfig({packages}, "wayuse.config.ts").packages, ["curl", "git"])
     })
 
+    it("has the desktop only in an image that asks for it", () => {
+        assert.deepEqual(resolveConfig({apps: {desktop: {}}}, "wayuse.config.ts").apps, {desktop: {}})
+        assert.deepEqual(resolveConfig({apps: {desktop: undefined}}, "wayuse.config.ts").apps, {})
+    })
+
     it("has opencode only in an image that asks for it", () => {
         assert.deepEqual(resolveConfig({apps: {opencode: {}}}, "wayuse.config.ts").apps, {opencode: {}})
         assert.deepEqual(resolveConfig({apps: {opencode: undefined}}, "wayuse.config.ts").apps, {})
@@ -149,6 +154,9 @@ describe(TITLE, () => {
         ["a User-Agent that is not a string", {apps: {chrome: {userAgent: 1}}}],
         ["a User-Agent on two lines", {apps: {chrome: {userAgent: "Test/1.0\nX-Other: 1"}}}],
         ["policies as the name of a file", {apps: {chrome: {policies: "./chrome-policies.json"}}}],
+        ["an item of the desktop", {apps: {desktop: {packages: ["foot"]}}}],
+        ["a desktop that is only said to be there", {apps: {desktop: true}}],
+        ["the desktop in an image that checks no token", {auth: false, apps: {desktop: {}}}],
         ["an item of opencode", {apps: {opencode: {version: "2.6.7"}}}],
         ["an opencode that is only said to be there", {apps: {opencode: true}}],
         ["opencode in an image that checks no token", {auth: false, apps: {opencode: {}}}],
@@ -218,6 +226,8 @@ describe(TITLE, () => {
         ["a lower bound above the upper one", {screen: {width: 1280, minWidth: 1300, maxWidth: 1280}}],
         ["a lower bound of zero", {screen: {minHeight: 0}}],
         ["a bound with a fraction", {screen: {maxHeight: 1920.5}}],
+        ["a background color by name", {screen: {bgColor: "blue"}}],
+        ["a background color of three digits", {screen: {bgColor: "#9BF"}}],
     ]
 
     for (const [name, input] of refused) {

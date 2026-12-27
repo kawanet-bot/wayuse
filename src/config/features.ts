@@ -9,6 +9,7 @@ type WithApp<K extends keyof Apps> = {apps: Required<Pick<Apps, K>>}
 type WithTerminal<K extends keyof Terminal> = {terminal: Required<Pick<Terminal, K>>}
 
 export const hasChrome = <T extends Partial<Config>>(config: T): config is T & WithApp<"chrome"> => config.apps?.chrome != null
+export const hasDesktop = <T extends Partial<Config>>(config: T): config is T & WithApp<"desktop"> => config.apps?.desktop != null
 export const hasOpencode = <T extends Partial<Config>>(config: T): config is T & WithApp<"opencode"> => config.apps?.opencode != null
 export const hasRedir = <T extends Partial<Config>>(config: T): config is T & WithApp<"redir"> => config.apps?.redir != null
 export const hasVscode = <T extends Partial<Config>>(config: T): config is T & WithApp<"vscode"> => config.apps?.vscode != null
