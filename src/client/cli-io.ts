@@ -46,7 +46,7 @@ export interface CommandPackage {
 }
 
 /** The same io with some of it replaced. A copy would read process.stdin and the like ahead of their use. */
-export const extendIO = (io: CLIIO, fields: Partial<CLIIO>): CLIIO => Object.assign(Object.create(io), fields)
+export const extendIO = (io: CLIIO, fields: Partial<CLIIO>): CLIIO => Object.create(io, Object.getOwnPropertyDescriptors(fields))
 
 export type CommandHandler = (args: string[], io: CLIIO) => Promise<number> | number
 
