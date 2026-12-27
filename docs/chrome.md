@@ -19,6 +19,7 @@ Watch and take over the same window from the [console](console.md).
 npx wayuse chrome open https://example.com/ --wait load
 npx wayuse chrome eval 'document.title'     # run JavaScript in the page
 npx wayuse chrome capture -o page.jpg       # a JPEG of the page alone
+npx wayuse chrome cookie list               # the cookies of the page
 ```
 
 [wayuse](../packages/wayuse/README.md) lists every command. Each one calls a request of [the API](api.md#chrome).
@@ -88,6 +89,23 @@ Chrome sends each event once per page load. When a click changes the page withou
 ```sh
 npx wayuse chrome click 100 200 --wait 500
 ```
+
+## COOKIES
+
+Read and delete the cookies of the page a tab shows. HttpOnly cookies are among them, which a script of the page cannot read.
+
+```sh
+npx wayuse chrome cookie list           # names and attributes, without values
+npx wayuse chrome cookie get sid        # the value of one
+npx wayuse chrome cookie delete sid
+npx wayuse chrome cookie clear          # every cookie of the page
+```
+
+The cookies are those Chrome sends to the URL of the page:
+
+- A frame of another site keeps its cookies. `clear` does not sign you out of that site.
+- A cookie for another path of the same site is not among them.
+- Tabs of one context share their cookies, so a change shows in the others too.
 
 ## DEVTOOLS
 
