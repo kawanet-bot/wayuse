@@ -33,12 +33,12 @@
     }
   },
   "files": [
-    "assets/",
     "bin/wayuse-build.js",
     "dist/console/",
     "dist/wayuse-build.js",
     "LICENSE",
     "README.md",
+    "rootfs/",
     "samples/*/docker-compose.yml",
     "samples/*/wayuse.config.mjs",
     "samples/*/wayuse.config.ts",

@@ -1,4 +1,4 @@
-// The start scripts that take values of the configuration. The other scripts are copied from assets/ as they are.
+// The start scripts that take values of the configuration. The other scripts are copied from rootfs/ as they are.
 
 import type {WayuseClient} from "wayuse"
 import {generatedBy} from "./generated.ts"

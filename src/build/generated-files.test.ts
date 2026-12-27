@@ -17,7 +17,7 @@ describe(TITLE, () => {
         assert.equal(new URL(DEFAULT_URL).port, port)
         assert.equal(generatedFilesOf(config)["Dockerfile"]!.match(/^EXPOSE (\d+)$/m)?.[1], port)
 
-        const start = readFileSync(new URL("../../packages/build/assets/rootfs/opt/wayuse/service.d/server-start.sh", import.meta.url), "utf8")
+        const start = readFileSync(new URL("../../packages/build/rootfs/opt/wayuse/service.d/server-start.sh", import.meta.url), "utf8")
         assert.equal(start.match(/ --port=(\d+)$/m)?.[1], port)
 
         // The compose file publishes the port under its own number, which is where the client's default looks.

@@ -44,7 +44,7 @@ describe(TITLE, () => {
         }
     })
 
-    it("lists every file it writes, those copied from assets/ among them", async () => {
+    it("lists every file it writes, those copied from rootfs/ among them", async () => {
         const outdir = await mkdtemp(join(tmpdir(), "wayuse-"))
         try {
             // Only the names are read, so the scripts are not made small.

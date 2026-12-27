@@ -14,8 +14,8 @@ const launcherOf = (apps: object): Launcher =>
 
 // The files it includes, as the image has them.
 const includedBy = async ({include}: Launcher): Promise<string> => {
-    const assets = new URL("../../packages/build/assets/rootfs/", import.meta.url)
-    return (await Promise.all(include.map(path => readFile(new URL(`.${path}`, assets), "utf8")))).join("\n")
+    const rootfs = new URL("../../packages/build/rootfs/", import.meta.url)
+    return (await Promise.all(include.map(path => readFile(new URL(`.${path}`, rootfs), "utf8")))).join("\n")
 }
 
 describe(TITLE, () => {

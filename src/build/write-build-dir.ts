@@ -12,8 +12,8 @@ import {TERSER, bundleVendor} from "./vendor.ts"
 
 type Resolved = ImageConfig
 
-// Resolved by name, so the sources under test and the built copy find the same assets.
-const assetsRoot = (): string => fileURLToPath(new URL("../assets/", import.meta.resolve("@wayuse/build")))
+// Resolved by name, so the sources under test and the built copy find the same files.
+const rootfsRoot = (): string => fileURLToPath(new URL("../rootfs/", import.meta.resolve("@wayuse/build")))
 
 // The console's scripts are built from src/console/, beside this package's own file.
 const consoleScripts = (): string => fileURLToPath(new URL("./console/", import.meta.resolve("@wayuse/build")))
@@ -33,7 +33,7 @@ const VENDOR_FILES: [string, string][] = [["@xterm/xterm/css/xterm.css", "xterm.
 // A script of the console's own is made small one file at a time, so its imports stay as they are.
 const minifyScript = async (code: string): Promise<string> => (await minify(code, {...TERSER, module: true})).code ?? code
 
-// A page of assets/ has {{name}} where a value of console.vars goes. The value is text, so it is escaped.
+// A page of rootfs/ has {{name}} where a value of console.vars goes. The value is text, so it is escaped.
 const fillVars = async (dir: string, vars: Record<string, string>): Promise<void> => {
     for (const name of await readdir(dir, {recursive: true})) {
         if (!name.endsWith(".html")) continue
@@ -56,7 +56,7 @@ const writeConsole = async (config: Resolved, outdir: string, options: BuildOpti
 
     await fillVars(join(outdir, HTDOCS), options.vars ?? DEFAULT_VARS)
 
-    // The pages are already there, written by hand in assets/. Their scripts join them.
+    // The pages are already there, written by hand in rootfs/. Their scripts join them.
     await mkdir(join(outdir, CONSOLE, "js"), {recursive: true})
     for (const name of (await readdir(consoleScripts())).sort()) {
         if (!hasPart(config, CONSOLE_PARTS, `js/${name}`)) continue
@@ -99,9 +99,10 @@ const filesUnder = async (dir: string): Promise<string[]> =>
 export const writeBuildDir = async (config: Resolved, outdir: string, options: BuildOptions = {}): Promise<string[]> => {
     // A file an earlier configuration generated must not linger and reach the image.
     await rm(join(outdir, OWNED), {recursive: true, force: true})
-    await cp(assetsRoot(), outdir, {recursive: true, filter: source => isWanted(config, relative(assetsRoot(), source))})
+    const inBuildDir = (path: string): string => join("rootfs", path)
+    await cp(rootfsRoot(), join(outdir, "rootfs"), {recursive: true, filter: source => isWanted(config, inBuildDir(relative(rootfsRoot(), source)))})
     // Listed with the generated files, as the next build writes over these too.
-    const copied = (await filesUnder(assetsRoot())).filter(path => isWanted(config, path))
+    const copied = (await filesUnder(rootfsRoot())).map(inBuildDir).filter(path => isWanted(config, path))
 
     // An image without the console keeps the directory the server serves, with nothing of the console in it.
     if (!config.console) {
