@@ -24,13 +24,6 @@ RUN curl -sSfo /tmp/chrome.deb "https://dl.google.com/linux/direct/google-chrome
 
 RUN apt-get update && \
     DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-        gnome-terminal \
-        mousepad \
-        thunar \
-        waybar
-
-RUN apt-get update && \
-    DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
         openssh-server && \
     rm -f /etc/ssh/ssh_host_*_key*
 
@@ -84,8 +77,6 @@ ENV PATH=/home/wayuse/.local/bin:$PATH
 # Text is UTF-8, unless the base image says otherwise.
 ARG LANG
 ENV LANG=${LANG:-C.UTF-8}
-
-ENV GSETTINGS_BACKEND=keyfile
 
 # From docker.env of the configuration.
 ENV EDITOR="vim"
