@@ -15,8 +15,8 @@ export const CHROME_ENDPOINTS: Endpoint[] = [
     {method: "POST", path: "app/chrome/tab/:id/click", app: "chrome", body: ["x", "y", "button"], cli: ["chrome", "click", ":x", ":y", "--tab", ":id", "--button", ":button"], note: "Clicks a pixel of the tab's capture. It reaches the page alone."},
     {method: "POST", path: "app/chrome/tab/:id/evaluate", app: "chrome", body: ["expression"], cli: ["chrome", "eval", ":expression", "--tab", ":id"], note: "Evaluates JavaScript in the tab's page. A promise is awaited, and an exception is a 400."},
     {method: "GET", path: "app/chrome/tab/:id/cookie/", app: "chrome", cli: ["chrome", "cookie", "list", "--tab", ":id"], note: "The cookies of the tab's page, without their values."},
-    {method: "GET", path: "app/chrome/tab/:id/cookie/:name", app: "chrome", cli: ["chrome", "cookie", "get", ":name", "--format", "json", "--tab", ":id"], note: "Every cookie of the name, with its value."},
-    {method: "DELETE", path: "app/chrome/tab/:id/cookie/:name", app: "chrome", cli: ["chrome", "cookie", "delete", ":name", "--tab", ":id"], note: "Deletes every cookie of the name, and returns them."},
+    {method: "GET", path: "app/chrome/tab/:id/cookie/:cookie", app: "chrome", cli: ["chrome", "cookie", "get", ":cookie", "--format", "json", "--tab", ":id"], note: "Every cookie of the name, with its value."},
+    {method: "DELETE", path: "app/chrome/tab/:id/cookie/:cookie", app: "chrome", cli: ["chrome", "cookie", "delete", ":cookie", "--tab", ":id"], note: "Deletes every cookie of the name, and returns them."},
     {method: "DELETE", path: "app/chrome/tab/:id/cookie/", app: "chrome", cli: ["chrome", "cookie", "clear", "--tab", ":id"], note: "Deletes every cookie of the tab's page, and returns them."},
 ]
 
