@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The command that Thunar comes with needs xfce4-settings, which the image does not have. -->
+<actions>
+  <action>
+    <icon>utilities-terminal</icon>
+    <patterns>*</patterns>
+    <name>Open Terminal Here</name>
+    <command>gnome-terminal --working-directory=%f</command>
+    <description>Open a terminal in this directory</description>
+    <startup-notify/>
+    <directories/>
+  </action>
+</actions>

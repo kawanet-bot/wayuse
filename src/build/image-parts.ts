@@ -13,6 +13,7 @@ const hasAppEntry = (config: Resolved): boolean => hasOpencode(config) || hasVsc
 export const ROOT_PARTS: Parts = {
     // An image without the desktop may have settings of its own there.
     "etc/glib-2.0": hasDesktop,
+    "etc/xdg/Thunar": hasDesktop,
     "etc/xdg/waybar": hasDesktop,
     "etc/xdg/xfce4": hasDesktop,
     "opt/wayuse/bin/ssh-session.sh": hasSsh,
