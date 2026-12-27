@@ -1,7 +1,9 @@
 import {HttpError} from "../http-error.ts"
 import {withTimeout} from "../utils/with-timeout.ts"
-import {checkTarget, withCDP} from "./cdp.ts"
+import {type CDP, checkTarget, withCDP} from "./cdp.ts"
+import type {CaptureSize, Wait} from "./chrome-request.ts"
 import {getTabState} from "./chrome-tab.ts"
+import {waitForLoad} from "./chrome-wait.ts"
 import {slimHtml} from "./html-slim.ts"
 
 // A frozen page answers neither a capture nor anything else, even in a front tab.
@@ -27,18 +29,32 @@ export const captureChromeHtml = (cdpOrigin: string, targetId: string): Promise<
     return slimHtml(await withTimeout(read(), CAPTURE_TIMEOUT, `Capture timed out: ${targetId}`))
 })
 
+// Narrower than the smallest iPad is a phone.
+const TABLET_WIDTH = 744
+
+// It lasts as long as the session.
+const resizePage = async (cdp: CDP, sessionId: string, {width, height, scale}: CaptureSize): Promise<void> => {
+    const mobile = width < TABLET_WIDTH
+    const resize = (width: number) => cdp.send("Emulation.setDeviceMetricsOverride", {width, height, deviceScaleFactor: scale, mobile}, sessionId)
+
+    // Chrome chooses from a srcset again when the width changes, and by the scale it had before that.
+    await resize(width + 1)
+    await resize(width)
+}
+
 /**
- * A JPEG of what the tab shows, taken by CDP: the page alone, without Chrome's own tabs and address bar.
+ * A JPEG of what the tab shows, taken by CDP: the page alone, without Chrome's own tabs and address bar. With a size, the page has it until the capture is taken.
  */
-export const captureChromeTab = (cdpOrigin: string, targetId: string): Promise<Buffer> => withCDP(cdpOrigin, async cdp => {
+export const captureChromeTab = (cdpOrigin: string, targetId: string, size: CaptureSize | undefined, wait: Wait | undefined): Promise<Buffer> => withCDP(cdpOrigin, async cdp => {
     await checkTarget(cdp, targetId)
+    const {sessionId} = await cdp.send("Target.attachToTarget", {targetId, flatten: true})
+    if (size) await withTimeout(resizePage(cdp, sessionId, size), CAPTURE_TIMEOUT, `Resize timed out: ${targetId}`)
+    await waitForLoad(cdpOrigin, targetId, wait)
 
     // A crashed tab never answers, and a tab behind another has stopped painting and would give an old picture.
     const {crashed, document} = await getTabState(cdp, targetId)
     if (crashed) throw new HttpError(409, `Tab is crashed: ${targetId}`)
     if (document?.visibilityState !== "visible") throw new HttpError(409, `Tab is ${document?.visibilityState}: ${targetId}`)
-
-    const {sessionId} = await cdp.send("Target.attachToTarget", {targetId, flatten: true})
 
     const capture = cdp.send("Page.captureScreenshot", {format: "jpeg", quality: 85}, sessionId)
     const {data} = await withTimeout(capture, CAPTURE_TIMEOUT, `Capture timed out: ${targetId}`)

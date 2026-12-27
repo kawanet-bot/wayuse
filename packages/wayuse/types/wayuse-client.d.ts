@@ -257,9 +257,18 @@ export declare namespace WayuseClient {
         wait?: string | number
     }
 
+    /** The query of capture.jpg. With a size, the page is laid out at it first, then waited for, and it goes back after the capture. */
+    interface ChromeCaptureOptions extends ChromeWaitOptions {
+        /** In CSS pixels. Give it with height. Below 744 the page is laid out as on a phone. */
+        width?: number
+        height?: number
+        /** The page's devicePixelRatio, and the pixels of the picture for each CSS pixel. No side of the picture may exceed 16384. Default: 1. */
+        scale?: number
+    }
+
     /** The body of POST /app/chrome/tab/:id/click. */
     interface ChromeClickRequest {
-        /** A pixel of the tab's capture.jpg. */
+        /** A pixel of the tab's capture.jpg, taken without a size. */
         x: number
         y: number
         /** In the notation of sway's bindsym: "button1" to "button3", with "shift+", "ctrl+", "mod1+" or "mod4+". Default: "button1". */
@@ -364,7 +373,7 @@ export declare namespace WayuseClient {
         /** Resolves to the tab as it was before it closed. */
         closeChromeTab(id: string): Promise<ChromeTab>
         /** A JPEG of what the tab shows. */
-        captureChromeTab(id: string, options?: ChromeWaitOptions): Promise<Uint8Array>
+        captureChromeTab(id: string, options?: ChromeCaptureOptions): Promise<Uint8Array>
         /** The tab's DOM as it is now, as HTML without scripts, styles and what else a reader has no use for. */
         captureChromeHtml(id: string, options?: ChromeWaitOptions): Promise<string>
         clickChromeTab(id: string, request: ChromeClickRequest): Promise<ChromeTab>

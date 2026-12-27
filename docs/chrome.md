@@ -50,6 +50,27 @@ Use `PUT` to show one page full screen. It closes the other windows on the scree
 
 The response is the new tab. Its `id` is the targetId of the Chrome DevTools Protocol, and the other requests take it in their path.
 
+## CAPTURE AT ANOTHER SIZE
+
+`capture.jpg` takes the page as it is on the screen. Give a size to capture it at another resolution or width:
+
+```sh
+npx wayuse chrome capture --size 1280x960x2 --wait 1000 -o page.jpg
+```
+
+`GET /app/chrome/tab/:id/capture.jpg?width=1280&height=960&scale=2&wait=1000` is the same request.
+
+| Item | Default | Meaning |
+|---|---|---|
+| `width`, `height` | none | The size of the page in CSS pixels. Give both. With a width below 744, the page is laid out as on a phone. |
+| `scale` | `1` | The `devicePixelRatio` of the page. With `2`, the picture has twice the pixels on each side. |
+
+- No side of the picture may exceed 16384 pixels.
+- The page is resized first, then `wait` applies, and then it is captured. The page goes back to its own size after that.
+- A page often loads other images at another size. Give `wait` in milliseconds, because Chrome sends no event for them once the page has loaded. `1000` is a good start.
+- Images of the CSS function `image-set()` stay as they were loaded.
+- `click` takes the pixels of a capture without a size.
+
 ## WAIT
 
 Use `wait` to capture a page after it loads, or to follow the navigation after a click or a script.

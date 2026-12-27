@@ -68,6 +68,38 @@ export const resolveOpenRequest = (body: unknown, config: Config, slotIds: strin
     }
 }
 
+// The longest side Safari shows of a picture, in device pixels.
+const MAX_SIDE = 16384
+
+/** The page's size for a capture, in CSS pixels. */
+export interface CaptureSize {
+    width: number
+    height: number
+    /** The page's devicePixelRatio. */
+    scale: number
+}
+
+// What is no number is kept, for the message of its check.
+const numberOf = (value: string): string | number => (/^\d+(\.\d+)?$/.test(value) ? Number(value) : value)
+
+/**
+ * Checks the query of capture.jpg. Without a size, the tab is captured as it is.
+ */
+export const resolveCaptureSize = ({width, height, scale}: Partial<Record<keyof CaptureSize, string>>): CaptureSize | undefined => {
+    if (width == null && height == null && scale == null) return undefined
+    if (width == null || height == null) throw new HttpError(400, "Specify both width and height")
+
+    const ratio = numberOf(scale ?? "1")
+    if (typeof ratio !== "number" || !ratio) throw new HttpError(400, `Invalid scale: ${JSON.stringify(scale)}`)
+
+    const max = Math.floor(MAX_SIDE / Math.max(ratio, 1))
+    return {
+        width: checkInteger("width", numberOf(width), 1, max),
+        height: checkInteger("height", numberOf(height), 1, max),
+        scale: ratio,
+    }
+}
+
 // X11's button4 and up are the wheel, which CDP's back and forward are not, so only three are taken.
 const BUTTONS: Record<string, {button: string, buttons: number}> = {
     button1: {button: "left", buttons: 1},

@@ -38,8 +38,10 @@ Chrome:
   chrome show [--tab <id>] [--wait <event|msec>]
                                   show tab details
   chrome close [--tab <id>]       close a tab
-  chrome capture [--tab <id>] [-o <file>] [--wait <event|msec>]
+  chrome capture [--tab <id>] [-o <file>] [--size <width>x<height>[x<scale>]]
+                 [--wait <event|msec>]
                                   capture the page as JPEG
+                                  --size lays the page out at that size for the capture
   chrome html [--tab <id>] [-o <file>] [--wait <event|msec>]
                                   export the page DOM as simplified HTML
   chrome click <x> <y> [--tab <id>] [--button <button>] [--wait <event|msec>]

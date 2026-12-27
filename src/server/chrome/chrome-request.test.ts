@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import {describe, it} from "node:test"
 import {resolveConfig} from "../../build/config.ts"
 import {HttpError} from "../http-error.ts"
-import {checkTabId, checkWait, resolveClickRequest, resolveOpenRequest} from "./chrome-request.ts"
+import {checkTabId, checkWait, resolveCaptureSize, resolveClickRequest, resolveOpenRequest} from "./chrome-request.ts"
 
 const TITLE = "server/chrome/chrome-request.test.ts"
 
@@ -63,6 +63,25 @@ describe(TITLE, () => {
     it("refuses an unknown context, and answers 503 while sway has no output", () => {
         assert.throws(() => resolveOpenRequest({url: "about:blank", context: "incognito"}, config, slots), status(400, /^Invalid context/))
         assert.throws(() => resolveOpenRequest({url: "about:blank"}, config, []), status(503, /no output/))
+    })
+
+    it("takes the size of a capture from a query, with a scale of 1", () => {
+        assert.equal(resolveCaptureSize({}), undefined)
+        assert.deepEqual(resolveCaptureSize({width: "1280", height: "960"}), {width: 1280, height: 960, scale: 1})
+        assert.deepEqual(resolveCaptureSize({width: "390", height: "844", scale: "2.5"}), {width: 390, height: 844, scale: 2.5})
+    })
+
+    it("refuses a capture without both sides, and a scale that is no ratio", () => {
+        for (const size of [{width: "1280"}, {height: "960"}, {scale: "2"}]) assert.throws(() => resolveCaptureSize(size), status(400, /both width and height/))
+        for (const scale of ["0", "-1", "2x", ""]) assert.throws(() => resolveCaptureSize({width: "1280", height: "960", scale}), status(400, /^Invalid scale/), scale)
+        for (const width of ["0", "-1", "1.5", "wide", ""]) assert.throws(() => resolveCaptureSize({width, height: "960"}), status(400, /^Invalid width/), width)
+    })
+
+    it("bounds a capture by the pixels of its picture", () => {
+        assert.equal(resolveCaptureSize({width: "1280", height: "16384"})?.height, 16384)
+        assert.equal(resolveCaptureSize({width: "1280", height: "5461", scale: "3"})?.height, 5461)
+        assert.throws(() => resolveCaptureSize({width: "1280", height: "5462", scale: "3"}), status(400, /^Invalid height: 5462 \(1 to 5461\)/))
+        assert.throws(() => resolveCaptureSize({width: "16385", height: "960", scale: "0.5"}), status(400, /^Invalid width: 16385 \(1 to 16384\)/))
     })
 
     it("turns a button in bindsym's notation into CDP's button and modifier bits", () => {

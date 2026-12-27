@@ -50,7 +50,10 @@ export const createClient: typeof declared.createClient = ({url, token, fetch: f
 
     const slotPath = (id: string): string => `slot/${encodeURIComponent(id)}`
     const tabPath = (id: string): string => `app/chrome/tab/${encodeURIComponent(id)}`
-    const waitOf = (options?: WayuseClient.ChromeWaitOptions): string => (options?.wait != null ? `?wait=${encodeURIComponent(options.wait)}` : "")
+    const queryOf = (options: object = {}): string => {
+        const query = new URLSearchParams(Object.entries(options).filter(([, value]) => value != null).map(([name, value]) => [name, String(value)]))
+        return query.size ? `?${query}` : ""
+    }
 
     return {
         fetch: raw,
@@ -80,12 +83,12 @@ export const createClient: typeof declared.createClient = ({url, token, fetch: f
         getStatus: () => json("wayuse/status"),
 
         getChromeTabs: async () => (await json<WayuseClient.ChromeTabList>("app/chrome/tab/")).data,
-        getChromeTab: (id, options) => json(tabPath(id) + waitOf(options)),
+        getChromeTab: (id, options) => json(tabPath(id) + queryOf(options)),
         openChromeTab: request => json("app/chrome/tab/", "PUT", request),
         addChromeTab: request => json("app/chrome/tab/", "POST", request),
         closeChromeTab: id => json(tabPath(id), "DELETE"),
-        captureChromeTab: async (id, options) => new Uint8Array(await (await request(`${tabPath(id)}/capture.jpg${waitOf(options)}`)).arrayBuffer()),
-        captureChromeHtml: async (id, options) => (await request(`${tabPath(id)}/capture.html${waitOf(options)}`)).text(),
+        captureChromeTab: async (id, options) => new Uint8Array(await (await request(`${tabPath(id)}/capture.jpg${queryOf(options)}`)).arrayBuffer()),
+        captureChromeHtml: async (id, options) => (await request(`${tabPath(id)}/capture.html${queryOf(options)}`)).text(),
         clickChromeTab: (id, request) => json(`${tabPath(id)}/click`, "POST", request),
         evaluateChromeTab: async (id, expression, options) => (await json<WayuseClient.ChromeEvaluateResponse>(`${tabPath(id)}/evaluate`, "POST", {expression, wait: options?.wait})).result,
 

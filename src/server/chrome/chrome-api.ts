@@ -10,7 +10,7 @@ import {captureChromeHtml, captureChromeTab} from "./chrome-capture.ts"
 import {evaluateChromeTab} from "./chrome-evaluate.ts"
 import {clickChromeTab} from "./chrome-input.ts"
 import {type OpenMode, openChromeTab} from "./chrome-open.ts"
-import {checkTabId, checkWait, resolveClickRequest, resolveOpenRequest} from "./chrome-request.ts"
+import {checkTabId, checkWait, resolveCaptureSize, resolveClickRequest, resolveOpenRequest} from "./chrome-request.ts"
 import {getChromeTabs} from "./chrome-tab.ts"
 import {waitForLoad, withLoad} from "./chrome-wait.ts"
 
@@ -81,7 +81,8 @@ export const createChromeApp = (deps: ServerDeps): Hono => {
     })
 
     app.get("/app/chrome/tab/:id/capture.jpg", async c => {
-        const jpeg = await captureChromeTab(cdpOrigin, await settled(c.req.param("id"), c.req.query("wait")))
+        const {wait, ...size} = c.req.query()
+        const jpeg = await captureChromeTab(cdpOrigin, checkTabId(c.req.param("id")), resolveCaptureSize(size), checkWait(wait))
         return c.body(new Uint8Array(jpeg), 200, {"content-type": "image/jpeg", "cache-control": "no-store"})
     })
 
