@@ -26,6 +26,7 @@ echo uptime | npx wayuse exec sh            # with its STDIN from a pipe or a fi
 npx wayuse exec -t top                      # in a terminal, as docker exec -it does
 npx wayuse run                              # list the named commands in the image
 npx wayuse run bash                         # open Bash in the sample image
+npx wayuse ssh wayuse@127.0.0.1             # open a login shell over SSH
 ```
 
 Enable `terminal.exec`, `terminal.run` and `terminal.ssh` independently in [the image configuration](https://github.com/kawanet/wayuse/blob/main/docs/configuration.md#the-items).
@@ -103,6 +104,9 @@ Terminal:
   -t, --tty                       allocate a terminal
   -w, --workdir <dir>             set the working directory (absolute container path)
   run [<name>]                    list named commands or start one in a terminal
+  ssh [<ssh option>...] [<user>@]<host> [<command>]
+                                  connect with ssh of this machine, which takes its own options
+                                  the port is 9580 by default, and one ending in 443 uses HTTPS
   ssh-key add <file>              add an SSH public key file to the container
   ssh-proxy                       connect OpenSSH to the container as a ProxyCommand
 
