@@ -13,7 +13,7 @@ export const WAYBAR_CONFIG = `${WAYBAR}/config.jsonc`
  * /etc/xdg/waybar/config.jsonc, which names the items that the launcher shows.
  */
 export const waybarConfigOf = (config: Resolved): string => {
-    const include = [`${WAYBAR}/config-base.jsonc`, `${WAYBAR}/config-image.jsonc`]
+    const include = [`${WAYBAR}/config-base.jsonc`, `${WAYBAR}/config-desktop.jsonc`]
     const items = ["image#terminal", "image#files", "image#editor"]
     if (hasChrome(config)) {
         const {channel} = config.apps.chrome
