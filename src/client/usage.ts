@@ -32,23 +32,23 @@ Screens and clipboard:
 Chrome:
   chrome list                     list tabs
   chrome open <url> [--slot <slot>] [--size <width>x<height>] [--context temporary]
-                    [--new-window] [--wait <event>]
+                    [--new-window] [--wait <event|msec>]
                                   open the URL full screen, replacing all windows on the slot
                                   --new-window keeps existing windows and applies --size to the new one
-  chrome show [--tab <id>] [--wait <event>]
+  chrome show [--tab <id>] [--wait <event|msec>]
                                   show tab details
   chrome close [--tab <id>]       close a tab
-  chrome capture [--tab <id>] [-o <file>] [--wait <event>]
+  chrome capture [--tab <id>] [-o <file>] [--wait <event|msec>]
                                   capture the page as JPEG
-  chrome html [--tab <id>] [-o <file>] [--wait <event>]
+  chrome html [--tab <id>] [-o <file>] [--wait <event|msec>]
                                   export the page DOM as simplified HTML
-  chrome click <x> <y> [--tab <id>] [--button <button>] [--wait <event>]
+  chrome click <x> <y> [--tab <id>] [--button <button>] [--wait <event|msec>]
                                   click at page capture coordinates
-  chrome eval <expression> [--tab <id>] [--format json|text] [--wait <event>]
+  chrome eval <expression> [--tab <id>] [--format json|text] [--wait <event|msec>]
                                   evaluate JavaScript, or use - to read it from stdin
   --slot defaults to the first screen. Omit --tab when only one tab is open.
-  --wait accepts a CDP event such as load or networkAlmostIdle.
-  For open, click and eval, it waits for the resulting navigation.
+  --wait accepts a CDP event such as load or networkAlmostIdle, or milliseconds.
+  For open, click and eval, the event is of the resulting navigation.
 
 Terminal:
   exec [-t] [-w <dir>] <command> [<arg>...]

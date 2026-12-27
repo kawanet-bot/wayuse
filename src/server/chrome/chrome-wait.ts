@@ -1,10 +1,10 @@
+import {setTimeout as sleep} from "node:timers/promises"
 import {withTimeout} from "../utils/with-timeout.ts"
 import {type CDP, checkTarget, withCDP} from "./cdp.ts"
-import {type PageLifecycle, watchLifecycle} from "./page-lifecycle.ts"
+import type {Wait} from "./chrome-request.ts"
+import {type PageLifecycle, WAIT_TIMEOUT, watchLifecycle} from "./page-lifecycle.ts"
 
 // One time limit from the request: for the watch to start, for the action, and for the event.
-const WAIT_TIMEOUT = 10000
-
 const within = <T>(wait: string, run: Promise<T>): Promise<T> => withTimeout(run, WAIT_TIMEOUT, `Wait timed out: ${wait}`)
 
 const watch = async (cdp: CDP, targetId: string, current: boolean): Promise<PageLifecycle> => {
@@ -14,17 +14,19 @@ const watch = async (cdp: CDP, targetId: string, current: boolean): Promise<Page
 }
 
 /**
- * Resolves after the event of the load the tab has now, at once when it is over already. Without an event it waits for nothing.
+ * Resolves after the event of the load the tab has now, at once when it is over already. A number is a time to wait instead.
  */
-export const waitForLoad = async (cdpOrigin: string, targetId: string, wait: string | undefined): Promise<void> => {
+export const waitForLoad = async (cdpOrigin: string, targetId: string, wait: Wait | undefined): Promise<void> => {
+    if (typeof wait === "number") return sleep(wait)
     if (wait) await withCDP(cdpOrigin, cdp => within(wait, watch(cdp, targetId, true).then(lifecycle => lifecycle.loaded(wait))))
 }
 
 /**
- * Runs an action on the tab, and resolves to its result after the event of a load the action began. Without an event it only runs the action.
+ * Runs an action on the tab, and resolves to its result after the event of a load the action began, or after a time from its end.
  */
-export const withLoad = async <T>(cdpOrigin: string, targetId: string, wait: string | undefined, action: () => Promise<T>): Promise<T> => {
+export const withLoad = async <T>(cdpOrigin: string, targetId: string, wait: Wait | undefined, action: () => Promise<T>): Promise<T> => {
     if (!wait) return action()
+    if (typeof wait === "number") return action().then(result => sleep(wait, result))
 
     const run = async (cdp: CDP): Promise<T> => {
         const lifecycle = await watch(cdp, targetId, false)

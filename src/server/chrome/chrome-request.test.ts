@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import {describe, it} from "node:test"
 import {resolveConfig} from "../../build/config.ts"
 import {HttpError} from "../http-error.ts"
-import {checkTabId, resolveClickRequest, resolveOpenRequest} from "./chrome-request.ts"
+import {checkTabId, checkWait, resolveClickRequest, resolveOpenRequest} from "./chrome-request.ts"
 
 const TITLE = "server/chrome/chrome-request.test.ts"
 
@@ -26,7 +26,15 @@ describe(TITLE, () => {
     it("keeps the event to wait for as it is, and refuses what is no name", () => {
         assert.equal(resolveOpenRequest({url: "about:blank", wait: "networkAlmostIdle"}, config, slots).wait, "networkAlmostIdle")
         assert.throws(() => resolveOpenRequest({url: "about:blank", wait: "load now"}, config, slots), status(400, /Invalid wait/))
-        assert.throws(() => resolveOpenRequest({url: "about:blank", wait: 5}, config, slots), status(400, /Invalid wait/))
+        assert.throws(() => resolveOpenRequest({url: "about:blank", wait: true}, config, slots), status(400, /Invalid wait/))
+    })
+
+    it("takes a wait of digits as milliseconds, up to the time limit of an event", () => {
+        assert.equal(checkWait("250"), 250)
+        assert.equal(checkWait(250), 250)
+        assert.equal(checkWait("0"), 0)
+        assert.equal(checkWait(undefined), undefined)
+        for (const wait of ["10001", 10001, -1, "-1", 1.5, "1.5", ""]) assert.throws(() => checkWait(wait), status(400, /^Invalid wait/), String(wait))
     })
 
     it("refuses a URL that is not http:, https: or about:", () => {

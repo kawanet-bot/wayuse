@@ -44,7 +44,7 @@ npx wayuse chrome capture -o page.jpg       # a JPEG of the page alone
 | `slot` | the first screen | The screen the window opens on. |
 | `width`, `height` | none | The screen's size for `PUT`, or the new window's size for `POST`. Give both, within the bounds in the image's configuration. Without them, the screen keeps its size, and Chrome chooses the size of a new window. |
 | `context` | `"default"` | `"temporary"` opens the window in a context of its own, which shares no login and no cookie with any other. |
-| `wait` | none | Wait for a CDP event such as `DOMContentLoaded`, `load`, `networkAlmostIdle` or `networkIdle`. |
+| `wait` | none | Wait for a CDP event such as `DOMContentLoaded`, `load`, `networkAlmostIdle` or `networkIdle`, or for a number of milliseconds up to 10000. |
 
 Use `PUT` to show one page full screen. It closes the other windows on the screen. Use `POST` to keep them, and open one more window.
 
@@ -58,6 +58,12 @@ Use `wait` to capture a page after it loads, or to follow the navigation after a
 |---|---|---|
 | `GET /app/chrome/tab/:id`, `capture.jpg`, `capture.html` | `?wait=load` | the current page, including events that already fired. |
 | `POST .../click`, `POST .../evaluate` | `"wait": "load"` in the body | the next navigation triggered by the action. |
+
+Chrome sends each event once per page load. When a click changes the page without a navigation, give milliseconds instead:
+
+```sh
+npx wayuse chrome click 100 200 --wait 500
+```
 
 ## DEVTOOLS
 

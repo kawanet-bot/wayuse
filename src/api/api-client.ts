@@ -50,7 +50,7 @@ export const createClient: typeof declared.createClient = ({url, token, fetch: f
 
     const slotPath = (id: string): string => `slot/${encodeURIComponent(id)}`
     const tabPath = (id: string): string => `app/chrome/tab/${encodeURIComponent(id)}`
-    const waitOf = (options?: WayuseClient.ChromeWaitOptions): string => (options?.wait ? `?wait=${encodeURIComponent(options.wait)}` : "")
+    const waitOf = (options?: WayuseClient.ChromeWaitOptions): string => (options?.wait != null ? `?wait=${encodeURIComponent(options.wait)}` : "")
 
     return {
         fetch: raw,

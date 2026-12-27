@@ -249,12 +249,12 @@ export declare namespace WayuseClient {
         /** "temporary" shares no login and no cookie with any other window. Default: "default". */
         context?: "default" | "temporary"
         /** As ChromeWaitOptions has it, for the page that opens. */
-        wait?: string
+        wait?: string | number
     }
 
     interface ChromeWaitOptions {
-        /** A lifecycle event of CDP's Page domain to answer after: "load", "networkAlmostIdle". Default: the page is not waited for. */
-        wait?: string
+        /** A lifecycle event of CDP's Page domain to answer after: "load", "networkAlmostIdle". A number is milliseconds. Default: the page is not waited for. */
+        wait?: string | number
     }
 
     /** The body of POST /app/chrome/tab/:id/click. */
@@ -265,7 +265,7 @@ export declare namespace WayuseClient {
         /** In the notation of sway's bindsym: "button1" to "button3", with "shift+", "ctrl+", "mod1+" or "mod4+". Default: "button1". */
         button?: string
         /** As ChromeWaitOptions has it, for the page the click leads to. */
-        wait?: string
+        wait?: string | number
     }
 
     /** The result of the Protocol's Runtime.evaluate, by value: a DOM element or a function has none. */
@@ -368,7 +368,7 @@ export declare namespace WayuseClient {
         /** The tab's DOM as it is now, as HTML without scripts, styles and what else a reader has no use for. */
         captureChromeHtml(id: string, options?: ChromeWaitOptions): Promise<string>
         clickChromeTab(id: string, request: ChromeClickRequest): Promise<ChromeTab>
-        /** Rejects with an ApiError of status 400 when the expression throws. With options.wait it resolves after the page the expression leads to. */
+        /** Rejects with an ApiError of status 400 when the expression throws. With an event in options.wait it resolves after the page the expression leads to. */
         evaluateChromeTab(id: string, expression: string, options?: ChromeWaitOptions): Promise<ChromeEvaluateResult>
 
         pairOpencode(): Promise<OpencodePair>

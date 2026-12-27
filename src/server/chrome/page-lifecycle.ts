@@ -3,7 +3,7 @@ import {withTimeout} from "../utils/with-timeout.ts"
 import type {CDP} from "./cdp.ts"
 
 // A page that never gets quiet would otherwise hold its request open.
-const WAIT_TIMEOUT = 10000
+export const WAIT_TIMEOUT = 10000
 
 export interface PageLifecycle {
     /** Resolves once the page's main frame has had the event. Rejects with a 504 without it, and a 404 when the tab closes. */
