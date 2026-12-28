@@ -10,9 +10,6 @@ describe(TITLE, () => {
         const url = "https://example.com/collect?en=page_view&dt=%E6%97%A5%E6%9C%AC"
         assert.equal(requestLineOf("GET", url), "GET https://example.com/collect?...")
         assert.equal(requestLineOf("GET", "https://example.com/"), "GET https://example.com/")
-        assert.equal(requestLineOf("(start)", "https://example.com/#token=secret"), "(start) https://example.com/")
-        assert.equal(requestLineOf("(start)", "https://example.com/?a=1#token=secret"), "(start) https://example.com/?...")
-        assert.equal(requestLineOf("(start)", "https://example.com/#/page?token=secret"), "(start) https://example.com/")
         assert.deepEqual(queryLinesOf(url, matcherOf(["*"])), ["? en=page_view", "? dt=日本"])
         assert.deepEqual(queryLinesOf(url, matcherOf(["en"])), ["? en=page_view"])
     })

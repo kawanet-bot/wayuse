@@ -5,8 +5,8 @@ import type {Matcher} from "../utils/wildcard.ts"
 
 type InspectMessage = WayuseClient.ChromeInspectMessage
 
-/** A query often has a token in it, so the line of a request only tells that there is one. A fragment may have one too, and is no part of a request. */
-export const requestLineOf = (method: string, url: string): string => `${method} ${url.replace(/#.*$/s, "").replace(/\?.*$/s, "?...")}`
+/** A query often has a token in it, so the line of a request only tells that there is one. */
+export const requestLineOf = (method: string, url: string): string => `${method} ${url.replace(/\?.*$/s, "?...")}`
 
 export const queryLinesOf = (url: string, matches: Matcher): string[] =>
     [...new URL(url).searchParams].filter(([name]) => matches(name)).map(([name, value]) => `? ${name}=${value}`)

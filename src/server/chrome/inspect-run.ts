@@ -144,8 +144,8 @@ export const runInspect = async (ws: WebSocket, request: InspectRequest, cdpOrig
         const {targetInfo} = await cdp.send<{targetInfo: {url: string}}>("Target.getTargetInfo", {targetId})
         await Promise.all(watch(cdp, page))
 
-        // Whoever waits for this message may go on to open a page or to click.
-        send({time: Date.now(), no: 0, start: {url: targetInfo.url}})
+        // Whoever waits for this message may go on to open a page or to click. A fragment often has a token in it, and no request has one.
+        send({time: Date.now(), no: 0, start: {url: targetInfo.url.replace(/#.*$/s, "")}})
         if (request.time) timer = setTimeout(() => end(), request.time)
 
         const error = await ended

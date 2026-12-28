@@ -321,7 +321,7 @@ export declare namespace WayuseClient {
         time: number
         /** The number of the request, from 1. The start has 0. */
         no: number
-        /** The recording has begun, on the page of this URL. */
+        /** The recording has begun, on the page of this URL. The fragment is left out. */
         start?: {url: string}
         request?: {
             method: string

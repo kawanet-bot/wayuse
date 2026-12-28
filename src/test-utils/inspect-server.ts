@@ -23,7 +23,7 @@ export type Answers = Record<string, object | Error>
 export const createInspectServer = async (t: TestContext, answers: Answers = {}) => {
     const known: Answers = {
         "Target.getTargets": {targetInfos: [{targetId: TAB.id, type: "page"}]},
-        "Target.getTargetInfo": {targetInfo: {url: TAB.target.url}},
+        "Target.getTargetInfo": {targetInfo: {url: `${TAB.target.url}#token=secret`}},
         "Target.attachToTarget": {sessionId: "page"},
         ...answers,
     }

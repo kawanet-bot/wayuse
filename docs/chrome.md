@@ -179,6 +179,8 @@ The server then sends what happens, as text. `time` is in milliseconds, and `no`
 {"time": 1798471751600, "no": 2, "failure": "net::ERR_CONNECTION_REFUSED"}
 ```
 
+A `url` has its whole query, which `wayuse chrome inspect` hides. Mind the tokens in it before you save a message.
+
 After a message with `"body": true`, the next message is that body, as binary. `"body": false` stands for one that Chrome does not have.
 
 The server closes the WebSocket with one of these codes:
