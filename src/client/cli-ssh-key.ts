@@ -2,13 +2,13 @@ import {readFile} from "node:fs/promises"
 import {parseArgs} from "node:util"
 import {pathFrom} from "../utils/path-from.ts"
 import {clientOf} from "./cli-api.ts"
-import {type CommandHandler, ENV_FILE_OPTION, UsageError} from "./cli-io.ts"
+import {type CommandHandler, ENV_FILE_OPTION, UsageError, unknownCommand} from "./cli-io.ts"
 import {withEnvFiles} from "./cli-profile.ts"
 
 /** The ssh-key commands: the public keys SSH lets into the container. */
 export const sshKeyCommand: CommandHandler = async (args, io) => {
     const {positionals: [command, file, ...rest], values} = parseArgs({args, allowPositionals: true, options: ENV_FILE_OPTION})
-    if (command !== "add") throw new UsageError(`unknown command: ssh-key ${command ?? ""}`)
+    if (command !== "add") throw unknownCommand("ssh-key", command)
     if (file == null || rest.length) throw new UsageError("ssh-key add takes one public key file")
     const client = clientOf(withEnvFiles(io, values["env-file"]))
 

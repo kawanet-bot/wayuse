@@ -59,6 +59,29 @@ describe(TITLE, () => {
         assert.match((await run(["chrome", "help"])).stderr, /^unknown command: chrome help\n/)
     })
 
+    it("prints the help of a command on STDERR when its subcommand is missing", async () => {
+        for (const args of [["auth"], ["chrome"], ["chrome", "--tab", "T"], ["chrome", "cookie"], ["clipboard"], ["jwt"], ["slot"], ["ssh-key"]]) {
+            const {stdout} = await run([args[0]!, "--help"])
+            assert.deepEqual(await run(args), {code: 95, stdout: "", stderr: stdout}, args.join(" "))
+        }
+    })
+
+    // What is missing fits in one line, which the help would push off the screen.
+    it("prints the reason alone when a value is missing", async () => {
+        const cases: [string[], string][] = [
+            [["chrome", "open"], "chrome open takes a URL"],
+            [["chrome", "cookie", "get"], "chrome cookie get takes one name"],
+            [["jwt", "sign"], "--sub is required"],
+            [["ssh-key", "add"], "ssh-key add takes one public key file"],
+            [["exec"], "exec takes a command"],
+        ]
+        for (const [args, reason] of cases) {
+            const {code, stderr} = await run(args)
+            assert.equal(code, 95, reason)
+            assert.match(stderr, new RegExp(`^${reason}\\nwayuse \\S+\\. Run "wayuse ${args[0]} --help" for its usage\\.\\n$`))
+        }
+    })
+
     // The version of a command of this package is that of wayuse.
     it("takes no --version after a command of this package", async () => {
         assert.match((await run(["chrome", "--version"])).stderr, /^Unknown option '--version'/)

@@ -2,7 +2,7 @@ import {parseArgs} from "node:util"
 import type {WayuseClient} from "wayuse"
 import {createClient} from "../api/api-client.ts"
 import {formatOf} from "./cli-format.ts"
-import {type CLIIO, type CommandHandler, ENV_FILE_OPTION, UsageError, printJson} from "./cli-io.ts"
+import {type CLIIO, type CommandHandler, ENV_FILE_OPTION, UsageError, printJson, unknownCommand} from "./cli-io.ts"
 import {withEnvFiles} from "./cli-profile.ts"
 
 type Client = WayuseClient.Client
@@ -30,7 +30,7 @@ export const authCommand: CommandHandler = async (args, io) => {
     const {client, positionals: [command]} = parseBasic("auth", args, io)
     if (command === "me") printJson(io, await client.getMe())
     else if (command === "ticket") printJson(io, await client.createAuthTicket())
-    else throw new UsageError(`unknown command: auth ${command ?? ""}`)
+    else throw unknownCommand("auth", command)
     return 0
 }
 

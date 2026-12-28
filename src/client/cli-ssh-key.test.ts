@@ -72,7 +72,7 @@ describe(TITLE, () => {
             const result = await run(args)
             assert.notEqual(result.code, 0, args.join(" "))
             assert.equal(result.requests, 0, args.join(" "))
-            assert.match(result.stderr, /^(unknown command: ssh-key|ssh-key add takes one public key file)/, args.join(" "))
+            assert.match(result.stderr, /^(Usage: wayuse ssh-key |unknown command: ssh-key list|ssh-key add takes one public key file)/, args.join(" "))
         }
     }))
 })

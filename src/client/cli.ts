@@ -8,7 +8,7 @@ import {authCommand, configCommand, statusCommand} from "./cli-api.ts"
 import {chromeCommand} from "./cli-chrome.ts"
 import {clipboardCommand} from "./cli-clipboard.ts"
 import {execCommand, runNamedCommand} from "./cli-exec.ts"
-import {type CLIIO, type CommandHandler, EXIT_FAILURE, UsageError, extendIO} from "./cli-io.ts"
+import {type CLIIO, type CommandHandler, EXIT_FAILURE, NoSubcommandError, UsageError, extendIO} from "./cli-io.ts"
 import {jwtCommand} from "./cli-jwt.ts"
 import {packageOf, runPackage} from "./cli-package.ts"
 import {profileFileOf} from "./cli-profile.ts"
@@ -124,6 +124,12 @@ export const runCLI = async (args: string[], io: CLIIO): Promise<number> => {
         // fetch() hides why it could not connect in the cause, which is the line worth showing.
         if (error instanceof TypeError && error.cause instanceof Error) {
             io.stderr.write(`${error.cause.message}\n`)
+            return EXIT_FAILURE
+        }
+
+        // As without a command, the usage says what there is to ask.
+        if (error instanceof NoSubcommandError && isCommand(command)) {
+            io.stderr.write(usageOf(command))
             return EXIT_FAILURE
         }
 

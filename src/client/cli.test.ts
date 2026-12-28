@@ -186,7 +186,7 @@ describe(TITLE, () => {
     })
 
     it("ends wrong arguments in the reason, where the help is, and exit code 95", async () => {
-        for (const args of [["nosuch"], ["slot"], ["slot", "nosuch"], ["jwt", "nosuch"], ["jwt", "sign"], ["--nosuch"]]) {
+        for (const args of [["nosuch"], ["slot", "nosuch"], ["jwt", "nosuch"], ["jwt", "sign"], ["--nosuch"]]) {
             const {code, stdout, stderr} = await run(args)
             assert.equal(code, 95, args.join(" "))
             assert.equal(stdout, "")

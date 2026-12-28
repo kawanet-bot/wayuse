@@ -58,6 +58,14 @@ export const ENV_FILE_OPTION = {
 export class UsageError extends Error {
 }
 
+/** A command without its subcommand. It ends in the help of the command, which lists them. */
+export class NoSubcommandError extends Error {
+}
+
+/** The error for a word that the command does not have, or for none. */
+export const unknownCommand = (command: string, word: string | undefined): Error =>
+    (word == null ? new NoSubcommandError(`${command} takes a command`) : new UsageError(`unknown command: ${command} ${word}`))
+
 // The only item of a list. Otherwise the command fails and shows the items to choose from.
 export const soleOf = <T>(items: T[], heading: string, lineOf: (item: T) => string): T => {
     if (items.length !== 1) throw new UsageError(`${heading}:${items.map(item => `\n  ${lineOf(item)}`).join("")}`)

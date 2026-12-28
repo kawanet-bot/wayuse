@@ -1,6 +1,6 @@
 import type {WayuseClient} from "wayuse"
 import type {Format} from "./cli-format.ts"
-import {type CLIIO, UsageError, printJson, soleOf} from "./cli-io.ts"
+import {type CLIIO, UsageError, printJson, soleOf, unknownCommand} from "./cli-io.ts"
 
 // The chrome cookie commands, on the cookies of the page a tab shows. The tab is asked for only after the arguments hold.
 export const runCookie = async (client: WayuseClient.Client, [action, name, ...extra]: string[], tabId: () => Promise<string>, format: Format | undefined, io: CLIIO): Promise<void> => {
@@ -15,7 +15,7 @@ export const runCookie = async (client: WayuseClient.Client, [action, name, ...e
         return printJson(io, await client.clearChromeCookies(await tabId()))
     }
 
-    if (action !== "get" && action !== "delete") throw new UsageError(`unknown command: chrome cookie ${action ?? ""}`)
+    if (action !== "get" && action !== "delete") throw unknownCommand("chrome cookie", action)
     if (name == null || extra.length) throw new UsageError(`chrome cookie ${action} takes one name`)
 
     if (action === "delete") return printJson(io, await client.deleteChromeCookie(await tabId(), name))
