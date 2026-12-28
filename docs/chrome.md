@@ -23,7 +23,7 @@ npx wayuse chrome cookie list               # the cookies of the page
 npx wayuse chrome inspect --time 10000      # the requests of the page for 10 seconds
 ```
 
-[wayuse](../packages/wayuse/README.md) lists every command. All but `inspect` call a request of [the API](api.md#chrome).
+[wayuse](../packages/wayuse/README.md) lists every command. `inspect` uses [a WebSocket](#messages). The others use [the HTTP API](api.md#chrome).
 
 ## OPEN A TAB
 

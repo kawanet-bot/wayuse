@@ -78,6 +78,21 @@ describe(TITLE, () => {
         assert.equal(io.stdout.read(), null)
     })
 
+    it("tells a connection cut on the way from one refused", async t => {
+        const wss = new WebSocketServer({host: "127.0.0.1", port: 0})
+        t.after(() => wss.close())
+        await once(wss, "listening")
+        const {port} = wss.address() as net.AddressInfo
+        const io = pipes()
+        wss.on("connection", ws => {
+            io.stdout.once("data", () => ws.terminate())
+            ws.send(Buffer.from("SSH-2.0-test\r\n"))
+        })
+        const code = await runCLI(["ssh-proxy"], {...io, env: {WAYUSE_URL: `http://127.0.0.1:${port}/`}})
+        assert.equal(code, 95)
+        assert.equal(String(io.stderr.read()), `ssh-proxy: ws://127.0.0.1:${port}/ssh closed (1006)\n`)
+    })
+
     it("reports refused upgrades only on STDERR, without a config lookup", async t => {
         const server = http.createServer((_req, res) => res.writeHead(404).end())
         t.after(() => server.close())
@@ -87,6 +102,6 @@ describe(TITLE, () => {
         const code = await runCLI(["ssh-proxy"], {...io, env: {WAYUSE_URL: `http://127.0.0.1:${port}/`}, fetch: () => assert.fail("unexpected HTTP request")})
         assert.equal(code, 95)
         assert.equal(io.stdout.read(), null)
-        assert.match(String(io.stderr.read()), /ssh-proxy: .*\/ssh/)
+        assert.match(String(io.stderr.read()), /ssh-proxy: could not connect to .*\/ssh\n/)
     })
 })
