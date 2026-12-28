@@ -2,20 +2,20 @@
 
 Open `http://127.0.0.1:9580/` in your browser. The server redirects to `/console/`.
 
-| Page | What it is |
-|---|---|
-| `/console/` | Prompts for a token if needed, then shows the console home. |
-| `/console/monitor/` | View the host load and click a screenshot to interact with that screen. |
-| `/console/clipboard/` | Read from or send to the container's clipboard beside VNC, and copy to the local clipboard. |
-| `/console/vnc/#!?slot=HEADLESS-1` | View and control one screen over VNC. Unavailable with `auth: false`. |
-| `/console/terminal/` | Redirects to the console home. Choose a [named command](terminal.md#wayuse-run) there. |
-| `/console/opencode/` | Opens [opencode](opencode.md) at its own URL, signed in. |
-| `/console/vscode/` | Opens [VS Code](vscode.md) at its own URL, signed in. |
-| `/console/api/` | Try [API](api.md) requests and see the corresponding `wayuse` commands. |
+An image has a page only if it has what the page needs.
+
+| Page | Needs | What it is |
+|---|---|---|
+| `/console/` | | Prompts for a token if needed, then shows the console home. |
+| `/console/monitor/` | [A screen](container.md#without-a-screen) | View the host load and click a screenshot to interact with that screen. |
+| `/console/clipboard/` | A screen | Read from or send to the container's clipboard beside VNC, and copy to the local clipboard. |
+| `/console/vnc/#!?slot=HEADLESS-1` | A screen | View and control one screen over VNC. Unavailable with `auth: false`. |
+| `/console/terminal/` | `terminal.run` | Redirects to the console home. Choose a [named command](terminal.md#wayuse-run) there. |
+| `/console/opencode/` | `apps.opencode` | Opens [opencode](opencode.md) at its own URL, signed in. |
+| `/console/vscode/` | `apps.vscode` | Opens [VS Code](vscode.md) at its own URL, signed in. |
+| `/console/api/` | `console.apiTools`, on by default | Try [API](api.md) requests and see the corresponding `wayuse` commands. |
 
 Open Menu in the header to switch pages or return to Console Home. The menu lists screens, commands from `terminal.run`, API Tools and the installed apps. Empty groups are omitted.
-
-An image has `/console/terminal/` only with `terminal.run`. It has `/console/opencode/` and `/console/vscode/` only with `apps.opencode` and `apps.vscode`. It has `/console/api/` unless `console.apiTools` is false. The pages of the screens are left out of an image [without a screen](container.md#without-a-screen).
 
 Set `console: false` to serve only the API and leave `htdocs/` empty.
 
