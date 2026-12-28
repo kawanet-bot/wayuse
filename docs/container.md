@@ -233,7 +233,7 @@ WAYUSE_SCREEN_OUTPUTS=2 docker compose --env-file ~/.config/wayuse/server.env up
 This starts two screens. The generated service passes only the public key to the container.
 
 Configure port mappings with `docker.ports` and the container hostname with `docker.hostname` or `docker.uts`.
-For example, `"0.0.0.0:9580:9580"` publishes the server on every host interface.
+For example, `"0.0.0.0:9580:9580"` lets other machines on your network use the server.
 
 The service is `wayuse`. Compose uses the volume key `home_wayuse` to refer to the [home volume](#home-volume):
 
