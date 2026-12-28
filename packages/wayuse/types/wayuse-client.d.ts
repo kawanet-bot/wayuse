@@ -313,6 +313,8 @@ export declare namespace WayuseClient {
         res?: string[]
         /** Ends after these milliseconds. Default: when the tab closes. */
         time?: number
+        /** Ends once this many of the requests have a response or have failed. A redirect counts as a response. Default: no limit. */
+        maxCount?: number
     }
 
     /** A message of the WebSocket at /app/chrome/inspect, as text, from the server. It has one of start, request, response and failure. */

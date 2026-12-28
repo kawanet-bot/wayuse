@@ -111,6 +111,51 @@ describe(TITLE, () => {
         assert.deepEqual((received as Message[]).map(({no, body}) => [no, body]), [[0, undefined], [1, undefined], [1, undefined]])
     })
 
+    it("ends at the last of the responses asked for, and counts a failure too", async t => {
+        const {started, received, closed, request, response, event, connections} = await setup(t, {tab: TAB.id, url: ["*/api/*"], maxCount: 3})
+        await started()
+        request("other", 1, "GET", "https://example.com/other")
+        response("other", 2)
+        for (const id of ["A", "B", "C", "D", "E"]) request(id, 3, "GET", `https://example.com/api/${id}`)
+        response("B", 4)
+        // It fails after its response, and is one all the same.
+        event("Network.loadingFailed", {requestId: "B", timestamp: 5, errorText: "net::ERR_ABORTED"})
+        event("Network.loadingFailed", {requestId: "A", timestamp: 6, errorText: "net::ERR_FAILED"})
+        response("D", 7)
+        response("C", 8)
+        response("E", 9)
+        assert.equal(await closed, "1000")
+        const answers = (received as Message[]).filter(({response, failure}) => response || failure)
+        assert.deepEqual(answers.map(({no, failure}) => [no, failure]), [[3, undefined], [3, "net::ERR_ABORTED"], [2, "net::ERR_FAILED"], [5, undefined]])
+        await waitFor(() => connections() === 0)
+        assert.equal(connections(), 0)
+    })
+
+    it("waits for the body of the last response, and sends nothing of the others", async t => {
+        const {started, received, closed, request, response, event} = await setup(t, {tab: TAB.id, res: ["*"], maxCount: 1}, {B: {body: "answer"}})
+        await started()
+        request("A", 1, "GET", "https://example.com/events")
+        response("A", 2)
+        request("B", 3, "GET", "https://example.com/")
+        response("B", 4)
+        event("Network.loadingFinished", {requestId: "B"})
+        assert.equal(await closed, "1000")
+        assert.deepEqual(received.slice(1).map(message => (typeof message === "string" ? message : [message.no, message.body])), [[1, undefined], [2, undefined], [2, true], "[answer]"])
+    })
+
+    it("counts each response of a redirect", async t => {
+        const {started, received, closed, request, response, event} = await setup(t, {tab: TAB.id, maxCount: 2})
+        await started()
+        request("A", 1, "GET", "https://example.com/")
+        event("Network.requestWillBeSent", {
+            requestId: "A", timestamp: 2, wallTime: EPOCH / 1000 + 2, request: {method: "GET", url: "https://example.com/home", headers: {}},
+            redirectHasExtraInfo: false, redirectResponse: {status: 302, statusText: "Found", headers: {}},
+        })
+        response("A", 3)
+        assert.equal(await closed, "1000")
+        assert.deepEqual((received as Message[]).flatMap(({no, response}) => (response ? [[no, response.status]] : [])), [[1, 302], [2, 200]])
+    })
+
     it("lets Chrome go as the client leaves", async t => {
         const {started, ws, connections, lines} = await setup(t, {tab: TAB.id})
         await started()
@@ -132,6 +177,9 @@ describe(TITLE, () => {
             [{tab: TAB.id, time: 0}, "Invalid time: 0 (1 to 2147483647)"],
             [{tab: TAB.id, time: 2147483648}, "Invalid time: 2147483648 (1 to 2147483647)"],
             [{tab: TAB.id, time: "10"}, "Invalid time: 10 (1 to 2147483647)"],
+            [{tab: TAB.id, maxCount: 0}, "Invalid maxCount: 0 (1 to 9007199254740991)"],
+            [{tab: TAB.id, maxCount: 1.5}, "Invalid maxCount: 1.5 (1 to 9007199254740991)"],
+            [{tab: TAB.id, maxCount: "1"}, "Invalid maxCount: 1 (1 to 9007199254740991)"],
         ]
         await Promise.all(refusals.map(async ([first, reason]) => {
             const {closed, sent, received} = await setup(t, first)
