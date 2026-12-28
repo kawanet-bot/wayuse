@@ -16,6 +16,7 @@ export const sshProxyCommand: CommandHandler = async (args, io) => {
         const ws = new WebSocket(url)
         ws.binaryType = "arraybuffer"
         let input: ExecInput | undefined
+        let opened = false
         let closed = false
         let failed = false
         let pending = 0
@@ -37,6 +38,7 @@ export const sshProxyCommand: CommandHandler = async (args, io) => {
         }
 
         ws.addEventListener("open", () => {
+            opened = true
             if (stdin.readableEnded) return ws.close()
             stdout.on?.("error", fail)
             input = pipeInput(ws, stdin, {high: 1024 * 1024, low: 256 * 1024, fail}, chunk => ws.send(chunk), () => ws.close())
@@ -55,7 +57,10 @@ export const sshProxyCommand: CommandHandler = async (args, io) => {
                 settle()
             })
         })
-        ws.addEventListener("error", () => fail(new Error(`could not connect to ${url}`)))
+        // An error after the open has a close event to tell of it.
+        ws.addEventListener("error", () => {
+            if (!opened) fail(new Error(`could not connect to ${url}`))
+        })
         ws.addEventListener("close", ({code, wasClean}) => {
             if (!wasClean || (code !== 1000 && code !== 1005)) return fail(new Error(`${url} closed (${code})`))
             closed = true
