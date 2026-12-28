@@ -217,7 +217,7 @@ describe(TITLE, () => {
         it("ends without a command in the reason, where the help is and exit code 95", async () => {
             const {code, stderr} = await server.run(["exec"])
             assert.equal(code, 95)
-            assert.match(stderr, /^exec takes a command\nwayuse \S+\. Run "wayuse help"/)
+            assert.match(stderr, /^exec takes a command\nwayuse \S+\. Run "wayuse exec --help"/)
         })
     })
 

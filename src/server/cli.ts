@@ -8,6 +8,7 @@ import {outputsProblemOf} from "../screen/outputs.ts"
 import type {ImageConfig} from "../terminal/image-config.ts"
 import {terminalProblemOf} from "../terminal/terminal-problem.ts"
 import {EnvFileError, loadEnvFiles} from "../utils/env-file.ts"
+import {soleOptionOf} from "../utils/sole-option.ts"
 import {createApp, defaultVncPort} from "./app.ts"
 import {createAuthTickets} from "./auth/auth-ticket.ts"
 import {DEFAULT_CONFIG, DEFAULT_HTDOCS, DEFAULT_PORT} from "./defaults.ts"
@@ -54,8 +55,6 @@ const readArgs = (args: string[]) => {
             config: {type: "string", short: "c", default: DEFAULT_CONFIG},
             htdocs: {type: "string", default: DEFAULT_HTDOCS},
             "env-file": {type: "string", multiple: true},
-            version: {type: "boolean", short: "v"},
-            help: {type: "boolean", short: "h"},
         },
     })
 
@@ -66,6 +65,17 @@ const readArgs = (args: string[]) => {
 }
 
 export const CLI: typeof declared.CLI = async ({args}) => {
+    const sole = soleOptionOf(args)
+    if (sole === "help") {
+        process.stdout.write(SERVER_USAGE)
+        return 0
+    }
+
+    if (sole === "version") {
+        process.stdout.write(`@wayuse/server ${VERSION}\n`)
+        return 0
+    }
+
     let options: ReturnType<typeof readArgs>
 
     try {
@@ -73,16 +83,6 @@ export const CLI: typeof declared.CLI = async ({args}) => {
     } catch (error) {
         process.stderr.write(`${(error as Error).message}\n@wayuse/server ${VERSION}. Run "wayuse-server --help" for the options.\n`)
         return EXIT_USAGE
-    }
-
-    if (options.help) {
-        process.stdout.write(SERVER_USAGE)
-        return 0
-    }
-
-    if (options.version) {
-        process.stdout.write(`@wayuse/server ${VERSION}\n`)
-        return 0
     }
 
     // Ahead of the keys below, which the environment of the container carries.

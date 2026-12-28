@@ -54,7 +54,7 @@ Usage: wayuse <command> [options]
 
 Container:
   build [options]                 generate Docker build files with @wayuse/build
-  help [build]                    show this help or the build options
+  help                            show this help
   config                          show the server configuration
   status                          show host load and memory
   auth me                         show the current token's claims
@@ -70,6 +70,7 @@ Screens and clipboard:
                                   click at screen coordinates
   slot key <keys> [--slot <slot>] send keys, e.g. "ctrl+l .. ctrl+v .. Return"
   slot vnc [--slot <slot>]        print the VNC WebSocket URL and ticket subprotocols
+  --slot defaults to the first screen.
   clipboard get [--format text|json]
                                   read clipboard text
   clipboard set                   copy text from stdin to the clipboard
@@ -134,7 +135,7 @@ Options:
   --env-file <file>               load variables from a file after the command
   --format <format>               the first format listed for each command is the default
   -v, --version                   show the client version
-  -h, --help                      show this help
+  -h, --help                      show this help, or the help of the command before it
 
 Environment (client commands read default.env if no profile or file is given):
   WAYUSE_URL                      server URL (default: http://127.0.0.1:9580/)

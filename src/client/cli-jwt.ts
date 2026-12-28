@@ -4,7 +4,7 @@ import {DEFAULT_AUDIENCE} from "../jwt/jwt-format.ts"
 import {generateKeyPair, publicKeyOf, signJwt} from "../jwt/jwt-sign.ts"
 import {DEFAULT_URL} from "./cli-api.ts"
 import {type Format, formatOf} from "./cli-format.ts"
-import {type CommandHandler, ENV_FILE_OPTION, EXIT_FAILURE, type Env, UsageError, jsonOf, writeOutput} from "./cli-io.ts"
+import {type CommandHandler, ENV_FILE_OPTION, EXIT_FAILURE, type Env, UsageError, jsonOf, unknownCommand, writeOutput} from "./cli-io.ts"
 import {withEnvFiles} from "./cli-profile.ts"
 
 const OPTIONS = {
@@ -61,7 +61,7 @@ const runJwt = (command: string | undefined, {sub, aud, claim, format}: {sub?: s
         return `${jwt}\n`
     }
 
-    throw new UsageError(`unknown command: jwt ${command ?? ""}`)
+    throw unknownCommand("jwt", command)
 }
 
 /** The jwt commands, which need the keys and never the server. */

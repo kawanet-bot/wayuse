@@ -4,7 +4,7 @@ import type {WayuseClient} from "wayuse"
 import {clientOf} from "./cli-api.ts"
 import {runCookie} from "./cli-chrome-cookie.ts"
 import {type Format, formatOf} from "./cli-format.ts"
-import {type CLIIO, type CommandHandler, ENV_FILE_OPTION, UsageError, pointOf, printJson, soleOf, writeOutput} from "./cli-io.ts"
+import {type CLIIO, type CommandHandler, ENV_FILE_OPTION, UsageError, pointOf, printJson, soleOf, unknownCommand, writeOutput} from "./cli-io.ts"
 import {withEnvFiles} from "./cli-profile.ts"
 
 type Client = WayuseClient.Client
@@ -95,7 +95,7 @@ const runChrome = async (client: Client, command: string | undefined, args: stri
 
     if (command === "cookie") return runCookie(client, args, () => tabIdOf(client, values.tab), values.format, io)
 
-    throw new UsageError(`unknown command: chrome ${command ?? ""}`)
+    throw unknownCommand("chrome", command)
 }
 
 /** The chrome commands, for an image that has Chrome. */

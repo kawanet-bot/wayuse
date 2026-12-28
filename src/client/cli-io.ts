@@ -40,7 +40,13 @@ export interface CLIIO {
     readonly load?: (name: string) => Promise<CommandPackage>
 }
 
-/** A package that holds a subcommand. Its CLI() takes the arguments after the subcommand, and resolves to the exit code. */
+/**
+ * A package that holds a subcommand. Its CLI() takes the arguments after the subcommand, and resolves to the exit code.
+ *
+ * - `--help`, `-h`: alone, prints its help on STDOUT.
+ * - `--version`, `-v`: alone, prints its version on STDOUT.
+ * - `--env-file <file>`: reads variables from a file, and may repeat. The files of --profile come this way too.
+ */
 export interface CommandPackage {
     CLI(options: {args: string[]}): Promise<number>
 }
@@ -57,6 +63,14 @@ export const ENV_FILE_OPTION = {
 /** Wrong arguments: they end in the reason, where the help is, and EXIT_FAILURE. */
 export class UsageError extends Error {
 }
+
+/** A command without its subcommand. It ends in the help of the command, which lists them. */
+export class NoSubcommandError extends Error {
+}
+
+/** The error for a word that the command does not have, or for none. */
+export const unknownCommand = (command: string, word: string | undefined): Error =>
+    (word == null ? new NoSubcommandError(`${command} takes a command`) : new UsageError(`unknown command: ${command} ${word}`))
 
 // The only item of a list. Otherwise the command fails and shows the items to choose from.
 export const soleOf = <T>(items: T[], heading: string, lineOf: (item: T) => string): T => {

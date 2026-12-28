@@ -92,7 +92,7 @@ describe(TITLE, () => {
             const {code, stdout, stderr} = await run(args, {}, fetch)
             assert.equal(code, 95, args.join(" "))
             assert.equal(stdout, "", args.join(" "))
-            assert.match(stderr, / takes (no )?--format.*\nwayuse \S+\. Run "wayuse help"/, args.join(" "))
+            assert.match(stderr, new RegExp(` takes (no )?--format.*\\nwayuse \\S+\\. Run "wayuse ${args[0]} --help"`), args.join(" "))
         }
     })
 })
