@@ -3,19 +3,30 @@
 import {DEFAULT_AUDIENCE} from "../jwt/jwt-format.ts"
 import {DEFAULT_URL} from "./cli-api.ts"
 
-export const CLIENT_USAGE = `
-Usage: wayuse <command> [options]
-       wayuse --profile <name> <command> [options]
-
-Container:
-  build [options]                 generate Docker build files with @wayuse/build
-  help [build]                    show this help or the build options
+// The lines of each command, for its own --help and for the usage of all.
+const COMMANDS = {
+    config: {
+        args: "[options]",
+        lines: `
   config                          show the server configuration
+`,
+    },
+    status: {
+        args: "[options]",
+        lines: `
   status                          show host load and memory
+`,
+    },
+    auth: {
+        args: "<command> [options]",
+        lines: `
   auth me                         show the current token's claims
   auth ticket                     issue a one-time WebSocket ticket
-
-Screens and clipboard:
+`,
+    },
+    slot: {
+        args: "<command> [options]",
+        lines: `
   slot list                       list screens
   slot show [--slot <slot>]       show one screen and its windows
   slot capture [--slot <slot>] [-o <file>]
@@ -25,11 +36,19 @@ Screens and clipboard:
                                   click at screen coordinates
   slot key <keys> [--slot <slot>] send keys, e.g. "ctrl+l .. ctrl+v .. Return"
   slot vnc [--slot <slot>]        print the VNC WebSocket URL and ticket subprotocols
+`,
+    },
+    clipboard: {
+        args: "<command> [options]",
+        lines: `
   clipboard get [--format text|json]
                                   read clipboard text
   clipboard set                   copy text from stdin to the clipboard
-
-Chrome:
+`,
+    },
+    chrome: {
+        args: "<command> [options]",
+        lines: `
   chrome list                     list tabs
   chrome open <url> [--slot <slot>] [--size <width>x<height>] [--context temporary]
                     [--new-window] [--wait <event|msec>]
@@ -59,20 +78,46 @@ Chrome:
   --slot defaults to the first screen. Omit --tab when only one tab is open.
   --wait accepts a CDP event such as load or networkAlmostIdle, or milliseconds.
   For open, click and eval, the event is of the resulting navigation.
-
-Terminal:
+`,
+    },
+    exec: {
+        args: "[options] <command> [<arg>...]",
+        lines: `
   exec [-t] [-w <dir>] <command> [<arg>...]
                                   run a command and return its exit code
   -t, --tty                       allocate a terminal
   -w, --workdir <dir>             set the working directory (absolute container path)
+`,
+    },
+    run: {
+        args: "[options] [<name>]",
+        lines: `
   run [<name>]                    list named commands or start one in a terminal
+`,
+    },
+    ssh: {
+        args: "[<ssh option>...] [<user>@]<host> [<command>]",
+        lines: `
   ssh [<ssh option>...] [<user>@]<host> [<command>]
                                   connect over SSH, with any options of your ssh command
                                   -p defaults to 9580, and a port ending in 443 uses HTTPS
+`,
+    },
+    "ssh-key": {
+        args: "<command> [options]",
+        lines: `
   ssh-key add <file>              add an SSH public key file to the container
+`,
+    },
+    "ssh-proxy": {
+        args: "[options]",
+        lines: `
   ssh-proxy                       connect OpenSSH to the container as a ProxyCommand
-
-Tokens:
+`,
+    },
+    jwt: {
+        args: "<command> [options]",
+        lines: `
   jwt keygen [--format env|json] [-o <file>]
                                   generate an Ed25519 key pair
   jwt public-key [--format env|text|json] [-o <file>]
@@ -81,7 +126,30 @@ Tokens:
            [--format text|env|url|json] [-o <file>]
                                   sign a JWT (default audience: ${DEFAULT_AUDIENCE})
                                   use --format url for a console sign-in link
+`,
+    },
+}
 
+export type Command = keyof typeof COMMANDS
+
+const linesOf = (...names: Command[]) => names.map(name => COMMANDS[name].lines.slice(1)).join("")
+
+export const CLIENT_USAGE = `
+Usage: wayuse <command> [options]
+       wayuse --profile <name> <command> [options]
+
+Container:
+  build [options]                 generate Docker build files with @wayuse/build
+  help [build]                    show this help or the build options
+${linesOf("config", "status", "auth")}
+Screens and clipboard:
+${linesOf("slot", "clipboard")}
+Chrome:
+${linesOf("chrome")}
+Terminal:
+${linesOf("exec", "run", "ssh", "ssh-key", "ssh-proxy")}
+Tokens:
+${linesOf("jwt")}
 Options:
   -o, --output <file>             write to a file or use - for stdout (default)
                                   JWT commands require a new file
