@@ -4,10 +4,10 @@ import {STDERR, STDOUT} from "../api/exec-protocol.ts"
 import {hasRun} from "../config/features.ts"
 import {createOutputFlow} from "../terminal/output-flow.ts"
 import {optionsLength} from "../utils/options-length.ts"
-import {clientOf} from "./cli-api.ts"
+import {clientOf, webSocketOf} from "./cli-api.ts"
 import {type ExecInput, sendInput} from "./cli-exec-input.ts"
 import {type ExecTerminal, openTerminal} from "./cli-exec-tty.ts"
-import {type CLIIO, type CommandHandler, ENV_FILE_OPTION, EXIT_FAILURE, type Output, UsageError} from "./cli-io.ts"
+import {type CLIIO, type CommandHandler, ENV_FILE_OPTION, EXIT_FAILURE, EXIT_SIGPIPE, type Output, UsageError} from "./cli-io.ts"
 import {withEnvFiles} from "./cli-profile.ts"
 
 const OPTIONS = {
@@ -29,9 +29,6 @@ const disabled = (name: Target["name"]) => `terminal.${name} is not enabled in t
 const HIGH_WATER = 1024 * 1024
 const LOW_WATER = 256 * 1024
 
-// An output closed first, as by `head`, ends exec as SIGPIPE ends a command. It is no failure of wayuse.
-const EXIT_SIGPIPE = 141
-
 /**
  * Where the command starts among the arguments after exec. It takes its own options, which wayuse does not read.
  */
@@ -41,14 +38,10 @@ export const commandAt = (args: string[], options: ParseArgsOptionsConfig): numb
     return args[at] === "--" ? at + 1 : at
 }
 
-// The DOM declaration omits the headers supported by Node.js.
-const NodeWebSocket = WebSocket as typeof WebSocket & {new(url: string, options: {headers: Record<string, string>}): WebSocket}
-
 // Node.js's WebSocket tells neither the status of a refusal nor closes after it, so the error alone settles it.
 const execOf = (url: string, target: Target, io: CLIIO) => new Promise<ExecExit | undefined>(resolve => {
     const {tty = false} = target
-    const token = io.env.WAYUSE_JWT
-    const ws = new NodeWebSocket(url, {headers: token ? {authorization: `Bearer ${token}`} : {}})
+    const ws = webSocketOf(io, url)
     ws.binaryType = "arraybuffer"
     let opened = false
     let exit: ExecExit | undefined

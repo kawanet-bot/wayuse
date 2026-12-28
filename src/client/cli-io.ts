@@ -8,6 +8,9 @@ export type Env = Record<string, string | undefined>
 // Any failure of wayuse itself. Commands, shells and docker seldom use 95, so it stands apart from a code that exec passes on.
 export const EXIT_FAILURE = 95
 
+// An output closed first, as by `head`, ends a command as SIGPIPE does. It is no failure of wayuse.
+export const EXIT_SIGPIPE = 141
+
 /** Where a command line writes, such as process.stdout. The callback of a write tells when its bytes are out. */
 export interface Output {
     write(data: string | Uint8Array, callback?: (error?: Error | null) => void): unknown

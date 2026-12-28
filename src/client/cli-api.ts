@@ -18,6 +18,15 @@ const OPTIONS = {
 /** The client of the server the environment names. */
 export const clientOf = (io: CLIIO): Client => createClient({url: io.env.WAYUSE_URL || DEFAULT_URL, token: io.env.WAYUSE_JWT, fetch: io.fetch})
 
+// The DOM declaration omits the headers supported by Node.js.
+const NodeWebSocket = WebSocket as typeof WebSocket & {new(url: string, options: {headers: Record<string, string>}): WebSocket}
+
+/** A WebSocket of the server, with the token the environment has. */
+export const webSocketOf = (io: CLIIO, url: string): WebSocket => {
+    const token = io.env.WAYUSE_JWT
+    return new NodeWebSocket(url, {headers: token ? {authorization: `Bearer ${token}`} : {}})
+}
+
 const parseBasic = (group: string, args: string[], io: CLIIO) => {
     const {positionals, values} = parseArgs({args, allowPositionals: true, options: OPTIONS})
     const client = clientOf(withEnvFiles(io, values["env-file"]))
