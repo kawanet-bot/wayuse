@@ -3,6 +3,7 @@ import {basename, dirname, join, resolve} from "node:path"
 import {pathToFileURL} from "node:url"
 import {parseArgs} from "node:util"
 import {EnvFileError, loadEnvFiles} from "../utils/env-file.ts"
+import {soleOptionOf} from "../utils/sole-option.ts"
 import {resolveConfig} from "./config.ts"
 import {ConfigError} from "./config/config-check.ts"
 import {consoleTerserOf, consoleVarsOf} from "./config/config-console.ts"
@@ -24,8 +25,6 @@ const readArgs = (args: string[]) => parseArgs({
         config: {type: "string", short: "c"},
         dir: {type: "string", short: "d"},
         "env-file": {type: "string", multiple: true},
-        version: {type: "boolean", short: "v"},
-        help: {type: "boolean", short: "h"},
     },
 }).values
 
@@ -45,22 +44,23 @@ const loadConfig = async (file: string): Promise<unknown> => {
 }
 
 export const CLI: typeof declared.CLI = async ({args}) => {
+    const sole = soleOptionOf(args)
+    if (sole === "help") {
+        process.stdout.write(BUILD_USAGE)
+        return 0
+    }
+
+    if (sole === "version") {
+        process.stdout.write(`@wayuse/build ${VERSION}\n`)
+        return 0
+    }
+
     let options: ReturnType<typeof readArgs>
 
     try {
         options = readArgs(args)
     } catch (error) {
         return usageError((error as Error).message)
-    }
-
-    if (options.help) {
-        process.stdout.write(BUILD_USAGE)
-        return 0
-    }
-
-    if (options.version) {
-        process.stdout.write(`@wayuse/build ${VERSION}\n`)
-        return 0
     }
 
     // Ahead of the configuration, which is a module of its own and may read the environment.
