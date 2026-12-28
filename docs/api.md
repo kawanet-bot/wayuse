@@ -80,7 +80,7 @@ An image built with `apps.opencode` or `apps.vscode` runs the application on a p
 
 | WebSocket | Enabled by | What it carries |
 |---|---|---|
-| `/wayvnc/HEADLESS-1` | [a screen](container.md#without-a-screen) | The screen over VNC, for a client such as noVNC. |
+| `/wayvnc/HEADLESS-1` | [`screen.outputs`](container.md#without-a-screen) | The screen over VNC, for a client such as noVNC. |
 | `/exec` | `terminal.exec` | A command with the arguments the client gives, with pipes or a TTY. |
 | `/run` | `terminal.run` | A command of the configuration by its name, always with a TTY. |
 | `/ssh` | `terminal.ssh` | OpenSSH with public key authentication. |
