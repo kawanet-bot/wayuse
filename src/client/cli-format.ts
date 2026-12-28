@@ -13,6 +13,7 @@ const FORMATS: Record<string, Format[]> = {
     "chrome capture": [],
     "chrome cookie get": ["text", "json"],
     "chrome html": ["text"],
+    "chrome inspect": [],
     "chrome eval": ["json", "text"],
     "jwt keygen": ["env", "json"],
     "jwt public-key": ["env", "text", "json"],

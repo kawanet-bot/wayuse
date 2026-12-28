@@ -3,13 +3,14 @@ import {parseArgs} from "node:util"
 import type {WayuseClient} from "wayuse"
 import {clientOf} from "./cli-api.ts"
 import {runCookie} from "./cli-chrome-cookie.ts"
+import {type InspectValues, runInspect} from "./cli-chrome-inspect.ts"
 import {type Format, formatOf} from "./cli-format.ts"
 import {type CLIIO, type CommandHandler, ENV_FILE_OPTION, UsageError, pointOf, printJson, soleOf, unknownCommand, writeOutput} from "./cli-io.ts"
 import {withEnvFiles} from "./cli-profile.ts"
 
 type Client = WayuseClient.Client
 
-interface ChromeValues {
+interface ChromeValues extends InspectValues {
     format?: Format
     output?: string
     slot?: string
@@ -32,6 +33,12 @@ const OPTIONS = {
     wait: {type: "string"},
     tab: {type: "string"},
     button: {type: "string"},
+    time: {type: "string"},
+    url: {type: "string", multiple: true},
+    header: {type: "string", multiple: true},
+    query: {type: "string", multiple: true},
+    req: {type: "string", multiple: true},
+    res: {type: "string", multiple: true},
 } as const
 
 // Tabs have no order to pick a first by, so only a single one goes unnamed.
@@ -59,7 +66,7 @@ const captureSizeOf = (size: string | undefined): Pick<WayuseClient.ChromeCaptur
     return {width: Number(width), height, scale: scale == null ? undefined : Number(scale)}
 }
 
-const runChrome = async (client: Client, command: string | undefined, args: string[], values: ChromeValues, io: CLIIO): Promise<void> => {
+const runChrome = async (client: Client, command: string | undefined, args: string[], values: ChromeValues, io: CLIIO): Promise<number | void> => {
     const {wait} = values
     if (command === "list") return printJson(io, await client.getChromeTabs())
 
@@ -95,15 +102,20 @@ const runChrome = async (client: Client, command: string | undefined, args: stri
 
     if (command === "cookie") return runCookie(client, args, () => tabIdOf(client, values.tab), values.format, io)
 
+    if (command === "inspect") {
+        if (args.length) throw new UsageError("chrome inspect takes no argument, and --url chooses the requests")
+        return runInspect(client, () => tabIdOf(client, values.tab), values, io)
+    }
+
     throw unknownCommand("chrome", command)
 }
 
 /** The chrome commands, for an image that has Chrome. */
 export const chromeCommand: CommandHandler = async (args, io) => {
     const {positionals: [command, ...rest], values} = parseArgs({args, allowPositionals: true, options: OPTIONS})
-    const client = clientOf(withEnvFiles(io, values["env-file"]))
+    io = withEnvFiles(io, values["env-file"])
+    const client = clientOf(io)
     // The formats of chrome cookie differ by what follows it.
     const format = formatOf(["chrome", command, command === "cookie" && rest[0]].filter(Boolean).join(" "), values.format)
-    await runChrome(client, command, rest, {...values, format}, io)
-    return 0
+    return await runChrome(client, command, rest, {...values, format}, io) ?? 0
 }

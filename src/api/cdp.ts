@@ -35,6 +35,8 @@ export const createCDP = (ws: WebSocket): CDP => {
 
     return {
         send: (method, params = {}, sessionId) => new Promise((resolve, reject) => {
+            // A closed WebSocket drops what it is given and says nothing.
+            if (ws.readyState !== ws.OPEN) return reject(new Error(`${method}: CDP closed`))
             const id = ++seq
             waiting.set(id, {resolve, reject, method})
             ws.send(JSON.stringify({id, method, params, sessionId}))
