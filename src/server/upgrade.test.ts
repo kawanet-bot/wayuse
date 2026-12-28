@@ -58,7 +58,7 @@ describe(TITLE, () => {
         await new Promise(resolve => wayvnc.close(resolve))
     })
 
-    for (const path of ["/exec", "/run", "/wayvnc/HEADLESS-1", "/app/chrome/devtools/browser"]) {
+    for (const path of ["/exec", "/run", "/wayvnc/HEADLESS-1", "/app/chrome/devtools/browser", "/app/chrome/inspect"]) {
         it(`accepts a Bearer token or a ticket at ${path}, never both`, async () => {
             const url = `http://${origin}${path}`
             const protocols = `v1.wayuse, ticket.${tickets.issue()}`
@@ -167,7 +167,7 @@ describe(TITLE, () => {
         try {
             const {port} = other.address() as net.AddressInfo
             assert.equal(await statusOf(`http://127.0.0.1:${port}/ssh`), 101)
-            for (const path of ["/ssh/", "/ssh?command=id", "/exec", "/run", "/wayvnc/HEADLESS-1", "/app/chrome/devtools/browser"]) {
+            for (const path of ["/ssh/", "/ssh?command=id", "/exec", "/run", "/wayvnc/HEADLESS-1", "/app/chrome/devtools/browser", "/app/chrome/inspect"]) {
                 const url = `http://127.0.0.1:${port}${path}`
                 assert.equal(await statusOf(url), 404)
                 assert.equal(await statusOf(url, undefined, bearer), 404)
@@ -178,15 +178,17 @@ describe(TITLE, () => {
         }
     })
 
-    it("has no /app/chrome/devtools/browser in an image without Chrome", async () => {
+    it("has no WebSocket under /app/chrome/ in an image without Chrome", async () => {
         const noChrome = resolveConfig({auth: {audience: auth.audience}}, "wayuse.config.ts")
         const other = http.createServer().on("upgrade", await createUpgradeHandler({config: noChrome, auth, tickets, vncPort: () => 9, log: () => 0}))
         await new Promise<void>(resolve => other.listen(0, "127.0.0.1", resolve))
         try {
             const {port} = other.address() as net.AddressInfo
             const ticket = tickets.issue()
-            assert.equal(await statusOf(`http://127.0.0.1:${port}/app/chrome/devtools/browser`, `v1.wayuse, ticket.${ticket}`), 404)
-            assert.equal(await statusOf(`http://127.0.0.1:${port}/app/chrome/devtools/browser`, undefined, bearer), 404)
+            for (const path of ["/app/chrome/devtools/browser", "/app/chrome/inspect"]) {
+                assert.equal(await statusOf(`http://127.0.0.1:${port}${path}`, `v1.wayuse, ticket.${ticket}`), 404)
+                assert.equal(await statusOf(`http://127.0.0.1:${port}${path}`, undefined, bearer), 404)
+            }
             assert.equal(tickets.take(ticket), true)
         } finally {
             other.close()
@@ -207,7 +209,7 @@ describe(TITLE, () => {
 
     it("answers 404 for unknown paths and leaves the ticket unused", async () => {
         const ticket = tickets.issue()
-        for (const path of ["/", "/nosuch", "/ssh", "/exec/", "/run/", "/wayvnc", "/app/chrome/devtools/browser/", "/app/chrome/devtools/page/1"]) {
+        for (const path of ["/", "/nosuch", "/ssh", "/exec/", "/run/", "/wayvnc", "/app/chrome/devtools/browser/", "/app/chrome/devtools/page/1", "/app/chrome/inspect/"]) {
             assert.equal(await statusOf(`http://${origin}${path}`, `v1.wayuse, ticket.${ticket}`), 404, path)
         }
         const socket = await socketOf(`http://${origin}/exec`, `v1.wayuse, ticket.${ticket}`)

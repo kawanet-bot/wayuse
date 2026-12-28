@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import {describe, it} from "node:test"
 import {type Exchange, createExchanges} from "./inspect-exchanges.ts"
 
-const TITLE = "client/inspect-exchanges.test.ts"
+const TITLE = "server/chrome/inspect-exchanges.test.ts"
 
 describe(TITLE, () => {
     // The clock is 1000 seconds ahead of the time of Chrome.

@@ -162,6 +162,35 @@ Chrome does not report everything:
 - A response that never ends, such as server-sent events, has no body.
 - A window that the page opens is another tab.
 
+### Messages
+
+A program can have the same from `ws://<host>/app/chrome/inspect`. It sends what it wants in the first message, as text. All but `tab` may be left out:
+
+```json
+{"tab": "<id>", "url": ["*/api/*"], "header": ["set-cookie"], "req": ["*"], "res": ["application/json"], "time": 10000}
+```
+
+The server then sends what happens, as text. `time` is in milliseconds, and `no` is the number of the request:
+
+```json
+{"time": 1798471751427, "no": 0, "start": {"url": "https://example.com/login"}}
+{"time": 1798471751530, "no": 1, "request": {"method": "POST", "url": "https://example.com/login", "headers": []}, "body": true}
+{"time": 1798471751533, "no": 1, "response": {"status": 302, "statusText": "Found", "protocol": "http/1.1", "headers": [["set-cookie", "sid=abc"]]}}
+{"time": 1798471751600, "no": 2, "failure": "net::ERR_CONNECTION_REFUSED"}
+```
+
+A `url` has its whole query, which `wayuse chrome inspect` hides. Mind the tokens in it before you save a message.
+
+After a message with `"body": true`, the next message is that body, as binary. `"body": false` stands for one that Chrome does not have.
+
+The server closes the WebSocket with one of these codes:
+
+| Code | Reason |
+|---|---|
+| `1000` | The time is up, or the tab has closed. |
+| `1008` | The first message is wrong, or there is no such tab. |
+| `1011` | Chrome is not running, or it has gone away. |
+
 ## DEVTOOLS
 
 Puppeteer and Playwright connect to Chrome at `ws://<host>/app/chrome/devtools/browser`, on the port of the server.

@@ -7,108 +7,71 @@ import {tmpdir} from "node:os"
 import {join} from "node:path"
 import {PassThrough} from "node:stream"
 import {describe, it, type TestContext} from "node:test"
-import {type WebSocket, WebSocketServer} from "ws"
 import {waitFor} from "../test-utils/fake-chrome.ts"
+import {EPOCH, TAB, createInspectServer, type Answers} from "../test-utils/inspect-server.ts"
 import type {Output} from "./cli-io.ts"
 import {runCLI} from "./cli.ts"
 
 const TITLE = "client/cli-chrome-inspect.test.ts"
 
-const TAB = {id: "T", target: {type: "page", url: "https://example.com/login?next=1", title: ""}}
-const EPOCH = Date.UTC(2026, 0, 2) / 1000
-const at = (sec: number) => new Date((EPOCH + sec) * 1000).toISOString()
+const at = (sec: number) => new Date(EPOCH + sec * 1000).toISOString()
 
 describe(TITLE, () => {
-    // A Chrome behind the relay. It answers every command, and a test sends the events.
-    const setup = async (t: TestContext, results: Record<string, object | Error> = {}) => {
-        const server = http.createServer()
-        const wss = new WebSocketServer({server})
-        t.after(() => {
-            for (const ws of wss.clients) ws.terminate()
-            server.close()
-        })
-        await once(server.listen(0, "127.0.0.1"), "listening")
-        const sent: string[] = []
-        const headers: http.IncomingHttpHeaders[] = []
-        const paths: string[] = []
-        let chrome: WebSocket | undefined
-        wss.on("connection", (ws, req) => {
-            chrome = ws
-            headers.push(req.headers)
-            paths.push(req.url!)
-            ws.on("message", async data => {
-                const {id, method, sessionId, params} = JSON.parse(String(data))
-                sent.push(`${sessionId ?? "-"} ${method}`)
-                const result = results[params.requestId ?? method] ?? (method === "Target.attachToTarget" ? {sessionId: "page"} : {})
-                if (method === "Network.getRequestPostData") await new Promise(resolve => setTimeout(resolve, 20))
-                ws.send(JSON.stringify(result instanceof Error ? {id, error: {message: result.message}} : {id, result}))
-            })
-        })
-
+    // The command against the WebSocket of the server, with a stand-in for Chrome behind it.
+    const setup = async (t: TestContext, answers?: Answers) => {
+        const chrome = await createInspectServer(t, answers)
         const requests: string[] = []
         const fetch = async (input: URL) => {
             requests.push(input.pathname)
-            return Response.json(input.pathname.endsWith("/tab/") ? {data: [TAB]} : TAB)
+            return Response.json({data: [TAB]})
         }
         const out = new PassThrough()
         const err = new PassThrough()
-        const url = `http://127.0.0.1:${(server.address() as net.AddressInfo).port}`
         const dir = await mkdtemp(join(tmpdir(), "wayuse-inspect-"))
         t.after(() => rm(dir, {recursive: true, force: true}))
         const envFile = join(dir, "test.env")
-        await writeFile(envFile, `WAYUSE_URL=${url}\nWAYUSE_JWT=token\n`)
+        await writeFile(envFile, `WAYUSE_URL=http://${chrome.origin}\nWAYUSE_JWT=${chrome.token}\n`)
         const run = (args: string[], stdout: Output = out) => runCLI(["chrome", "inspect", "--env-file", envFile, ...args], {env: {}, fetch, stdout, stderr: err})
         let text = ""
         out.on("data", chunk => {
             text += chunk
         })
-        const event = (method: string, params: object, sessionId?: string) => chrome!.send(JSON.stringify({method, params, sessionId}))
-        const request = (requestId: string, sec: number, method: string, url: string, more = {}, sessionId = "page") => event("Network.requestWillBeSent", {
-            requestId, timestamp: sec, wallTime: EPOCH + sec, request: {method, url, headers: {"Content-Type": "application/json"}, ...more},
-        }, sessionId)
-        const response = (requestId: string, sec: number, headers: object = {}, sessionId = "page") => event("Network.responseReceived", {
-            requestId, timestamp: sec, hasExtraInfo: false, response: {status: 200, statusText: "OK", protocol: "http/1.1", headers},
-        }, sessionId)
         return {
-            sent, headers, paths, requests, run, event, request, response, url,
+            ...chrome, requests, run,
             started: () => waitFor(() => /0000 \(start\)/.test(text)),
             // Without the line of the start, whose time is the one of this test.
             lines: () => text.replace(/^.*\n/, "").trimEnd().split("\n"),
             text: () => text,
             stderr: () => String(err.read() ?? ""),
-            close: () => event("Target.detachedFromTarget", {sessionId: "page"}),
-            hangUp: () => chrome!.close(1011, "gone"),
         }
     }
 
     it("tells the start with the page of the tab, and ends as the tab closes", async t => {
-        const {run, started, close, text, headers, paths, requests, sent} = await setup(t)
+        const {run, started, closeTab, text, requests} = await setup(t)
         const code = run([])
         await started()
         assert.match(text(), /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z 0000 \(start\) https:\/\/example\.com\/login\?\.\.\.\n$/)
-        close()
+        closeTab()
         assert.equal(await code, 0)
-        assert.equal(headers[0]!.authorization, "Bearer token")
-        assert.deepEqual(paths, ["/app/chrome/devtools/browser"])
-        assert.deepEqual(requests, ["/app/chrome/tab/", "/app/chrome/tab/T"])
-        assert.deepEqual(sent, ["- Target.attachToTarget", "page Network.enable", "page Target.setAutoAttach"])
+        assert.deepEqual(requests, ["/app/chrome/tab/"])
     })
 
     it("prints the lines alone without options", async t => {
-        const {run, started, event, request, response, close, lines} = await setup(t)
-        const code = run(["--tab", "T"])
+        const {run, started, event, request, response, closeTab, lines, requests} = await setup(t)
+        const code = run(["--tab", TAB.id])
         await started()
         request("A", 1, "GET", "https://example.com/?token=secret")
         response("A", 2, {"set-cookie": "sid=secret"})
         request("B", 3, "GET", "https://example.com/refused")
         event("Network.loadingFailed", {requestId: "B", timestamp: 4, errorText: "net::ERR_CONNECTION_REFUSED"}, "page")
-        close()
+        closeTab()
         assert.equal(await code, 0)
         assert.deepEqual(lines(), [`${at(1)} 0001 GET https://example.com/?...`, `${at(2)} 0001 < HTTP/1.1 200 OK`, `${at(3)} 0002 GET https://example.com/refused`, `${at(4)} 0002 < net::ERR_CONNECTION_REFUSED`])
+        assert.deepEqual(requests, [])
     })
 
     it("prints what the options choose, and keeps the order while a body is on its way", async t => {
-        const {run, started, event, request, response, close, lines} = await setup(t, {
+        const {run, started, event, request, response, closeTab, lines} = await setup(t, {
             A: {postData: "{\"id\":1}", body: "{\"ok\":true}\n", base64Encoded: false},
             B: {body: Buffer.from([0, 1, 2]).toString("base64"), base64Encoded: true},
             C: new Error("No resource with given identifier found"),
@@ -126,7 +89,7 @@ describe(TITLE, () => {
         event("Network.loadingFinished", {requestId: "C"}, "page")
         request("D", 7, "GET", "https://example.com/other")
         await waitFor(() => /0003 < \(no body\)/.test(lines().join("\n")))
-        close()
+        closeTab()
         assert.equal(await code, 0)
         // A body follows the lines of its own exchange.
         const blocks: Record<string, string[]> = {}
@@ -148,24 +111,6 @@ describe(TITLE, () => {
         assert.equal(blocks["0004"], undefined)
     })
 
-    it("watches a frame and a worker before they go on, and asks the session that has the body", async t => {
-        const {run, started, event, request, response, close, lines, sent} = await setup(t, {A: {body: "from worker"}})
-        const code = run(["--res", "*"])
-        await started()
-        event("Target.attachedToTarget", {sessionId: "worker", targetInfo: {type: "worker"}, waitingForDebugger: true}, "page")
-        await waitFor(() => sent.includes("worker Runtime.runIfWaitingForDebugger"))
-        assert.deepEqual(sent.filter(line => line.startsWith("worker")), ["worker Network.enable", "worker Target.setAutoAttach", "worker Runtime.runIfWaitingForDebugger"])
-        request("A", 1, "GET", "https://example.com/worker.js")
-        response("A", 2, {}, "worker")
-        event("Network.loadingFinished", {requestId: "A"}, "worker")
-        event("Target.detachedFromTarget", {sessionId: "worker"}, "page")
-        await waitFor(() => /from worker/.test(lines().join()))
-        assert.ok(sent.includes("worker Network.getResponseBody"))
-        close()
-        assert.equal(await code, 0)
-        assert.equal(lines().at(-1), "from worker")
-    })
-
     it("prints what is left as the time is up", async t => {
         const {run, started, request, response, lines} = await setup(t)
         const code = run(["--time", "300", "--res", "*"])
@@ -178,25 +123,41 @@ describe(TITLE, () => {
 
     it("refuses wrong arguments before any request", async t => {
         const {run, requests, stderr} = await setup(t)
-        for (const args of [["--time", "0"], ["--time", "1.5"], ["--time", "2147483648"], ["--time", "load"], ["https://example.com/"], ["--format", "json"]]) {
+        for (const args of [["--time", "1.5"], ["--time", "load"], ["--time", ""], ["--time", "9".repeat(400)], ["https://example.com/"], ["--format", "json"]]) {
             assert.equal(await run(args), 95, args.join(" "))
         }
         assert.deepEqual(requests, [])
-        assert.match(stderr(), /--time takes milliseconds from 1 to 2147483647: 0\n/)
+        assert.match(stderr(), /--time takes milliseconds: 1\.5\n/)
     })
 
-    it("fails as the connection is lost, and prints what it has", async t => {
-        const {run, started, request, response, event, hangUp, lines, stderr, url} = await setup(t)
+    it("tells why the server closed it", async t => {
+        const {run, stderr, origin} = await setup(t)
+        assert.equal(await run(["--tab", "T"]), 95)
+        assert.equal(stderr(), `ws://${origin}/app/chrome/inspect closed: 1008 Invalid tab: T\n`)
+        assert.equal(await run(["--time", "0"]), 95)
+        assert.match(stderr(), / closed: 1008 Invalid time: 0 \(1 to 2147483647\)\n/)
+    })
+
+    it("fails as Chrome goes away, and prints what it has", async t => {
+        const {run, started, request, response, crash, lines, stderr} = await setup(t)
         const code = run(["--res", "*"])
         await started()
         request("A", 1, "GET", "https://example.com/")
         response("A", 2)
-        await waitFor(() => lines().length === 1 && lines()[0] !== "")
-        event("Network.loadingFinished", {requestId: "A"}, "page")
-        hangUp()
+        await waitFor(() => lines()[0] !== "")
+        crash()
         assert.equal(await code, 95)
         assert.equal(lines()[1], `${at(2)} 0001 < HTTP/1.1 200 OK`)
-        assert.match(stderr(), new RegExp(`^${url.replace("http", "ws")}/app/chrome/devtools/browser closed: 1011 gone\n`))
+        assert.match(stderr(), / closed: 1011 Chrome closed the connection\n/)
+    })
+
+    it("tells a connection cut on the way from one refused", async t => {
+        const {run, started, cut, stderr, origin} = await setup(t)
+        const code = run([])
+        await started()
+        cut()
+        assert.equal(await code, 95)
+        assert.equal(stderr(), `ws://${origin}/app/chrome/inspect closed: 1006\n`)
     })
 
     it("fails where the server refuses the WebSocket", async t => {
@@ -207,12 +168,17 @@ describe(TITLE, () => {
         const err: string[] = []
         const code = await runCLI(["chrome", "inspect", "--tab", "T"], {
             env: {WAYUSE_URL: `http://127.0.0.1:${(server.address() as net.AddressInfo).port}`},
-            fetch: async () => Response.json(TAB),
-            stdout: {write: () => assert.fail("nothing to print")},
+            fetch: () => assert.fail("no request"),
+            stdout: {
+                write: (chunk, callback) => {
+                    assert.equal(chunk, "")
+                    callback?.()
+                },
+            },
             stderr: {write: chunk => err.push(String(chunk))},
         })
         assert.equal(code, 95)
-        assert.match(err.join(""), /\/app\/chrome\/devtools\/browser refused the WebSocket\n/)
+        assert.match(err.join(""), /\/app\/chrome\/inspect refused the WebSocket\n/)
     })
 
     // Like process.stdout on a pipe, which tells the error of every write, each a while after the write.

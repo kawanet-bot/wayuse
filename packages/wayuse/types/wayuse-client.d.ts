@@ -299,6 +299,51 @@ export declare namespace WayuseClient {
         wait?: string | number
     }
 
+    /** The first message of the WebSocket at /app/chrome/inspect, as text, from the client. */
+    interface ChromeInspectRequest {
+        /** The id of the tab. */
+        tab: string
+        /** Only the requests to these URLs. In this and in the other patterns, * stands for any characters and case does not matter. Default: every request. */
+        url?: string[]
+        /** The names of the headers to send. Default: none. */
+        header?: string[]
+        /** The Content-Types whose request bodies to send. Default: none. */
+        req?: string[]
+        /** The Content-Types whose response bodies to send. Default: none. */
+        res?: string[]
+        /** Ends after these milliseconds. Default: when the tab closes. */
+        time?: number
+    }
+
+    /** A message of the WebSocket at /app/chrome/inspect, as text, from the server. It has one of start, request, response and failure. */
+    interface ChromeInspectMessage {
+        /** When it happened, in milliseconds since the epoch. */
+        time: number
+        /** The number of the request, from 1. The start has 0. */
+        no: number
+        /** The recording has begun, on the page of this URL. The fragment is left out. */
+        start?: {url: string}
+        request?: {
+            method: string
+            url: string
+            headers: [name: string, value: string][]
+        }
+        response?: {
+            status: number
+            /** Empty over HTTP/2 and HTTP/3, which have none. */
+            statusText: string
+            /** As Chrome names it, such as "http/1.1" or "h2". */
+            protocol?: string
+            headers: [name: string, value: string][]
+            /** It came from the cache of Chrome. */
+            cached?: boolean
+        }
+        /** Why there is no response, or not all of it, such as "net::ERR_CONNECTION_REFUSED". */
+        failure?: string
+        /** true: the next message is the body, as binary. false: the body was asked for, and Chrome does not have it. */
+        body?: boolean
+    }
+
     /** The result of the Protocol's Runtime.evaluate, by value: a DOM element or a function has none. */
     interface ChromeEvaluateResult {
         type: string
