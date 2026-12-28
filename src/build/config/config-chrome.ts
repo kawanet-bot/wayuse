@@ -15,9 +15,9 @@ export const DEFAULT_POLICIES: Record<string, unknown> = {BrowserGuestModeEnable
 // Chrome has these before its start script sets apps.chrome.env. A value given for one would be ignored.
 const TAKEN_ENV = [...CONTAINER_ENV, ...Object.keys(CHROME_START_ENV), "LANG"]
 
-export const chromeOf = (value: unknown, screen: WayuseClient.Config["screen"]): WayuseClient.ChromeConfig => {
+export const chromeOf = (value: unknown, config: Partial<WayuseClient.Config>): WayuseClient.ChromeConfig => {
     const chrome = recordOf<WayuseBuild.ChromeConfig>(value, "config.apps.chrome", ["channel", "env", "policies", "userAgent"])
-    checkScreen("config.apps.chrome", screen)
+    checkScreen("config.apps.chrome", config)
 
     const channel = chrome.channel ?? "stable"
     if (!CHANNELS.includes(channel as typeof CHANNELS[number])) {

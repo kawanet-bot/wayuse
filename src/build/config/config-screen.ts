@@ -2,6 +2,7 @@
 
 import type {WayuseBuild} from "@wayuse/build"
 import type {WayuseClient} from "wayuse"
+import {hasScreen} from "../../config/features.ts"
 import {outputsProblemOf} from "../../screen/outputs.ts"
 import {ConfigError, recordOf, stringOf} from "./config-check.ts"
 
@@ -16,8 +17,8 @@ const DEFAULT_BG_COLOR = "#94B5FF"
 /**
  * Refuses an application that draws on a screen, in an image without one.
  */
-export const checkScreen = (path: string, screen: WayuseClient.Config["screen"]): void => {
-    if (!screen) throw new ConfigError(`config.screen.outputs is 0, and ${path} is set. It needs a screen. Leave one of them out.`)
+export const checkScreen = (path: string, config: Partial<WayuseClient.Config>): void => {
+    if (!hasScreen(config)) throw new ConfigError(`config.screen.outputs is 0, and ${path} is set. It needs a screen. Leave one of them out.`)
 }
 
 // The default is checked like a given value. A bound given alone may leave it outside.

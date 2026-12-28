@@ -36,19 +36,8 @@ export const defineConfig: typeof declared.defineConfig = config => config
  */
 export const resolveConfig = (input: Input, file: string): Resolved => {
     const config = recordOf<Input>(input ?? {}, "config", ["output", "docker", "devcontainer", "node", "apps", "timezone", "user", "screen", "packages", "auth", "console", "terminal"])
-    const apps = recordOf<WayuseBuild.AppsConfig>(config.apps, "config.apps", ["chrome", "desktop", "firefox", "opencode", "redir", "vscode"])
     const pages = consoleOf(config.console)
     const screen = screenOf(config.screen)
-
-    const installed: Resolved["apps"] = {}
-    if (apps.chrome != null) installed.chrome = chromeOf(apps.chrome, screen)
-    if (apps.desktop != null) installed.desktop = desktopOf(apps.desktop, screen)
-    if (apps.firefox != null) installed.firefox = firefoxOf(apps.firefox, screen)
-    if (apps.opencode != null) installed.opencode = opencodeOf(apps.opencode, pages)
-    if (apps.vscode != null) installed.vscode = vscodeOf(apps.vscode, pages)
-    // A redir with no port would have nothing to run, so each port can be commented out alone.
-    const redir = apps.redir == null ? undefined : redirOf(apps.redir)
-    if (redir && Object.keys(redir.ports).length) installed.redir = redir
 
     // false alone opens the APIs. true checks tokens as a missing item does, and an object says how.
     const auth = config.auth === false ? undefined : recordOf<WayuseBuild.AuthConfig>(config.auth === true ? {} : config.auth, "config.auth", ["audience"])
@@ -63,10 +52,9 @@ export const resolveConfig = (input: Input, file: string): Resolved => {
     })
 
     const terminal = terminalOf(config.terminal)
-    const resolved: Resolved = {
+    const base: Omit<Resolved, "apps"> = {
         wayuse: {build: {version: VERSION, config: file}},
         node: nodeOf(config.node),
-        apps: installed,
         timezone: timezoneOf(config.timezone, Intl.DateTimeFormat().resolvedOptions().timeZone),
         user: userOf(config.user, process.getuid?.()),
         ...(screen && {screen}),
@@ -76,6 +64,19 @@ export const resolveConfig = (input: Input, file: string): Resolved => {
         ...(pages && {console: pages}),
         ...(terminal && {terminal}),
     }
+
+    const apps = recordOf<WayuseBuild.AppsConfig>(config.apps, "config.apps", ["chrome", "desktop", "firefox", "opencode", "redir", "vscode"])
+    const installed: Resolved["apps"] = {}
+    if (apps.chrome != null) installed.chrome = chromeOf(apps.chrome, base)
+    if (apps.desktop != null) installed.desktop = desktopOf(apps.desktop, base)
+    if (apps.firefox != null) installed.firefox = firefoxOf(apps.firefox, base)
+    if (apps.opencode != null) installed.opencode = opencodeOf(apps.opencode, base)
+    if (apps.vscode != null) installed.vscode = vscodeOf(apps.vscode, base)
+    // A redir with no port would have nothing to run, so each port can be commented out alone.
+    const redir = apps.redir == null ? undefined : redirOf(apps.redir)
+    if (redir && Object.keys(redir.ports).length) installed.redir = redir
+
+    const resolved: Resolved = {...base, apps: installed}
 
     const problem = terminalProblemOf(resolved)
     if (problem) throw new ConfigError(problem)
