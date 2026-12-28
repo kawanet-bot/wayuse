@@ -1,14 +1,15 @@
 import assert from "node:assert/strict"
-import {once} from "node:events"
+import {EventEmitter, once} from "node:events"
 import {mkdtemp, rm, writeFile} from "node:fs/promises"
 import http from "node:http"
 import type net from "node:net"
 import {tmpdir} from "node:os"
 import {join} from "node:path"
-import {PassThrough, Writable} from "node:stream"
+import {PassThrough} from "node:stream"
 import {describe, it, type TestContext} from "node:test"
 import {type WebSocket, WebSocketServer} from "ws"
 import {waitFor} from "../test-utils/fake-chrome.ts"
+import type {Output} from "./cli-io.ts"
 import {runCLI} from "./cli.ts"
 
 const TITLE = "client/cli-chrome-inspect.test.ts"
@@ -56,7 +57,7 @@ describe(TITLE, () => {
         t.after(() => rm(dir, {recursive: true, force: true}))
         const envFile = join(dir, "test.env")
         await writeFile(envFile, `WAYUSE_URL=${url}\nWAYUSE_JWT=token\n`)
-        const run = (args: string[], stdout: Writable = out) => runCLI(["chrome", "inspect", "--env-file", envFile, ...args], {env: {}, fetch, stdout, stderr: err})
+        const run = (args: string[], stdout: Output = out) => runCLI(["chrome", "inspect", "--env-file", envFile, ...args], {env: {}, fetch, stdout, stderr: err})
         let text = ""
         out.on("data", chunk => {
             text += chunk
@@ -214,9 +215,42 @@ describe(TITLE, () => {
         assert.match(err.join(""), /\/app\/chrome\/devtools\/browser refused the WebSocket\n/)
     })
 
-    it("ends as SIGPIPE does once the reader has left", async t => {
-        const {run} = await setup(t)
-        const stdout = new Writable({write: (_chunk, _encoding, callback) => callback(Object.assign(new Error("write EPIPE"), {code: "EPIPE"}))})
-        assert.equal(await run([], stdout), 141)
+    // Like process.stdout on a pipe, which tells the error of every write, each a while after the write.
+    const brokenAfter = (count: number) => {
+        const written: string[] = []
+        const stdout = Object.assign(new EventEmitter(), {
+            write: (chunk: string, callback?: (error?: Error) => void) => {
+                const error = written.push(chunk) > count ? Object.assign(new Error("write EPIPE"), {code: "EPIPE"}) : undefined
+                setTimeout(() => {
+                    callback?.(error)
+                    if (error) stdout.emit("error", error)
+                }, 10)
+            },
+        })
+        return {stdout, written}
+    }
+
+    it("ends as SIGPIPE does once the reader has left, whatever is still waiting", async t => {
+        const {run, request, response} = await setup(t)
+        const {stdout, written} = brokenAfter(1)
+        const code = run(["--res", "*"], stdout)
+        await waitFor(() => written.length === 1)
+        for (const id of ["A", "B", "C"]) {
+            request(id, 1, "GET", `https://example.com/${id}`)
+            response(id, 2)
+        }
+        assert.equal(await code, 141)
+        await new Promise(resolve => setTimeout(resolve, 50))
+        assert.ok(stdout.listenerCount("error"), "a late error finds a listener")
+    })
+
+    it("ends as SIGPIPE does when the reader leaves before the last lines are out", async t => {
+        const {run, request, response} = await setup(t)
+        const {stdout, written} = brokenAfter(2)
+        const code = run(["--time", "200", "--res", "*"], stdout)
+        await waitFor(() => written.length === 1)
+        request("A", 1, "GET", "https://example.com/")
+        response("A", 2)
+        assert.equal(await code, 141)
     })
 })

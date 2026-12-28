@@ -48,7 +48,7 @@ const responseBodyOf = async (cdp: CDP, {requestId}: Exchange, sessionId: string
         .then(({body, base64Encoded}) => bytesOf(body, base64Encoded), () => undefined)
 
 /** Writes the exchanges that the options choose. */
-const createPrinter = (cdp: CDP, values: InspectValues, io: CLIIO) => {
+const createPrinter = (cdp: CDP, values: InspectValues, write: (block: string) => void) => {
     const url = matcherOf(values.url ?? ["*"])
     const [header, query, req, res] = [matcherOf(values.header ?? []), matcherOf(values.query ?? []), matcherOf(values.req ?? []), matcherOf(values.res ?? [])]
 
@@ -58,10 +58,10 @@ const createPrinter = (cdp: CDP, values: InspectValues, io: CLIIO) => {
         if (!url(exchange.request.url)) return
         const block = load()
         const before = tasks.get(exchange)
-        if (!before && typeof block === "string") return void io.stdout.write(block)
+        if (!before && typeof block === "string") return write(block)
 
         const task = Promise.all([block, before]).then(([block]) => {
-            io.stdout.write(block)
+            write(block)
             if (tasks.get(exchange) === task) tasks.delete(exchange)
         })
         tasks.set(exchange, task)
@@ -108,46 +108,64 @@ export const runInspect = async (client: WayuseClient.Client, tabIdOf: () => Pro
     const time = timeOf(values.time)
     const tab = await client.getChromeTab(await tabIdOf())
 
-    let end: (result: number | Error) => void
-    const ended = new Promise<number | Error>(resolve => {
+    let end: (error?: Error) => void
+    const ended = new Promise<Error | undefined>(resolve => {
         end = resolve
     })
-    // An output closed first, as by `head`, ends it as SIGPIPE ends a command.
-    const fail = (error: Error) => end((error as NodeJS.ErrnoException).code === "EPIPE" ? EXIT_SIGPIPE : error)
-    io.stdout.on?.("error", fail)
 
     const url = client.wsUrlOf("app/chrome/devtools/browser")
-    const cdp = await connectCDP(io, url, fail)
+    const cdp = await connectCDP(io, url, error => end(error))
     if (!cdp) {
         io.stderr.write(`${url} refused the WebSocket\n`)
         return EXIT_FAILURE
     }
 
+    // A pipe tells its error for every write that was on its way, and the first one tells why.
+    let broken: Error | undefined
+    const fail = (error: Error) => {
+        broken ??= error
+        end(broken)
+    }
+    const write = (block: string, done?: () => void) => void io.stdout.write(block, error => {
+        if (error) fail(error)
+        done?.()
+    })
+    io.stdout.on?.("error", fail)
+
     let timer: NodeJS.Timeout | undefined
     try {
-        const printer = createPrinter(cdp, values, io)
+        const printer = createPrinter(cdp, values, write)
         const exchanges = createExchanges(printer)
-        for (const name of exchanges.names) cdp.on(`Network.${name}`, (params, sessionId) => exchanges.event(name, params, sessionId))
+        const stops = exchanges.names.map(name => cdp.on(`Network.${name}`, (params, sessionId) => exchanges.event(name, params, sessionId)))
 
         const {sessionId: page} = await cdp.send<{sessionId: string}>("Target.attachToTarget", {targetId: tab.id, flatten: true})
-        cdp.on("Target.detachedFromTarget", ({sessionId}) => sessionId === page && end(0))
+        cdp.on("Target.detachedFromTarget", ({sessionId}) => sessionId === page && end())
         // A frame may be gone by now, and a worker has less of the protocol.
         cdp.on("Target.attachedToTarget", ({sessionId}) => void Promise.allSettled([...watch(cdp, sessionId), cdp.send("Runtime.runIfWaitingForDebugger", {}, sessionId)]))
         await Promise.all(watch(cdp, page))
 
         // Whoever waits for this line may go on to open a page or to click.
-        io.stdout.write(blockOf(Date.now() / 1000, 0, [requestLineOf("(start)", tab.target.url)]))
-        if (time) timer = setTimeout(() => end(0), time)
+        write(blockOf(Date.now() / 1000, 0, [requestLineOf("(start)", tab.target.url)]))
+        if (time) timer = setTimeout(() => end(), time)
 
-        const result = await ended
-        exchanges.end()
-        await printer.flush()
-        if (typeof result === "number") return result
-        io.stderr.write(`${result.message}\n`)
+        const reason = await ended
+        for (const stop of stops) stop()
+        if (!broken) {
+            exchanges.end()
+            await printer.flush()
+            // The reader may leave until the last line is out.
+            await new Promise<void>(resolve => write("", resolve))
+        }
+
+        const error = broken ?? reason
+        if (!error) return 0
+        // An output closed first, as by `head`, ends it as SIGPIPE ends a command.
+        if ((error as NodeJS.ErrnoException).code === "EPIPE") return EXIT_SIGPIPE
+        io.stderr.write(`${error.message}\n`)
         return EXIT_FAILURE
     } finally {
         clearTimeout(timer)
         cdp.close()
-        io.stdout.off?.("error", fail)
+        if (!broken) io.stdout.off?.("error", fail)
     }
 }
