@@ -1,0 +1,55 @@
+// A Chrome for the tests with one tab. It answers every command, and a test sends the events.
+
+import {once} from "node:events"
+import http from "node:http"
+import type net from "node:net"
+import type {TestContext} from "node:test"
+import {type WebSocket, WebSocketServer} from "ws"
+
+export const TAB_ID = "0123456789ABCDEF0123456789ABCDEF"
+
+/** What Chrome answers a command with, by the requestId in it or by its method. */
+export type Answers = Record<string, object | Error>
+
+export const createCDPServer = async (t: TestContext, answers: Answers = {}) => {
+    const known: Answers = {
+        "Target.getTargets": {targetInfos: [{targetId: TAB_ID, type: "page"}]},
+        "Target.attachToTarget": {sessionId: "page"},
+        ...answers,
+    }
+    // The commands Chrome was sent, each after its session.
+    const sent: string[] = []
+    let chrome: WebSocket | undefined
+    const server = http.createServer((_req, res) => {
+        const {port} = server.address() as net.AddressInfo
+        res.setHeader("content-type", "application/json").end(JSON.stringify({webSocketDebuggerUrl: `ws://127.0.0.1:${port}/devtools/browser/1`}))
+    })
+    const wss = new WebSocketServer({server}).on("connection", ws => {
+        chrome = ws
+        ws.on("message", async data => {
+            const {id, method, sessionId, params} = JSON.parse(String(data))
+            sent.push(`${sessionId ?? "-"} ${method}`)
+            const result = known[params.requestId ?? method] ?? {}
+            // The body of a request comes later than the response to it.
+            if (method === "Network.getRequestPostData") await new Promise(resolve => setTimeout(resolve, 20))
+            ws.send(JSON.stringify(result instanceof Error ? {id, error: {message: result.message}} : {id, result}))
+        })
+    })
+    await once(server.listen(0, "127.0.0.1"), "listening")
+    t.after(() => {
+        for (const ws of wss.clients) ws.terminate()
+        server.close()
+    })
+
+    const event = (method: string, params: object, sessionId = "page") => chrome!.send(JSON.stringify({method, params, sessionId}))
+    return {
+        cdpOrigin: `http://127.0.0.1:${(server.address() as net.AddressInfo).port}`,
+        sent,
+        /** The connections Chrome holds. */
+        connections: () => wss.clients.size,
+        event,
+        closeTab: () => event("Target.detachedFromTarget", {sessionId: "page"}),
+        /** Chrome goes away. */
+        crash: () => chrome!.terminate(),
+    }
+}
