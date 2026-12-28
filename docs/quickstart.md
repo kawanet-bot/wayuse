@@ -2,7 +2,7 @@
 
 Run Chrome in Docker, capture a screenshot from the CLI and control the same screen from your browser.
 
-Install [Node.js](https://nodejs.org/) 22.18 or later and [Docker with Compose](https://docs.docker.com/get-started/get-docker/).
+Install [Node.js](https://nodejs.org/) 22.22 or later and [Docker with Compose](https://docs.docker.com/get-started/get-docker/).
 
 ## A PROJECT
 

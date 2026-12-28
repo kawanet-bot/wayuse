@@ -21,8 +21,9 @@ export const showFiles = ({deny, hide, show, gray}: ShowFilesOptions = {}): Plug
 
     return {
         name: "show-files",
-        load(id) {
-            id = id.replace(projectRoot, "").replace(/^\//, "")
+        // The id of a module imported with { type: "json" } ends with its attributes, encoded.
+        load(_id, {rawId}) {
+            let id = rawId.replace(projectRoot, "").replace(/^\//, "")
 
             if (deny && deny.test(id)) throw new Error(`denied: ${id}`)
 
