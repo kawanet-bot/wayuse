@@ -112,9 +112,11 @@ The cookies are those Chrome sends to the URL of the page:
 
 `chrome inspect` prints the requests of a tab and their responses. It only watches, so use the page from the console or with other commands meanwhile.
 
+Queries, headers and bodies often hold passwords and tokens. They are hidden unless you ask for them, as this example does:
+
 ```sh
 npx wayuse chrome inspect --time 10000 --header set-cookie --req '*' > log.txt &
-while kill -0 $! && ! grep -q ' 0000 ' log.txt; do sleep 0.1; done
+sleep 1
 npx wayuse chrome click 640 480 --wait load
 wait
 ```
@@ -142,15 +144,15 @@ A line has the time, the number of the request, and what it is about. The line o
 
 - `*` stands for any characters, and case does not matter. Quote it, as in `--url '*/api/*'`. Repeat an option to give another pattern.
 - A URL is compared as a whole with its query, so `--url '*/login*'` finds `/login?next=1` too.
-- Parameters, headers and bodies often hold passwords and tokens. Nothing of them is shown unless you ask for it.
 - A body is printed as UTF-8. Binary data is shown as its size alone.
+- With `auth: false`, `inspect` is unavailable.
 
 To record a page from its first request, open an empty tab, start `inspect`, and then go to the page:
 
 ```sh
 npx wayuse chrome open about:blank
 npx wayuse chrome inspect --time 10000 > log.txt &
-while kill -0 $! && ! grep -q ' 0000 ' log.txt; do sleep 0.1; done
+sleep 1
 npx wayuse chrome eval 'void(location.href = "https://example.com/")' --wait load
 ```
 
