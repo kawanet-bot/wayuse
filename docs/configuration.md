@@ -87,7 +87,7 @@ The table shows the defaults before applying the sample configuration.
 | `user.name` | `"wayuse"` | The name of the user the container runs as. Its home is `/home/<name>`. |
 | `user.uid` | the uid of the user that builds, or `1000` for one below it | The uid of that user. A directory the host mounts is then that user's in the container too. |
 | `user.sudo` | `false` | Allow passwordless sudo for the container user. |
-| `screen.outputs` | `1` | Number of screens (1–8). Override at startup with `WAYUSE_SCREEN_OUTPUTS`. |
+| `screen.outputs` | `1` | Number of screens (1–8). Override at startup with `WAYUSE_SCREEN_OUTPUTS`. `0` builds an image [without a screen](container.md#without-a-screen). |
 | `screen.width`, `screen.height` | `1280`, `960` | The size a screen has until a client resizes it. |
 | `screen.minWidth`, `screen.minHeight` | `768`, `768` | The smallest size a client may resize a screen to. |
 | `screen.maxWidth`, `screen.maxHeight` | `1920`, `1920` | The largest size a client may resize a screen to. |

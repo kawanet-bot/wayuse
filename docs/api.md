@@ -29,6 +29,7 @@ The paths below start at `/`. Behind a reverse proxy that puts a path ahead of t
 ## SCREENS
 
 A screen is named `HEADLESS-1` and up. `GET /slot/` lists the names.
+In an image [without a screen](container.md#without-a-screen), the list is empty and the other requests answer `404`.
 
 | Request | Response |
 |---|---|

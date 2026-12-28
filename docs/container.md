@@ -100,7 +100,7 @@ docker/wayuse/docker-run.sh -v "$PWD/poststart.d:/etc/wayuse/poststart.d:ro"
 | `docker run` | Meaning |
 |---|---|
 | `--shm-size <size>` | sway uses `/dev/shm` for screens. The build calculates its size from the maximum screen dimensions unless you set `docker.shmSize`. |
-| `-e WAYUSE_SCREEN_OUTPUTS=<n>` | The number of screens, `HEADLESS-1` and up, from 1 to 8. Default: `screen.outputs`. Given another number, @wayuse/server answers every request with `503`. |
+| `-e WAYUSE_SCREEN_OUTPUTS=<n>` | The number of screens, `HEADLESS-1` and up, from 1 to 8. Default: `screen.outputs`. Given another number, @wayuse/server answers every request with `503`. An image [without a screen](#without-a-screen) takes `0` alone. |
 | `-e WAYUSE_JWT_PUBLIC_KEY=<key>` | The key @wayuse/server verifies tokens with. Without it, the server answers every request with `503`, unless the image is built with `auth: false`. |
 | `-v <volume>:/home/wayuse` | Keeps the home of `wayuse` when the image is rebuilt. Chrome's profile is in it. |
 | `--hostname <name>` or `--uts=host` | Optional. `GET /wayuse/status` then reports that name, or the host's, in place of the container's id. `docker.hostname` or `docker.uts` of the configuration gives it. |
@@ -188,6 +188,20 @@ The path is the same with every runner, whatever name the directory has on the h
 | `"devcontainer"` | `workspaceMount` and `workspaceFolder` of `devcontainer.json` |
 
 Without it, an editor that opens a dev container binds the folder at `/workspaces/<folder>` by itself, and the container still starts in the home.
+
+## WITHOUT A SCREEN
+
+Set `screen.outputs` to `0` for a container that has no screen, such as one for terminal commands alone:
+
+```ts
+screen: {
+    outputs: 0,
+},
+```
+
+The image is smaller, as it has neither sway nor what comes with it. The terminal, SSH and the rest of the API are the same.
+The build refuses an application that needs a screen, such as Chrome.
+`WAYUSE_SCREEN_OUTPUTS` cannot add a screen to this image. Change `screen.outputs` and build it again.
 
 ## DOCKER COMPOSE
 

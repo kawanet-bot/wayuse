@@ -116,7 +116,7 @@ export declare namespace WayuseBuild {
     }
 
     interface ScreenConfig {
-        /** The number of screens, HEADLESS-1 and up: 1 to 8. `docker run -e WAYUSE_SCREEN_OUTPUTS` wins, in the same range. Default: 1. */
+        /** The number of screens, HEADLESS-1 and up: 1 to 8. `docker run -e WAYUSE_SCREEN_OUTPUTS` wins, in the same range. 0 builds an image without a screen, which cannot have one later. Default: 1. */
         outputs?: number
         /** The size a screen has until a client resizes it. Default: 1280. */
         width?: number
