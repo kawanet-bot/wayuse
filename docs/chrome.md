@@ -83,6 +83,7 @@ Use `wait` to capture a page after it loads, or to follow the navigation after a
 | Request | Where | The event is of |
 |---|---|---|
 | `GET /app/chrome/tab/:id`, `capture.jpg`, `capture.html` | `?wait=load` | the current page, including events that already fired. |
+| `PUT`, `POST /app/chrome/tab/` | `"wait": "load"` in the body | the page it opens. |
 | `POST .../click`, `POST .../evaluate` | `"wait": "load"` in the body | the next navigation triggered by the action. |
 
 Chrome sends each event once per page load. When a click changes the page without a navigation, give milliseconds instead:
@@ -100,7 +101,8 @@ npx wayuse chrome open https://example.com/ --wait networkAlmostIdle --wait 3000
 The first to come ends the wait, and either one is a success. A page that needs more than 10 seconds takes a longer time, such as `--wait load --wait 30000`.
 
 - In a query, repeat it: `?wait=networkAlmostIdle&wait=3000`. In a body, give a list: `"wait": ["networkAlmostIdle", 3000]`.
-- For `open`, the time begins as the page starts to come in. For `click` and `eval`, it begins after the action.
+- For `open`, the time begins as the page starts to come in. A site that does not answer in 10 seconds is an error.
+- For `click` and `eval`, the time begins after the action.
 - The `document.readyState` of a tab tells how far its page has loaded.
 
 ## COOKIES
