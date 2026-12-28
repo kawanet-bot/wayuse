@@ -1,5 +1,6 @@
 import {Hono} from "hono"
 import type {WayuseClient} from "wayuse"
+import {hasScreen} from "../../config/features.ts"
 import type {ServerDeps} from "../deps.ts"
 import {HttpError} from "../http-error.ts"
 import {clickSlot, keySlot} from "./slot-input.ts"
@@ -10,6 +11,15 @@ import {captureSlot, clearSlot, getSlot, getSlots} from "./slot.ts"
  */
 export const createSlotApp = (deps: ServerDeps): Hono => {
     const app = new Hono()
+
+    // The list has no screen in it then, and sway is not there to ask.
+    if (!hasScreen(deps.config)) {
+        app.get("/slot/", c => c.json({data: []} satisfies WayuseClient.SlotList))
+        app.all("/slot/:id/*", c => {
+            throw new HttpError(404, `Slot not found: ${c.req.param("id")}`)
+        })
+        return app
+    }
 
     app.get("/slot/", async c => c.json({data: await getSlots(deps)} satisfies WayuseClient.SlotList))
 

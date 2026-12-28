@@ -193,6 +193,18 @@ describe(TITLE, () => {
         }
     })
 
+    it("has no /wayvnc/HEADLESS-1 in an image without a screen", async () => {
+        const noScreen = resolveConfig({screen: {outputs: 0}}, "wayuse.config.ts")
+        const other = http.createServer().on("upgrade", await createUpgradeHandler({config: noScreen, auth, tickets, vncPort: () => 9, log: () => 0}))
+        await new Promise<void>(resolve => other.listen(0, "127.0.0.1", resolve))
+        try {
+            const {port} = other.address() as net.AddressInfo
+            assert.equal(await statusOf(`http://127.0.0.1:${port}/wayvnc/HEADLESS-1`, undefined, bearer), 404)
+        } finally {
+            other.close()
+        }
+    })
+
     it("answers 404 for unknown paths and leaves the ticket unused", async () => {
         const ticket = tickets.issue()
         for (const path of ["/", "/nosuch", "/ssh", "/exec/", "/run/", "/wayvnc", "/app/chrome/devtools/browser/", "/app/chrome/devtools/page/1"]) {

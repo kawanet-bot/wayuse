@@ -1,6 +1,6 @@
 import type {IncomingMessage} from "node:http"
 import type {Duplex} from "node:stream"
-import {hasChrome, hasExec, hasRun, hasSsh} from "../config/features.ts"
+import {hasChrome, hasExec, hasRun, hasScreen, hasSsh} from "../config/features.ts"
 import type {AuthOptions} from "../jwt/jwt-verify.ts"
 import type {ImageConfig} from "../terminal/image-config.ts"
 import type {AuthTickets} from "./auth/auth-ticket.ts"
@@ -41,7 +41,7 @@ export const createUpgradeHandler = async ({config, auth, tickets, vncPort, cdpO
         }
     }
 
-    const vnc = createWayvncProxy({auth, tickets, vncPort, log, keepAliveMsec})
+    const vnc = hasScreen(config) && createWayvncProxy({auth, tickets, vncPort, log, keepAliveMsec})
     const options = {auth, tickets, log, keepAliveMsec, env}
     const exec = hasExec(config) && await createExecHandler(options)
     const run = hasRun(config) && await createExecHandler({...options, run: config.terminal.run})
@@ -54,7 +54,7 @@ export const createUpgradeHandler = async ({config, auth, tickets, vncPort, cdpO
         if (run && req.url === "/run") return run(req, socket, head)
         if (devtools && req.url === "/app/chrome/devtools/browser") return devtools(req, socket, head)
         // The relay reads the screen from the rest of the path, and answers 404 for one there is not.
-        if (req.url?.startsWith("/wayvnc/")) return vnc(req, socket, head)
+        if (vnc && req.url?.startsWith("/wayvnc/")) return vnc(req, socket, head)
         refuse(socket, "404 Not Found")
     }
 }

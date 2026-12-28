@@ -1,6 +1,7 @@
 import assert from "node:assert/strict"
 import {describe, it} from "node:test"
 import {ApiError, createClient} from "../../api/api-client.ts"
+import {resolveConfig} from "../../build/config.ts"
 import {createFakeServer, fakeExec} from "../../test-utils/fake-server.ts"
 import type {Exec} from "../exec.ts"
 
@@ -38,6 +39,14 @@ describe(TITLE, () => {
 
     it("reads an empty clipboard as an empty text", async () => {
         assert.equal(await createClipboard().client.getClipboard(), "")
+    })
+
+    it("has no clipboard in an image without a screen", async () => {
+        const {fetch, jwt} = createFakeServer({config: resolveConfig({screen: {outputs: 0}}, "wayuse.config.ts")})
+        const client = createClient({url: "http://wayuse.test/", token: jwt, fetch})
+        const refusal = {status: 404, message: "No clipboard: the image has no screen"}
+        await assert.rejects(client.getClipboard(), refusal)
+        await assert.rejects(client.setClipboard("hi"), refusal)
     })
 
     it("refuses a text that is not a string", async () => {
