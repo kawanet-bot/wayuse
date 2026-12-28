@@ -1,15 +1,21 @@
 import type {WayuseClient} from "wayuse"
 import {HttpError} from "../http-error.ts"
 import {type Modifier, parseCombo} from "../input/combo.ts"
-import {WAIT_TIMEOUT} from "./page-lifecycle.ts"
 
 type Config = WayuseClient.Config
 
-/** The name of a lifecycle event, or milliseconds. */
-export type Wait = string | number
+/** What a request waits for. The first of the events ends it, and so does the time. */
+export interface Wait {
+    /** Names of lifecycle events. */
+    events: string[]
+    msec?: number
+}
+
+// A heavy page takes longer than an event has, but seldom more than a minute.
+const MAX_WAIT = 60000
 
 /** An open request with the slot and the context filled in. Without a size, nothing is resized. */
-export type OpenRequest = Required<Pick<WayuseClient.ChromeOpenRequest, "url" | "slot" | "context">> & Pick<WayuseClient.ChromeOpenRequest, "width" | "height" | "wait">
+export type OpenRequest = Required<Pick<WayuseClient.ChromeOpenRequest, "url" | "slot" | "context">> & Pick<WayuseClient.ChromeOpenRequest, "width" | "height"> & {wait?: Wait}
 
 const PROTOCOLS = ["http:", "https:", "about:"]
 const CONTEXTS = ["default", "temporary"]
@@ -29,12 +35,22 @@ const checkInteger = (name: string, value: unknown, min: number, max: number): n
     return value as number
 }
 
-/** Digits are milliseconds. The name of a lifecycle event goes to CDP as it is, so only its shape is checked. */
-export const checkWait = (wait: unknown): Wait | undefined => {
-    if (wait == null) return undefined
-    if (typeof wait === "number") return checkInteger("wait", wait, 0, WAIT_TIMEOUT)
+// Digits are milliseconds. The name of a lifecycle event goes to CDP as it is, so only its shape is checked.
+const eventOrTime = (wait: unknown): string | number => {
+    if (typeof wait === "number") return checkInteger("wait", wait, 0, MAX_WAIT)
     if (typeof wait !== "string" || !/^\w+$/.test(wait)) throw new HttpError(400, `Invalid wait: ${JSON.stringify(wait)}`)
-    return /^\d+$/.test(wait) ? checkInteger("wait", Number(wait), 0, WAIT_TIMEOUT) : wait
+    return /^\d+$/.test(wait) ? checkInteger("wait", Number(wait), 0, MAX_WAIT) : wait
+}
+
+/** Checks one event or time, or a list of them. */
+export const checkWait = (wait: unknown): Wait | undefined => {
+    const all = [wait].flat().filter(value => value != null).map(eventOrTime)
+    if (!all.length) return undefined
+    const times = all.filter(value => typeof value === "number")
+    return {
+        events: all.filter(value => typeof value === "string"),
+        ...(times.length && {msec: Math.min(...times)}),
+    }
 }
 
 /**

@@ -46,7 +46,7 @@ npx wayuse chrome inspect --time 10000      # the requests of the page for 10 se
 | `slot` | the first screen | The screen the window opens on. |
 | `width`, `height` | none | The screen's size for `PUT`, or the new window's size for `POST`. Give both, within the bounds in the image's configuration. Without them, the screen keeps its size, and Chrome chooses the size of a new window. |
 | `context` | `"default"` | `"temporary"` opens the window in a context of its own, which shares no login and no cookie with any other. |
-| `wait` | none | Wait for a CDP event such as `DOMContentLoaded`, `load`, `networkAlmostIdle` or `networkIdle`, or for a number of milliseconds up to 10000. |
+| `wait` | none | Wait for a CDP event such as `DOMContentLoaded`, `load`, `networkAlmostIdle` or `networkIdle`, or for a number of milliseconds up to 60000. With [a list](#wait), the first to come ends the wait. |
 
 Use `PUT` to show one page full screen. It closes the other windows on the screen. Use `POST` to keep them, and open one more window.
 
@@ -90,6 +90,18 @@ Chrome sends each event once per page load. When a click changes the page withou
 ```sh
 npx wayuse chrome click 100 200 --wait 500
 ```
+
+An event that does not come in 10 seconds is an error. Give a time too, to go on without the event:
+
+```sh
+npx wayuse chrome open https://example.com/ --wait networkAlmostIdle --wait 3000
+```
+
+The first to come ends the wait, and either one is a success. A page that needs more than 10 seconds takes a longer time, such as `--wait load --wait 30000`.
+
+- In a query, repeat it: `?wait=networkAlmostIdle&wait=3000`. In a body, give a list: `"wait": ["networkAlmostIdle", 3000]`.
+- For `open`, the time begins as the page starts to come in. For `click` and `eval`, it begins after the action.
+- The `document.readyState` of a tab tells how far its page has loaded.
 
 ## COOKIES
 

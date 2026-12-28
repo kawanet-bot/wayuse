@@ -17,7 +17,7 @@ interface ChromeValues extends InspectValues {
     size?: string
     context?: string
     "new-window"?: boolean
-    wait?: string
+    wait?: string[]
     tab?: string
     button?: string
 }
@@ -30,7 +30,7 @@ const OPTIONS = {
     size: {type: "string"},
     context: {type: "string"},
     "new-window": {type: "boolean"},
-    wait: {type: "string"},
+    wait: {type: "string", multiple: true},
     tab: {type: "string"},
     button: {type: "string"},
     time: {type: "string"},
@@ -67,7 +67,8 @@ const captureSizeOf = (size: string | undefined): Pick<WayuseClient.ChromeCaptur
 }
 
 const runChrome = async (client: Client, command: string | undefined, args: string[], values: ChromeValues, io: CLIIO): Promise<number | void> => {
-    const {wait} = values
+    // A server that knows of no list still takes one alone.
+    const wait = values.wait?.length === 1 ? values.wait[0] : values.wait
     if (command === "list") return printJson(io, await client.getChromeTabs())
 
     if (command === "open") {

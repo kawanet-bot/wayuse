@@ -57,7 +57,7 @@ export const createClient: typeof declared.createClient = ({url, token, fetch: f
         return cookiesPath(id) + encodeURIComponent(name)
     }
     const queryOf = (options: object = {}): string => {
-        const query = new URLSearchParams(Object.entries(options).filter(([, value]) => value != null).map(([name, value]) => [name, String(value)]))
+        const query = new URLSearchParams(Object.entries(options).flatMap(([name, value]) => [value].flat().filter(v => v != null).map(v => [name, String(v)])))
         return query.size ? `?${query}` : ""
     }
 
