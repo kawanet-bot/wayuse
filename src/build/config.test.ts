@@ -158,6 +158,14 @@ describe(TITLE, () => {
         assert.throws(() => resolveConfig({screen: {outputs: 0}, apps: {firefox: {}}}, "wayuse.config.ts"), /^Error: config\.screen\.outputs is 0, and config\.apps\.firefox is set\./)
     })
 
+    it("refuses a console without a page, and takes one with any", () => {
+        const input = {screen: {outputs: 0}, console: {apiTools: false}}
+        assert.throws(() => resolveConfig(input, "wayuse.config.ts"), /^Error: config\.console has no page to show\./)
+        assert.doesNotThrow(() => resolveConfig({...input, console: false}, "wayuse.config.ts"))
+        assert.doesNotThrow(() => resolveConfig({...input, terminal: {run: {bash: {command: "bash"}}}}, "wayuse.config.ts"))
+        assert.doesNotThrow(() => resolveConfig({...input, screen: {}}, "wayuse.config.ts"))
+    })
+
     it("keeps the build directory out of the resolved configuration", () => {
         assert.deepEqual(resolveConfig({output: {dir: "my-wayuse"}}, "wayuse.config.ts"), resolveConfig({}, "wayuse.config.ts"))
     })

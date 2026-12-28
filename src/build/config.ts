@@ -1,5 +1,6 @@
 import type * as declared from "@wayuse/build"
 import type {WayuseBuild} from "@wayuse/build"
+import {menuItems} from "../console/menu-items.ts"
 import {DEFAULT_AUDIENCE} from "../jwt/jwt-format.ts"
 import type {ImageConfig} from "../terminal/image-config.ts"
 import {terminalProblemOf} from "../terminal/terminal-problem.ts"
@@ -78,5 +79,8 @@ export const resolveConfig = (input: Input, file: string): Resolved => {
 
     const problem = terminalProblemOf(resolved)
     if (problem) throw new ConfigError(problem)
+
+    // The menu is all that leads a visitor to a page.
+    if (pages && !menuItems(resolved, [], "").length) throw new ConfigError("config.console has no page to show. Set it to false to leave the console out.")
     return resolved
 }

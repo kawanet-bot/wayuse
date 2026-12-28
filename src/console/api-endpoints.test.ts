@@ -65,6 +65,8 @@ describe(TITLE, () => {
         assert.ok(keys({terminal: {ssh: {}}}).includes("POST ssh/authorized_keys"))
         assert.ok(!keys({auth: false, terminal: {ssh: {}}}).includes("POST ssh/authorized_keys"))
         assert.ok(!keys({auth: false, terminal: {ssh: {}}}).includes("POST auth/ticket"))
+        assert.ok(keys({}).includes("GET slot/"))
+        assert.deepEqual(keys({screen: {outputs: 0}}).filter(key => /slot|clipboard/.test(key)), [])
     })
 
     // Only the paths tie a capture to its click, so a renamed endpoint would leave a click on the picture doing nothing.

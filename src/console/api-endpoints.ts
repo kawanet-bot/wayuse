@@ -3,7 +3,7 @@
 import {type ENode, EN} from "html-ele"
 import type {WayuseClient} from "wayuse"
 import {isCookieName} from "../api/cookie-name.ts"
-import {hasSsh} from "../config/features.ts"
+import {hasScreen, hasSsh} from "../config/features.ts"
 import {CHROME_CLICKABLE, CHROME_ENDPOINTS} from "./api-endpoints-chrome.ts"
 
 /** The form's fields. A path takes them as `:name`, a body as its items, a command as its arguments. */
@@ -59,6 +59,8 @@ export const keyOf = (endpoint: Endpoint): string => `${endpoint.method} ${endpo
 /** The endpoints the server exposes under this image's configuration. */
 export const endpointsFor = (config: WayuseClient.Config): Endpoint[] => ENDPOINTS.filter(endpoint => {
     if (endpoint.app && !config.apps[endpoint.app]) return false
+    // sway has the screens and the clipboard, so neither is in an image without a screen.
+    if (!hasScreen(config) && (endpoint.path.startsWith("slot/") || endpoint.path === "clipboard")) return false
     // Adding an SSH key or issuing a WebSocket ticket is refused when tokens are disabled.
     if (endpoint.path === "ssh/authorized_keys" && (!hasSsh(config) || config.auth === false)) return false
     if (endpoint.path === "auth/ticket" && config.auth === false) return false
