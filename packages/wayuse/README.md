@@ -102,6 +102,12 @@ Chrome:
                                   delete a cookie of the page
   chrome cookie clear [--tab <id>]
                                   delete every cookie of the page
+  chrome inspect [--tab <id>] [--time <msec>] [--url <pattern>]... [--query <name>]...
+                 [--header <name>]... [--req <type>]... [--res <type>]...
+                                  print the requests of the page and their responses as they come
+                                  --url chooses the requests, --query and --header what to show of them
+                                  --req and --res show the bodies of a Content-Type
+                                  each takes * as a wildcard, e.g. --url '*/api/*' --res '*'
   --slot defaults to the first screen. Omit --tab when only one tab is open.
   --wait accepts a CDP event such as load or networkAlmostIdle, or milliseconds.
   For open, click and eval, the event is of the resulting navigation.

@@ -20,9 +20,10 @@ npx wayuse chrome open https://example.com/ --wait load
 npx wayuse chrome eval 'document.title'     # run JavaScript in the page
 npx wayuse chrome capture -o page.jpg       # a JPEG of the page alone
 npx wayuse chrome cookie list               # the cookies of the page
+npx wayuse chrome inspect --time 10000      # the requests of the page for 10 seconds
 ```
 
-[wayuse](../packages/wayuse/README.md) lists every command. Each one calls a request of [the API](api.md#chrome).
+[wayuse](../packages/wayuse/README.md) lists every command. All but `inspect` call a request of [the API](api.md#chrome).
 
 ## OPEN A TAB
 
@@ -106,6 +107,58 @@ The cookies are those Chrome sends to the URL of the page:
 - A frame of another site keeps its cookies. `clear` does not sign you out of that site.
 - A cookie for another path of the same site is not among them.
 - Tabs of one context share their cookies, so a change shows in the others too.
+
+## INSPECT THE NETWORK
+
+`chrome inspect` prints the requests of a tab and their responses. It only watches, so use the page from the console or with other commands meanwhile.
+
+```sh
+npx wayuse chrome inspect --time 10000 --header set-cookie --req '*' > log.txt &
+while kill -0 $! && ! grep -q ' 0000 ' log.txt; do sleep 0.1; done
+npx wayuse chrome click 640 480 --wait load
+wait
+```
+
+```
+2026-12-28T15:24:38.901Z 0000 (start) https://example.com/login
+2026-12-28T15:24:39.036Z 0001 POST https://example.com/login
+user=alice&password=secret
+2026-12-28T15:24:39.038Z 0001 < HTTP/1.1 302 Found
+2026-12-28T15:24:39.038Z 0001 < set-cookie: sid=abc; Path=/; HttpOnly
+2026-12-28T15:24:39.038Z 0002 GET https://example.com/home?...
+2026-12-28T15:24:39.041Z 0002 < HTTP/1.1 200 OK
+```
+
+A line has the time, the number of the request, and what it is about. The line of `0000` tells that the recording has begun.
+
+| Option | Shows |
+|---|---|
+| `--url <pattern>` | Only the requests to these URLs. |
+| `--query <name>` | These parameters of the URL, as `? name=value`. |
+| `--header <name>` | These headers, as `> name: value` of the request and `< name: value` of the response. |
+| `--req <type>` | The body of a request of this `Content-Type`, such as `application/json`. |
+| `--res <type>` | The body of a response of this `Content-Type`. |
+| `--time <msec>` | Ends after these milliseconds. Without it, press Ctrl-C or close the tab. |
+
+- `*` stands for any characters, and case does not matter. Quote it, as in `--url '*/api/*'`. Repeat an option to give another pattern.
+- A URL is compared as a whole with its query, so `--url '*/login*'` finds `/login?next=1` too.
+- Parameters, headers and bodies often hold passwords and tokens. Nothing of them is shown unless you ask for it.
+- A body is printed as UTF-8. Binary data is shown as its size alone.
+
+To record a page from its first request, open an empty tab, start `inspect`, and then go to the page:
+
+```sh
+npx wayuse chrome open about:blank
+npx wayuse chrome inspect --time 10000 > log.txt &
+while kill -0 $! && ! grep -q ' 0000 ' log.txt; do sleep 0.1; done
+npx wayuse chrome eval 'void(location.href = "https://example.com/")' --wait load
+```
+
+Chrome does not report everything:
+
+- A beacon that a page sends as it goes away, on `pagehide`, is missing. One sent on a click is there.
+- A response that never ends, such as server-sent events, has no body.
+- A window that the page opens is another tab.
 
 ## DEVTOOLS
 
