@@ -123,7 +123,7 @@ describe(TITLE, () => {
 
     it("refuses wrong arguments before any request", async t => {
         const {run, requests, stderr} = await setup(t)
-        for (const args of [["--time", "1.5"], ["--time", "load"], ["--time", ""], ["https://example.com/"], ["--format", "json"]]) {
+        for (const args of [["--time", "1.5"], ["--time", "load"], ["--time", ""], ["--time", "9".repeat(400)], ["https://example.com/"], ["--format", "json"]]) {
             assert.equal(await run(args), 95, args.join(" "))
         }
         assert.deepEqual(requests, [])

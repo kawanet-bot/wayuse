@@ -16,7 +16,8 @@ export interface InspectValues {
 
 const timeOf = (time: string | undefined): number | undefined => {
     if (time == null) return
-    if (!/^\d+$/.test(time)) throw new UsageError(`--time takes milliseconds: ${time}`)
+    // Of more digits, a number may be Infinity, which JSON does not have.
+    if (!/^\d{1,15}$/.test(time)) throw new UsageError(`--time takes milliseconds: ${time}`)
     return Number(time)
 }
 
