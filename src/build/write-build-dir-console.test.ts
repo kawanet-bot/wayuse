@@ -66,17 +66,23 @@ describe(TITLE, () => {
     })
 
     it("leaves out the files of a feature the image has not", async () => {
-        const plain = resolveConfig({console: {apiTools: false}}, "wayuse.config.ts")
         const outdir = await mkdtemp(join(tmpdir(), "wayuse-"))
+        const console = join(outdir, "rootfs", DEFAULT_HTDOCS, "console")
+        // A console has a page at least, so each of the two leaves out what the other has.
+        const screens = resolveConfig({console: {apiTools: false}}, "wayuse.config.ts")
+        const terminal = resolveConfig({console: {apiTools: false}, screen: {outputs: 0}, terminal: {run: {bash: {command: "bash"}}}}, "wayuse.config.ts")
         try {
-            const paths = await writeBuildDir(plain, outdir, {terser: false})
-            const console = join(outdir, "rootfs", DEFAULT_HTDOCS, "console")
-            for (const part of Object.keys(CONSOLE_PARTS)) {
-                await assert.rejects(stat(join(console, part)), {code: "ENOENT"}, part)
-                assert.deepEqual(paths.filter(path => path.includes(`/console/${part}`)), [], part)
+            for (const config of [screens, terminal]) {
+                const paths = await writeBuildDir(config, outdir, {terser: false})
+                for (const [part, isWanted] of Object.entries(CONSOLE_PARTS)) {
+                    if (isWanted(config)) {
+                        await stat(join(console, part))
+                        continue
+                    }
+                    await assert.rejects(stat(join(console, part)), {code: "ENOENT"}, part)
+                    assert.deepEqual(paths.filter(path => path.includes(`/console/${part}`)), [], part)
+                }
             }
-            assert.ok((await stat(join(console, "js/monitor.js"))).isFile())
-            assert.ok((await stat(join(console, "vendor/novnc.js"))).isFile())
         } finally {
             await rm(outdir, {recursive: true, force: true})
         }

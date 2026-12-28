@@ -11,8 +11,15 @@ describe(TITLE, () => {
     it("has the files of no feature in every image", () => {
         const config = resolveConfig({}, FILE)
         assert.equal(hasPart(config, CONSOLE_PARTS, "index.html"), true)
-        assert.equal(hasPart(config, CONSOLE_PARTS, "js/monitor.js"), true)
-        assert.equal(hasPart(config, CONSOLE_PARTS, "vendor/novnc.js"), true)
+        assert.equal(hasPart(config, CONSOLE_PARTS, "js/login.js"), true)
+        assert.equal(hasPart(config, CONSOLE_PARTS, "vendor/html-ele.js"), true)
+    })
+
+    it("has the pages of the screens only with one", () => {
+        for (const path of ["monitor/index.html", "js/monitor.js", "clipboard/index.html", "vnc/index.html", "vendor/novnc.js"]) {
+            assert.equal(hasPart(resolveConfig({}, FILE), CONSOLE_PARTS, path), true, path)
+            assert.equal(hasPart(resolveConfig({screen: {outputs: 0}}, FILE), CONSOLE_PARTS, path), false, path)
+        }
     })
 
     it("has the settings of the launcher only with the desktop", () => {
@@ -24,6 +31,13 @@ describe(TITLE, () => {
         const desktop = resolveConfig({apps: {desktop: {}}}, FILE)
         assert.equal(hasPart(desktop, ROOT_PARTS, "etc/xdg/waybar"), true)
         assert.equal(hasPart(desktop, ROOT_PARTS, "etc/xdg/waybar/style.css"), true)
+    })
+
+    it("has the scripts and the settings of the screen only with one", () => {
+        for (const path of ["etc/xdg/gtk-3.0/settings.ini", "opt/wayuse/bin/wayvnc-one.sh", "opt/wayuse/service.d/dbus-start.sh"]) {
+            assert.equal(hasPart(resolveConfig({}, FILE), ROOT_PARTS, path), true, path)
+            assert.equal(hasPart(resolveConfig({screen: {outputs: 0}}, FILE), ROOT_PARTS, path), false, path)
+        }
     })
 
     it("has the files of the terminal only with terminal.run", () => {

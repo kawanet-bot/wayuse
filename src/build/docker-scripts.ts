@@ -53,6 +53,9 @@ const runOptionsOf = (config: Resolved, options: BuildOptions): string => {
     if (uts) lines.unshift(`    --uts ${uts} \\`)
     if (hostname) lines.unshift(`    --hostname "${hostname}" \\`)
     lines.unshift(...portsOf(options).map(port => `    -p "${port}" \\`))
+    lines.unshift(`    --add-host ${HOST_GATEWAY} \\`)
+    const shmSize = shmSizeOf(config, options)
+    if (shmSize) lines.unshift(`    --shm-size ${shmSize} \\`)
     return lines.join("\n")
 }
 
@@ -69,8 +72,6 @@ set -eu
 ${shellDefaultsOf({WAYUSE_IMAGE: imageOf(options), ...passedOf(config)})}${projectDirOf(options)}
 # The container gets the variables named here alone, so a private key in the environment stays out.
 exec docker run --rm --name ${containerOf(options)} \\
-    --shm-size ${shmSizeOf(config, options)} \\
-    --add-host ${HOST_GATEWAY} \\
 ${runOptionsOf(config, options)}
     -v ${homeVolumeOf(config, options)}:${homeOf(config.user)} \\
 ${bindArgsOf(options)}    "$@" \\

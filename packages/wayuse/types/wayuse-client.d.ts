@@ -21,8 +21,8 @@ export declare namespace WayuseClient {
         timezone: string
         /** The user the container runs as. */
         user: {name: string, uid: number, sudo: boolean}
-        /** The screens of the container. */
-        screen: {outputs: number, width: number, height: number, minWidth: number, minHeight: number, maxWidth: number, maxHeight: number, bgColor: string}
+        /** The screens of the container. Present only in an image that has one. */
+        screen?: {outputs: number, width: number, height: number, minWidth: number, minHeight: number, maxWidth: number, maxHeight: number, bgColor: string}
         packages: string[]
         /** `false` allows anonymous HTTP access and disables JWT-protected WebSockets. */
         auth: AuthConfig | false

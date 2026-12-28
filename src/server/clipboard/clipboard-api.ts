@@ -1,5 +1,6 @@
 import {Hono} from "hono"
 import type {WayuseClient} from "wayuse"
+import {hasScreen} from "../../config/features.ts"
 import type {ServerDeps} from "../deps.ts"
 import {HttpError} from "../http-error.ts"
 
@@ -20,6 +21,14 @@ const readClipboard = async ({exec}: ServerDeps): Promise<string> => {
  */
 export const createClipboardApp = (deps: ServerDeps): Hono => {
     const app = new Hono()
+
+    // Said in words, so a caller does not take it for an empty clipboard.
+    if (!hasScreen(deps.config)) {
+        app.all("/clipboard", () => {
+            throw new HttpError(404, "No clipboard: the image has no screen")
+        })
+        return app
+    }
 
     const answer = async (): Promise<WayuseClient.Clipboard> => ({text: await readClipboard(deps)})
 

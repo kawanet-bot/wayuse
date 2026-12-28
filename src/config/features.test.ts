@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import {describe, it} from "node:test"
-import {hasApiTools, hasChrome, hasDesktop, hasExec, hasFirefox, hasOpencode, hasRedir, hasRun, hasSsh, hasVscode, needsPty} from "./features.ts"
+import {hasApiTools, hasChrome, hasDesktop, hasExec, hasFirefox, hasOpencode, hasRedir, hasRun, hasScreen, hasSsh, hasVscode, needsPty} from "./features.ts"
 
 describe("config/features", () => {
     it("has no feature in a configuration without one", () => {
@@ -11,6 +11,7 @@ describe("config/features", () => {
         assert.equal(hasOpencode(config), false)
         assert.equal(hasRedir(config), false)
         assert.equal(hasVscode(config), false)
+        assert.equal(hasScreen(config), false)
         assert.equal(hasExec(config), false)
         assert.equal(hasRun(config), false)
         assert.equal(hasSsh(config), false)

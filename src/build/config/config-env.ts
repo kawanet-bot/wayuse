@@ -1,13 +1,13 @@
 // The variables of the configuration, for the container or for Chrome alone.
 
-import {RUNTIME_ENV} from "../dockerfile.ts"
+import {RUNTIME_ENV, SCREEN_ENV} from "../dockerfile.ts"
 import {ConfigError, recordOf} from "./config-check.ts"
 
 // Each name ends up in a file the build generates, so it takes only what the shell allows.
 const ENV_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/
 
 // The image, Docker and bash set these. The container needs the values they give.
-export const CONTAINER_ENV = [...RUNTIME_ENV.map(line => line.split("=")[0]!), "PATH", "HOME", "HOSTNAME", "PWD", "SHLVL", "_"]
+export const CONTAINER_ENV = [...[...RUNTIME_ENV, ...SCREEN_ENV].map(line => line.split("=")[0]!), "PATH", "HOME", "HOSTNAME", "PWD", "SHLVL", "_"]
 
 export const envOf = (input: unknown, path: string, taken: readonly string[]): Record<string, string> => {
     const env: Record<string, string> = {}

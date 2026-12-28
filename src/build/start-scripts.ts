@@ -6,19 +6,20 @@ import {shellDefaultsOf} from "./shell-env.ts"
 import {SWAY_CONFIG} from "./sway-config.ts"
 
 type Resolved = WayuseClient.Config
+type WithScreen = Resolved & Required<Pick<Resolved, "screen">>
 
 // The line after the shebang, as in the other files the build generates.
 export const headerOf = (config: Resolved): string =>
     `# ${generatedBy(config)}`
 
 // sway and wayvnc take the same number, which the container may be given.
-const outputsOf = (config: Resolved): string =>
+const outputsOf = (config: WithScreen): string =>
     "# screen.outputs of the configuration. One given to the container wins.\n" + shellDefaultsOf({WAYUSE_SCREEN_OUTPUTS: String(config.screen.outputs)})
 
 /**
- * /opt/wayuse/service.d/sway-start.sh
+ * /opt/wayuse/service.d/sway-start.sh, for an image with a screen.
  */
-export const swayStartOf = (config: Resolved): string => `
+export const swayStartOf = (config: WithScreen): string => `
 #!/bin/bash
 ${headerOf(config)}
 # Starts sway with one headless output per screen: HEADLESS-1 and up.
@@ -38,9 +39,9 @@ exec sway -c ${SWAY_CONFIG}
 `.trimStart()
 
 /**
- * /opt/wayuse/service.d/wayvnc-start.sh
+ * /opt/wayuse/service.d/wayvnc-start.sh, for an image with a screen.
  */
-export const wayvncStartOf = (config: Resolved): string => `
+export const wayvncStartOf = (config: WithScreen): string => `
 #!/bin/bash
 ${headerOf(config)}
 # Starts one wayvnc per output: HEADLESS-n listens on 127.0.0.1:590n.

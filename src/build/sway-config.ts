@@ -3,7 +3,7 @@ import {CASCADE_COUNT, CASCADE_STEP} from "../screen/cascade.ts"
 import {MAX_OUTPUTS} from "../screen/outputs.ts"
 import {generatedBy} from "./generated.ts"
 
-type Resolved = WayuseClient.Config
+type Resolved = WayuseClient.Config & Required<Pick<WayuseClient.Config, "screen">>
 
 // Where the image has the sway configuration, which the sway service gives to sway.
 export const SWAY_CONFIG = "/opt/wayuse/config/sway.conf"

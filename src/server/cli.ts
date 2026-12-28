@@ -2,6 +2,7 @@ import {serve} from "@hono/node-server"
 import type * as declared from "@wayuse/server"
 import {readFileSync} from "node:fs"
 import {parseArgs} from "node:util"
+import {hasScreen} from "../config/features.ts"
 import {DEFAULT_AUDIENCE} from "../jwt/jwt-format.ts"
 import {parsePublicKey} from "../jwt/jwt-verify.ts"
 import {outputsProblemOf} from "../screen/outputs.ts"
@@ -31,11 +32,13 @@ export const keyProblemOf = (auth: boolean | undefined, key: string | undefined)
 /**
  * Why a server is out of service: the container was given a number of screens its image does not lay out.
  */
-export const screenOutputsProblemOf = (text: string | undefined): string | undefined => {
+export const screenOutputsProblemOf = (screen: boolean, text: string | undefined): string | undefined => {
     // Empty, the start scripts take the image's own number, which its build has checked.
     if (!text) return
     // sway and seq read anything but decimal digits each in its own way.
-    return outputsProblemOf("WAYUSE_SCREEN_OUTPUTS", /^\d+$/.test(text) ? Number(text) : text)
+    const outputs = /^\d+$/.test(text) ? Number(text) : text
+    if (screen) return outputsProblemOf("WAYUSE_SCREEN_OUTPUTS", outputs)
+    if (outputs !== 0) return "config.screen.outputs is 0, and WAYUSE_SCREEN_OUTPUTS is set: the image has no screen. Build it again, or leave the number out."
 }
 
 // The exit code comes only once the server is closed: until then the process is the server.
@@ -102,7 +105,7 @@ export const CLI: typeof declared.CLI = async ({args}) => {
     })
 
     // An image has to agree with itself and with the container it runs in. Nothing of the application is built: whoever asks gets the reason.
-    const problem = terminalProblemOf(config) ?? keyProblemOf(config.auth !== false, WAYUSE_JWT_PUBLIC_KEY) ?? screenOutputsProblemOf(WAYUSE_SCREEN_OUTPUTS)
+    const problem = terminalProblemOf(config) ?? keyProblemOf(config.auth !== false, WAYUSE_JWT_PUBLIC_KEY) ?? screenOutputsProblemOf(hasScreen(config), WAYUSE_SCREEN_OUTPUTS)
     if (problem) {
         process.stderr.write(`${problem}\n`)
         return closed(listen(createUnavailableApp(problem, process.stderr).fetch))

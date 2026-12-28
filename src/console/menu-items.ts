@@ -1,5 +1,5 @@
 import type {WayuseClient} from "wayuse"
-import {hasApiTools, hasOpencode, hasRun, hasVscode} from "../config/features.ts"
+import {hasApiTools, hasOpencode, hasRun, hasScreen, hasVscode} from "../config/features.ts"
 
 export interface Item {
     title: string
@@ -14,9 +14,10 @@ interface Group {
     items: Item[]
 }
 
-export const menuItems = (config: Pick<WayuseClient.Config, "apps" | "auth" | "console" | "terminal">, slots: {id: string}[], base: string): Group[] => {
-    const screens: Item[] = [{title: "Screen Monitor", icon: "monitor", path: "monitor/"}]
-    if (config.auth !== false) {
+export const menuItems = (config: Pick<WayuseClient.Config, "apps" | "auth" | "console" | "screen" | "terminal">, slots: {id: string}[], base: string): Group[] => {
+    const screens: Item[] = []
+    if (hasScreen(config)) screens.push({title: "Screen Monitor", icon: "monitor", path: "monitor/"})
+    if (hasScreen(config) && config.auth !== false) {
         for (const {id} of slots) {
             screens.push({title: id, icon: "screen", path: "vnc/#!?slot=" + encodeURIComponent(id), target: "vnc:" + base + id})
         }

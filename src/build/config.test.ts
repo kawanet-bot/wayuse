@@ -149,6 +149,23 @@ describe(TITLE, () => {
         assert.deepEqual(resolveConfig({apps: {vscode: undefined}}, "wayuse.config.ts").apps, {})
     })
 
+    it("has no screen for 0, and does not check the items that describe one", () => {
+        assert.equal("screen" in resolveConfig({screen: {outputs: 0}}, "wayuse.config.ts"), false)
+        assert.equal("screen" in resolveConfig({screen: {outputs: 0, width: 1.5, minWidth: 9999, bgColor: "blue"}}, "wayuse.config.ts"), false)
+    })
+
+    it("names the application that needs a screen", () => {
+        assert.throws(() => resolveConfig({screen: {outputs: 0}, apps: {firefox: {}}}, "wayuse.config.ts"), /^Error: config\.screen\.outputs is 0, and config\.apps\.firefox is set\./)
+    })
+
+    it("refuses a console without a page, and takes one with any", () => {
+        const input = {screen: {outputs: 0}, console: {apiTools: false}}
+        assert.throws(() => resolveConfig(input, "wayuse.config.ts"), /^Error: config\.console has no page to show\./)
+        assert.doesNotThrow(() => resolveConfig({...input, console: false}, "wayuse.config.ts"))
+        assert.doesNotThrow(() => resolveConfig({...input, terminal: {run: {bash: {command: "bash"}}}}, "wayuse.config.ts"))
+        assert.doesNotThrow(() => resolveConfig({...input, screen: {}}, "wayuse.config.ts"))
+    })
+
     it("keeps the build directory out of the resolved configuration", () => {
         assert.deepEqual(resolveConfig({output: {dir: "my-wayuse"}}, "wayuse.config.ts"), resolveConfig({}, "wayuse.config.ts"))
     })
@@ -234,7 +251,10 @@ describe(TITLE, () => {
         ["a Chrome variable that the image always has", {apps: {chrome: {env: {LANG: "ja_JP.UTF-8"}}}}],
         ["a Chrome variable that its start script sets", {apps: {chrome: {env: {DBUS_SESSION_BUS_ADDRESS: "unix:path=/tmp/bus"}}}}],
         ["a screen too large", {screen: {height: 100000}}],
-        ["no screen", {screen: {outputs: 0}}],
+        ["a number of screens below zero", {screen: {outputs: -1}}],
+        ["a misspelled item in an image without a screen", {screen: {outputs: 0, widht: 1280}}],
+        ["Chrome in an image without a screen", {screen: {outputs: 0}, apps: {chrome: {}}}],
+        ["the desktop in an image without a screen", {screen: {outputs: 0}, apps: {desktop: {}}}],
         ["more screens than sway is placed for", {screen: {outputs: 9}}],
         ["a screen wider than its bound", {screen: {width: 1300, maxWidth: 1280}}],
         ["a bound that leaves the default size out", {screen: {maxWidth: 1024}}],

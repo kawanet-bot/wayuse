@@ -5,8 +5,9 @@ export const MAX_OUTPUTS = 8
 
 /**
  * Why a number of screens cannot be, named as it was given. The build refuses it, and a server given it anyway is out of service.
+ * min is 0 where an image without a screen is one of the choices.
  */
-export const outputsProblemOf = (name: string, value: unknown): string | undefined => {
-    if (Number.isInteger(value) && (value as number) >= 1 && (value as number) <= MAX_OUTPUTS) return
-    return `${name} must be an integer from 1 to ${MAX_OUTPUTS}: ${JSON.stringify(value)}`
+export const outputsProblemOf = (name: string, value: unknown, min = 1): string | undefined => {
+    if (Number.isInteger(value) && (value as number) >= min && (value as number) <= MAX_OUTPUTS) return
+    return `${name} must be an integer from ${min} to ${MAX_OUTPUTS}: ${JSON.stringify(value)}`
 }

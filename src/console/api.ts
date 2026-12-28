@@ -132,12 +132,14 @@ const init = async (): Promise<void> => {
     endpoints = endpointsFor(config)
     // The server refuses a size outside the image's bounds.
     const {screen} = config
-    control("width").setAttribute("min", String(screen.minWidth))
-    control("width").setAttribute("max", String(screen.maxWidth))
-    control("height").setAttribute("min", String(screen.minHeight))
-    control("height").setAttribute("max", String(screen.maxHeight))
-    $("width-hint").textContent = `(${screen.minWidth} to ${screen.maxWidth}, with height. Empty to resize nothing)`
-    $("height-hint").textContent = `(${screen.minHeight} to ${screen.maxHeight})`
+    if (screen) {
+        control("width").setAttribute("min", String(screen.minWidth))
+        control("width").setAttribute("max", String(screen.maxWidth))
+        control("height").setAttribute("min", String(screen.minHeight))
+        control("height").setAttribute("max", String(screen.maxHeight))
+        $("width-hint").textContent = `(${screen.minWidth} to ${screen.maxWidth}, with height. Empty to resize nothing)`
+        $("height-hint").textContent = `(${screen.minHeight} to ${screen.maxHeight})`
+    }
 
     control("endpoint").append(HTML`${endpointGroupsOf(endpoints, BASE)}`)
 
