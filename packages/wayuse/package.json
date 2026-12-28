@@ -10,7 +10,7 @@
     "url": "https://github.com/kawanet/wayuse/issues"
   },
   "engines": {
-    "node": ">=22.18.0"
+    "node": ">=22.22.0"
   },
   "exports": {
     ".": {
