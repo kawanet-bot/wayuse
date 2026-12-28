@@ -78,22 +78,22 @@ Screens and clipboard:
 Chrome:
   chrome list                     list tabs
   chrome open <url> [--slot <slot>] [--size <width>x<height>] [--context temporary]
-                    [--new-window] [--wait <event|msec>]
+                    [--new-window] [--wait <event|msec>]...
                                   open the URL full screen, replacing all windows on the slot
                                   --new-window keeps existing windows and applies --size to the new one
-  chrome show [--tab <id>] [--wait <event|msec>]
+  chrome show [--tab <id>] [--wait <event|msec>]...
                                   show tab details
   chrome close [--tab <id>]       close a tab
   chrome capture [--tab <id>] [-o <file>] [--size <width>x<height>[x<scale>]]
-                 [--wait <event|msec>]
+                 [--wait <event|msec>]...
                                   capture the page as JPEG
                                   --size lays the page out at that size for the capture
                                   <height> may be a range to fit the page, e.g. 960-1920
-  chrome html [--tab <id>] [-o <file>] [--wait <event|msec>]
+  chrome html [--tab <id>] [-o <file>] [--wait <event|msec>]...
                                   export the page DOM as simplified HTML
-  chrome click <x> <y> [--tab <id>] [--button <button>] [--wait <event|msec>]
+  chrome click <x> <y> [--tab <id>] [--button <button>] [--wait <event|msec>]...
                                   click at page capture coordinates
-  chrome eval <expression> [--tab <id>] [--format json|text] [--wait <event|msec>]
+  chrome eval <expression> [--tab <id>] [--format json|text] [--wait <event|msec>]...
                                   evaluate JavaScript, or use - to read it from stdin
   chrome cookie list [--tab <id>] list the cookies of the page, without their values
   chrome cookie get <name> [--tab <id>] [--format text|json]
@@ -110,6 +110,7 @@ Chrome:
                                   each takes * as a wildcard, e.g. --url '*/api/*' --res '*'
   --slot defaults to the first screen. Omit --tab when only one tab is open.
   --wait accepts a CDP event such as load or networkAlmostIdle, or milliseconds.
+  Repeat it to wait for the first of them, e.g. --wait networkAlmostIdle --wait 3000.
   For open, click and eval, the event is of the resulting navigation.
 
 Terminal:

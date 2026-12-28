@@ -135,6 +135,16 @@ describe(TITLE, () => {
         ])
     })
 
+    it("sends every --wait, as a list in a body and one by one in a query", async () => {
+        const sent: unknown[] = []
+        const fetch: CLIIO["fetch"] = async (url, init) => Response.json({sent: sent.push(init?.body ? JSON.parse(String(init.body)).wait : new URL(String(url)).search)})
+        const io = {env: {}, stdout: {write: () => 0}, stderr: {write: () => 0}, fetch}
+        for (const args of [["open", "about:blank"], ["click", "1", "2", "--tab", "T"], ["show", "--tab", "T"], ["capture", "--tab", "T", "--size", "1280x960"]]) {
+            assert.equal(await runCLI(["chrome", ...args, "--wait", "load", "--wait", "3000"], io), 0, args.join(" "))
+        }
+        assert.deepEqual(sent, [["load", "3000"], ["load", "3000"], "?wait=load&wait=3000", "?width=1280&height=960&wait=load&wait=3000"])
+    })
+
     it("sends the size of chrome capture in the query, ahead of the wait", async () => {
         const sent: string[] = []
         const fetch: CLIIO["fetch"] = async url => Response.json({sent: sent.push(new URL(String(url)).search)})

@@ -1,5 +1,4 @@
 import {randomUUID} from "node:crypto"
-import {setTimeout as sleep} from "node:timers/promises"
 import {CASCADE_COUNT, CASCADE_STEP} from "../../screen/cascade.ts"
 import type {ServerDeps} from "../deps.ts"
 import {clearSlot, getSlot} from "../slot/slot.ts"
@@ -10,9 +9,10 @@ import type {BrowserContexts} from "./browser-context.ts"
 import {connectCDP} from "./cdp.ts"
 import type {OpenRequest} from "./chrome-request.ts"
 import {chromeWindowMark} from "./chrome-tab.ts"
+import {firstOf} from "./chrome-wait.ts"
 import {watchLifecycle} from "./page-lifecycle.ts"
 
-// A server that holds back its answer would otherwise hold the request open. The same as the time --wait allows.
+// A server that holds back its answer would otherwise hold the request open. The same as the time an event has.
 const NAVIGATE_TIMEOUT = 10000
 
 // A Chrome that does not even close a tab is not waited for: the failure of the open is what the caller is told.
@@ -44,11 +44,10 @@ export const prepareSlot = async (deps: Pick<ServerDeps, "exec" | "runtimeDir" |
 }
 
 /**
- * Opens a new Chrome window on the slot and navigates it, and returns the id of its tab. With request.wait it returns after that event or time.
+ * Opens a new Chrome window on the slot and navigates it, and returns the id of its tab. With request.wait it returns after the first of the events, or after the time from when the page has begun to come.
  */
 export const openChromeTab = async (deps: ServerDeps, contexts: BrowserContexts, request: OpenRequest, mode: OpenMode): Promise<string> => {
     const {slot, url, wait} = request
-    const event = typeof wait === "string" ? wait : undefined
     const {exec, locks, log} = deps
 
     // sway tells this window from any other by a title no other has. A title set later reaches sway too late.
@@ -83,11 +82,11 @@ export const openChromeTab = async (deps: ServerDeps, contexts: BrowserContexts,
             })
 
             const {sessionId} = await cdp.send("Target.attachToTarget", {targetId, flatten: true})
-            const lifecycle = event ? await watchLifecycle(cdp, sessionId) : undefined
+            const lifecycle = wait?.events.length ? await watchLifecycle(cdp, sessionId) : undefined
             const navigated = cdp.send("Page.navigate", {url}, sessionId).catch(error => log(`${slot} ${error}`))
 
             // Asked for as the navigation starts, so its time limit also covers a server that holds back its answer.
-            const loaded = lifecycle?.loaded(event!)
+            const loaded = lifecycle?.loaded(wait!)
             loaded?.catch(() => undefined)
             return {cdp, sessionId, targetId: targetId!, browserContextId, navigated, loaded}
         } catch (error) {
@@ -116,8 +115,7 @@ export const openChromeTab = async (deps: ServerDeps, contexts: BrowserContexts,
         const reset = waitFor(committed, `History not committed: ${url}`).then(() => closed || cdp.send("Page.resetNavigationHistory", {}, sessionId)).catch(error => log(`${slot} ${error}`))
         await Promise.race([reset, failed])
         if (closed) return targetId
-        await loaded
-        if (typeof wait === "number") await sleep(wait)
+        await firstOf(loaded, wait?.msec)
         await cdp.send("Target.detachFromTarget", {sessionId}).catch(error => log(`${slot} ${error}`))
 
         // The answer should not carry the temporary title. A slow page is not waited for longer than asked.

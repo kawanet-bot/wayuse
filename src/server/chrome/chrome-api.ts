@@ -52,13 +52,13 @@ export const createChromeApp = (deps: ServerDeps): Hono => {
     app.post("/app/chrome/tab/", open("add"))
 
     // What only reads the tab waits for the load it has, and then reads.
-    const settled = async (param: string, wait: string | undefined): Promise<string> => {
+    const settled = async (param: string, wait: string[] | undefined): Promise<string> => {
         const id = checkTabId(param)
         await waitForLoad(cdpOrigin, id, checkWait(wait))
         return id
     }
 
-    app.get("/app/chrome/tab/:id", async c => c.json(await getTab(await settled(c.req.param("id"), c.req.query("wait")))))
+    app.get("/app/chrome/tab/:id", async c => c.json(await getTab(await settled(c.req.param("id"), c.req.queries("wait")))))
 
     app.delete("/app/chrome/tab/:id", async c => {
         const id = checkTabId(c.req.param("id"))
@@ -82,13 +82,12 @@ export const createChromeApp = (deps: ServerDeps): Hono => {
     })
 
     app.get("/app/chrome/tab/:id/capture.jpg", async c => {
-        const {wait, ...size} = c.req.query()
-        const jpeg = await captureChromeTab(cdpOrigin, checkTabId(c.req.param("id")), resolveCaptureSize(size), checkWait(wait))
+        const jpeg = await captureChromeTab(cdpOrigin, checkTabId(c.req.param("id")), resolveCaptureSize(c.req.query()), checkWait(c.req.queries("wait")))
         return c.body(new Uint8Array(jpeg), 200, {"content-type": "image/jpeg", "cache-control": "no-store"})
     })
 
     app.get("/app/chrome/tab/:id/capture.html", async c => {
-        const html = await captureChromeHtml(cdpOrigin, await settled(c.req.param("id"), c.req.query("wait")))
+        const html = await captureChromeHtml(cdpOrigin, await settled(c.req.param("id"), c.req.queries("wait")))
         // Another site's HTML served from this origin: sandboxed, it runs no script and reads no storage when opened in a browser.
         return c.body(html, 200, {"content-type": "text/html; charset=utf-8", "cache-control": "no-store", "content-security-policy": "sandbox"})
     })

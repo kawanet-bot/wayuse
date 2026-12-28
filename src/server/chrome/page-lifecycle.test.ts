@@ -38,10 +38,19 @@ const settled = async (promise: Promise<void>): Promise<boolean> => {
 describe(TITLE, () => {
     it("resolves at the event of a load begun after the watch", async () => {
         const {cdp, emit} = fakePage()
-        const loaded = (await watchLifecycle(cdp, SESSION)).loaded("networkAlmostIdle")
+        const loaded = (await watchLifecycle(cdp, SESSION)).loaded({events: ["networkAlmostIdle"]})
         emit("load")
         assert.equal(await settled(loaded), false)
         emit("networkAlmostIdle")
+        assert.equal(await settled(loaded), true)
+    })
+
+    it("resolves at the first of several events", async () => {
+        const {cdp, emit} = fakePage()
+        const loaded = (await watchLifecycle(cdp, SESSION)).loaded({events: ["networkIdle", "load"]})
+        emit("DOMContentLoaded")
+        assert.equal(await settled(loaded), false)
+        emit("load")
         assert.equal(await settled(loaded), true)
     })
 
@@ -49,12 +58,12 @@ describe(TITLE, () => {
         const {cdp, emit} = fakePage()
         const lifecycle = await watchLifecycle(cdp, SESSION)
         emit("DOMContentLoaded")
-        assert.equal(await settled(lifecycle.loaded("DOMContentLoaded")), true)
+        assert.equal(await settled(lifecycle.loaded({events: ["DOMContentLoaded"]})), true)
     })
 
     it("passes over the load that was there, a frame inside the page, and another page", async () => {
         const {cdp, emit} = fakePage()
-        const loaded = (await watchLifecycle(cdp, SESSION)).loaded("load")
+        const loaded = (await watchLifecycle(cdp, SESSION)).loaded({events: ["load"]})
         emit("load", OLD)
         emit("load", NEW, "SUBFRAME")
         emit("load", NEW, FRAME, "OTHER-SESSION")
@@ -65,7 +74,7 @@ describe(TITLE, () => {
 
     it("counts the load that was there when asked to, and still no frame inside the page", async () => {
         const {cdp, emit} = fakePage()
-        const loaded = (await watchLifecycle(cdp, SESSION, {current: true})).loaded("load")
+        const loaded = (await watchLifecycle(cdp, SESSION, {current: true})).loaded({events: ["load"]})
         emit("load", OLD, "SUBFRAME")
         assert.equal(await settled(loaded), false)
         emit("load", OLD)
@@ -74,7 +83,7 @@ describe(TITLE, () => {
 
     it("ends with a 404 when the tab closes, and not when another does", async () => {
         const {cdp, detach} = fakePage()
-        const loaded = (await watchLifecycle(cdp, SESSION)).loaded("load")
+        const loaded = (await watchLifecycle(cdp, SESSION)).loaded({events: ["load"]})
         loaded.catch(() => undefined)
         detach("OTHER-SESSION")
         assert.equal(await settled(loaded), false)
@@ -85,6 +94,14 @@ describe(TITLE, () => {
     it("gives up with a 504 that names the event", async () => {
         const {cdp} = fakePage()
         const lifecycle = await watchLifecycle(cdp, SESSION, {timeout: 1})
-        await assert.rejects(lifecycle.loaded("networkIdle"), (error: unknown) => error instanceof HttpError && error.status === 504 && /networkIdle/.test(error.message))
+        await assert.rejects(lifecycle.loaded({events: ["networkIdle"]}), (error: unknown) => error instanceof HttpError && error.status === 504 && /networkIdle/.test(error.message))
+    })
+
+    it("leaves the limit to a wait with a time of its own", async () => {
+        const {cdp, emit} = fakePage()
+        const loaded = (await watchLifecycle(cdp, SESSION, {timeout: 1})).loaded({events: ["load"], msec: 60000})
+        await new Promise(resolve => setTimeout(resolve, 20))
+        emit("load")
+        await loaded
     })
 })

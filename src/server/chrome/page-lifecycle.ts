@@ -1,13 +1,14 @@
 import {HttpError} from "../http-error.ts"
 import {withTimeout} from "../utils/with-timeout.ts"
 import type {CDP} from "./cdp.ts"
+import type {Wait} from "./chrome-request.ts"
 
 // A page that never gets quiet would otherwise hold its request open.
 export const WAIT_TIMEOUT = 10000
 
 export interface PageLifecycle {
-    /** Resolves once the page's main frame has had the event. Rejects with a 504 without it, and a 404 when the tab closes. */
-    loaded(name: string): Promise<void>
+    /** Resolves once the page's main frame has had one of the events. Rejects with a 404 when the tab closes, and with a 504 at the time limit, unless the wait has a time of its own. */
+    loaded(wait: Wait): Promise<void>
 }
 
 export interface LifecycleOptions {
@@ -41,17 +42,18 @@ export const watchLifecycle = async (cdp: CDP, sessionId: string, {current, time
     })
     await cdp.send("Page.setLifecycleEventsEnabled", {enabled: true}, sessionId)
 
-    const loaded = (name: string): Promise<void> => {
+    const loaded = ({events, msec}: Wait): Promise<void> => {
         let check: (() => void) | undefined
         const found = new Promise<void>((resolve, reject) => {
             check = () => {
-                if (seen.has(name)) resolve()
-                if (closed) reject(new HttpError(404, `Tab closed before ${name}`))
+                if (events.some(name => seen.has(name))) resolve()
+                if (closed) reject(new HttpError(404, `Tab closed before ${events}`))
             }
             checks.add(check)
             check()
         })
-        return withTimeout(found, timeout, `Wait timed out: ${name}`).finally(() => checks.delete(check!))
+        const limited = msec == null ? withTimeout(found, timeout, `Wait timed out: ${events}`) : found
+        return limited.finally(() => checks.delete(check!))
     }
 
     return {loaded}

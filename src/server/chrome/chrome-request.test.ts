@@ -24,17 +24,26 @@ describe(TITLE, () => {
     })
 
     it("keeps the event to wait for as it is, and refuses what is no name", () => {
-        assert.equal(resolveOpenRequest({url: "about:blank", wait: "networkAlmostIdle"}, config, slots).wait, "networkAlmostIdle")
+        assert.deepEqual(resolveOpenRequest({url: "about:blank", wait: "networkAlmostIdle"}, config, slots).wait, {events: ["networkAlmostIdle"]})
         assert.throws(() => resolveOpenRequest({url: "about:blank", wait: "load now"}, config, slots), status(400, /Invalid wait/))
         assert.throws(() => resolveOpenRequest({url: "about:blank", wait: true}, config, slots), status(400, /Invalid wait/))
     })
 
-    it("takes a wait of digits as milliseconds, up to the time limit of an event", () => {
-        assert.equal(checkWait("250"), 250)
-        assert.equal(checkWait(250), 250)
-        assert.equal(checkWait("0"), 0)
+    it("takes a wait of digits as milliseconds, up to a minute", () => {
+        assert.deepEqual(checkWait("250"), {events: [], msec: 250})
+        assert.deepEqual(checkWait(250), {events: [], msec: 250})
+        assert.deepEqual(checkWait("0"), {events: [], msec: 0})
+        assert.deepEqual(checkWait(60000), {events: [], msec: 60000})
         assert.equal(checkWait(undefined), undefined)
-        for (const wait of ["10001", 10001, -1, "-1", 1.5, "1.5", ""]) assert.throws(() => checkWait(wait), status(400, /^Invalid wait/), String(wait))
+        for (const wait of ["60001", 60001, -1, "-1", 1.5, "1.5", ""]) assert.throws(() => checkWait(wait), status(400, /^Invalid wait/), String(wait))
+    })
+
+    it("takes a list of events and times, and the shortest of the times", () => {
+        assert.deepEqual(checkWait(["networkAlmostIdle", "3000"]), {events: ["networkAlmostIdle"], msec: 3000})
+        assert.deepEqual(checkWait([500, "load", 3000, "networkIdle"]), {events: ["load", "networkIdle"], msec: 500})
+        assert.deepEqual(checkWait(["load"]), {events: ["load"]})
+        assert.equal(checkWait([]), undefined)
+        for (const wait of [["load", "a b"], ["load", 60001], [["load"]], ["load", ""]]) assert.throws(() => checkWait(wait), status(400, /^Invalid wait/), JSON.stringify(wait))
     })
 
     it("refuses a URL that is not http:, https: or about:", () => {
@@ -105,7 +114,7 @@ describe(TITLE, () => {
     })
 
     it("keeps the event a click waits for, and refuses what is no name", () => {
-        assert.equal(resolveClickRequest({x: 1, y: 2, wait: "load"}).wait, "load")
+        assert.deepEqual(resolveClickRequest({x: 1, y: 2, wait: "load"}).wait, {events: ["load"]})
         assert.throws(() => resolveClickRequest({x: 1, y: 2, wait: "a b"}), status(400, /Invalid wait/))
     })
 

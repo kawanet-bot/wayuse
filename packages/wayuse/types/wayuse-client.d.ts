@@ -270,12 +270,12 @@ export declare namespace WayuseClient {
         /** "temporary" shares no login and no cookie with any other window. Default: "default". */
         context?: "default" | "temporary"
         /** As ChromeWaitOptions has it, for the page that opens. */
-        wait?: string | number
+        wait?: ChromeWaitOptions["wait"]
     }
 
     interface ChromeWaitOptions {
-        /** A lifecycle event of CDP's Page domain to answer after: "load", "networkAlmostIdle". A number is milliseconds. Default: the page is not waited for. */
-        wait?: string | number
+        /** A lifecycle event of CDP's Page domain to answer after: "load", "networkAlmostIdle". Without one in 10 seconds, it is an error. A number is milliseconds, up to 60000. In a list, the first to come ends the wait. Default: the page is not waited for. */
+        wait?: string | number | (string | number)[]
     }
 
     /** The query of capture.jpg. With a size, the page is laid out at it first, then waited for, and it goes back after the capture. */
@@ -296,7 +296,7 @@ export declare namespace WayuseClient {
         /** In the notation of sway's bindsym: "button1" to "button3", with "shift+", "ctrl+", "mod1+" or "mod4+". Default: "button1". */
         button?: string
         /** As ChromeWaitOptions has it, for the page the click leads to. */
-        wait?: string | number
+        wait?: ChromeWaitOptions["wait"]
     }
 
     /** The first message of the WebSocket at /app/chrome/inspect, as text, from the client. */
