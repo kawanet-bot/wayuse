@@ -23,13 +23,14 @@ export const browserUrlOf = async (origin: string, signal?: AbortSignal): Promis
     return version.webSocketDebuggerUrl
 }
 
-export const connectCDP = async (origin: string): Promise<CDP> => {
+export const connectCDP = async (origin: string, onClose?: () => void): Promise<CDP> => {
     const ws = new WebSocket(await browserUrlOf(origin))
     await new Promise((resolve, reject) => {
         ws.addEventListener("open", resolve, {once: true})
         ws.addEventListener("error", () => reject(new HttpError(503, "Chrome refused the DevTools connection")), {once: true})
     })
 
+    if (onClose) ws.addEventListener("close", onClose)
     return createCDP(ws)
 }
 

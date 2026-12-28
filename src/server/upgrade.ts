@@ -47,12 +47,14 @@ export const createUpgradeHandler = async ({config, auth, tickets, vncPort, cdpO
     const run = hasRun(config) && await createExecHandler({...options, run: config.terminal.run})
     // Imported only in an image with Chrome, as apps-api.ts does for /app/chrome/.
     const devtools = hasChrome(config) && (await import("./chrome/devtools-proxy.ts")).createDevtoolsProxy({auth, tickets, cdpOrigin, log})
+    const inspect = hasChrome(config) && (await import("./chrome/inspect-handler.ts")).createInspectHandler({auth, tickets, cdpOrigin, log, keepAliveMsec})
 
     return (req: IncomingMessage, socket: Duplex, head: Buffer): void => {
         if (ssh && req.url === "/ssh") return ssh(req, socket, head)
         if (exec && req.url === "/exec") return exec(req, socket, head)
         if (run && req.url === "/run") return run(req, socket, head)
         if (devtools && req.url === "/app/chrome/devtools/browser") return devtools(req, socket, head)
+        if (inspect && req.url === "/app/chrome/inspect") return inspect(req, socket, head)
         // The relay reads the screen from the rest of the path, and answers 404 for one there is not.
         if (vnc && req.url?.startsWith("/wayvnc/")) return vnc(req, socket, head)
         refuse(socket, "404 Not Found")

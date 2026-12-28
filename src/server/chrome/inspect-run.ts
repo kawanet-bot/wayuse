@@ -1,0 +1,162 @@
+import type {WayuseClient} from "wayuse"
+import type {WebSocket} from "ws"
+import {type Matcher, matcherOf} from "../../utils/wildcard.ts"
+import {HttpError} from "../http-error.ts"
+import {type CDP, checkTarget, connectCDP} from "./cdp.ts"
+import {type Exchange, type ExchangeHandlers, type ExchangeResponse, type HeaderMap, createExchanges} from "./inspect-exchanges.ts"
+
+type InspectRequest = WayuseClient.ChromeInspectRequest
+type InspectMessage = WayuseClient.ChromeInspectMessage
+
+/** What a message tells of the body, and the bytes that follow it. */
+interface Body {
+    body?: boolean
+    bytes?: Buffer
+}
+
+// Chrome forgets the bodies of a page once the tab leaves it, unless they are kept outside of the page.
+const KEEP_BODIES = {enableDurableMessages: true, maxTotalBufferSize: 100_000_000, maxResourceBufferSize: 20_000_000}
+
+const msecOf = (sec: number): number => Math.floor(sec * 1000)
+
+/** The media type alone, without its charset. */
+export const mediaTypeOf = (headers: HeaderMap): string => {
+    const name = Object.keys(headers).find(name => name.toLowerCase() === "content-type")
+    return name ? headers[name]!.split(";")[0]!.trim() : ""
+}
+
+/** Chrome joins the values of a repeated header with a line break. */
+export const headersOf = (headers: HeaderMap, matches: Matcher): [name: string, value: string][] =>
+    Object.entries(headers)
+        // The names of HTTP/2 such as :path say again what the request does.
+        .filter(([name]) => !name.startsWith(":") && matches(name))
+        .flatMap(([name, value]) => value.split("\n").map((line): [string, string] => [name, line]))
+
+/** Chrome tells the text of the response in its cache for a 304, and that of the 304 is in the head alone. */
+export const statusTextOf = ({statusText, headersText}: Pick<ExchangeResponse, "statusText" | "headersText">): string =>
+    /^HTTP\/\S+ \d+ ?(.*)/.exec(headersText ?? "")?.[1] ?? statusText
+
+const bodyOf = (body: string, base64Encoded: boolean): Body => {
+    const bytes = Buffer.from(body, base64Encoded ? "base64" : "utf8")
+    return bytes.length ? {body: true, bytes} : {}
+}
+
+const requestBodyOf = async (cdp: CDP, {request, requestId, sessionId}: Exchange): Promise<Body> => {
+    const {hasPostData, postDataEntries} = request
+    if (!hasPostData) return {}
+
+    // The body that comes with the request is the only one left after a redirect.
+    if (postDataEntries?.length && postDataEntries.every(({bytes}) => bytes)) {
+        const bytes = Buffer.concat(postDataEntries.map(({bytes}) => Buffer.from(bytes!, "base64")))
+        return {body: true, bytes}
+    }
+    return cdp.send("Network.getRequestPostData", {requestId}, sessionId)
+        .then(({postData, base64Encoded}) => bodyOf(postData, base64Encoded), () => ({body: false}))
+}
+
+const responseBodyOf = async (cdp: CDP, {requestId, finished}: Exchange): Promise<Body> => {
+    const end = await finished
+    if (!end) return {}
+    return cdp.send("Network.getResponseBody", {requestId}, end.sessionId)
+        .then(({body, base64Encoded}) => bodyOf(body, base64Encoded), () => ({body: false}))
+}
+
+/** Sends the exchanges that the request chooses. */
+const createSender = (cdp: CDP, request: InspectRequest, send: (message: InspectMessage, bytes?: Buffer) => void): ExchangeHandlers & {flush(): Promise<void>} => {
+    const url = matcherOf(request.url ?? ["*"])
+    const header = matcherOf(request.header ?? [])
+    const req = matcherOf(request.req ?? [])
+    const res = matcherOf(request.res ?? [])
+
+    // A body takes a while to come, and the messages of one exchange keep their order all the same.
+    const tasks = new Map<Exchange, Promise<void>>()
+    const queue = (exchange: Exchange, message: InspectMessage, body?: Promise<Body>) => {
+        const before = tasks.get(exchange)
+        if (!before && !body) return send(message)
+
+        const task = Promise.all([body, before]).then(([body]) => {
+            send({...message, body: body?.body}, body?.bytes)
+            if (tasks.get(exchange) === task) tasks.delete(exchange)
+        })
+        tasks.set(exchange, task)
+    }
+
+    return {
+        onRequest: (exchange, headers) => {
+            const {no, time, request} = exchange
+            if (!url(request.url)) return
+            const body = req(mediaTypeOf(headers)) ? requestBodyOf(cdp, exchange) : undefined
+            queue(exchange, {time: msecOf(time), no, request: {method: request.method, url: request.url, headers: headersOf(headers, header)}}, body)
+        },
+        onResponse: (exchange, response) => {
+            if (!url(exchange.request.url)) return
+            const {time, status, protocol, headers, cached} = response
+            const body = res(mediaTypeOf(headers)) ? responseBodyOf(cdp, exchange) : undefined
+            queue(exchange, {
+                time: msecOf(time),
+                no: exchange.no,
+                response: {status, statusText: statusTextOf(response), protocol, headers: headersOf(headers, header), cached: cached || undefined},
+            }, body)
+        },
+        onFailure: (exchange, time, failure) => {
+            if (url(exchange.request.url)) queue(exchange, {time: msecOf(time), no: exchange.no, failure})
+        },
+        flush: async () => void await Promise.all(tasks.values()),
+    }
+}
+
+// The commands of a session run in their order, so none has to wait for the answer to another.
+const watch = (cdp: CDP, sessionId: string): Promise<unknown>[] => [
+    cdp.send("Network.enable", KEEP_BODIES, sessionId),
+    // A worker and a frame of another site have sessions of their own. Each is held until it is watched, or its first requests would be missed.
+    cdp.send("Target.setAutoAttach", {autoAttach: true, waitForDebuggerOnStart: true, flatten: true}, sessionId),
+]
+
+/**
+ * Sends the requests of a tab and their responses as they come, until the time is up, the tab closes or the client leaves.
+ */
+export const runInspect = async (ws: WebSocket, request: InspectRequest, cdpOrigin: string): Promise<void> => {
+    let end: (error?: Error) => void
+    const ended = new Promise<Error | undefined>(resolve => {
+        end = resolve
+    })
+    ws.once("close", () => end())
+
+    // The bytes go right after the message that tells of them, so they need no number of their own.
+    const send = (message: InspectMessage, bytes?: Buffer) => {
+        ws.send(JSON.stringify(message))
+        if (bytes) ws.send(bytes)
+    }
+
+    const cdp = await connectCDP(cdpOrigin, () => end(new HttpError(503, "Chrome closed the connection")))
+    let timer: NodeJS.Timeout | undefined
+    try {
+        const targetId = request.tab
+        await checkTarget(cdp, targetId)
+        const sender = createSender(cdp, request, send)
+        const exchanges = createExchanges(sender)
+        const stops = exchanges.names.map(name => cdp.on(`Network.${name}`, (params, sessionId) => exchanges.event(name, params, sessionId)))
+
+        const {sessionId: page} = await cdp.send<{sessionId: string}>("Target.attachToTarget", {targetId, flatten: true})
+        cdp.on("Target.detachedFromTarget", ({sessionId}) => sessionId === page && end())
+        // A frame may be gone by now, and a worker has less of the protocol.
+        cdp.on("Target.attachedToTarget", ({sessionId}) => void Promise.allSettled([...watch(cdp, sessionId), cdp.send("Runtime.runIfWaitingForDebugger", {}, sessionId)]))
+        const {targetInfo} = await cdp.send<{targetInfo: {url: string}}>("Target.getTargetInfo", {targetId})
+        await Promise.all(watch(cdp, page))
+
+        // Whoever waits for this message may go on to open a page or to click.
+        send({time: Date.now(), no: 0, start: {url: targetInfo.url}})
+        if (request.time) timer = setTimeout(() => end(), request.time)
+
+        const error = await ended
+        for (const stop of stops) stop()
+        if (ws.readyState === ws.OPEN) {
+            exchanges.end()
+            await sender.flush()
+        }
+        if (error) throw error
+    } finally {
+        clearTimeout(timer)
+        cdp.close()
+    }
+}
