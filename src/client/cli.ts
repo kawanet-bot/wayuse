@@ -3,11 +3,12 @@ import type * as declared from "wayuse"
 import {ApiError} from "../api/api-client.ts"
 import {EnvFileError} from "../utils/env-file.ts"
 import {optionsLength} from "../utils/options-length.ts"
+import {soleOptionOf} from "../utils/sole-option.ts"
 import {authCommand, configCommand, statusCommand} from "./cli-api.ts"
 import {chromeCommand} from "./cli-chrome.ts"
 import {clipboardCommand} from "./cli-clipboard.ts"
 import {execCommand, runNamedCommand} from "./cli-exec.ts"
-import {type CLIIO, type CommandHandler, ENV_FILE_OPTION, EXIT_FAILURE, UsageError, extendIO} from "./cli-io.ts"
+import {type CLIIO, type CommandHandler, EXIT_FAILURE, UsageError, extendIO} from "./cli-io.ts"
 import {jwtCommand} from "./cli-jwt.ts"
 import {packageOf, runPackage} from "./cli-package.ts"
 import {profileFileOf} from "./cli-profile.ts"
@@ -15,19 +16,18 @@ import {slotCommand} from "./cli-slot.ts"
 import {sshKeyCommand} from "./cli-ssh-key.ts"
 import {sshProxyCommand} from "./cli-ssh-proxy.ts"
 import {sshCommand} from "./cli-ssh.ts"
-import {CLIENT_USAGE} from "./usage.ts"
+import {CLIENT_USAGE, type Command, isCommand, usageOf} from "./usage.ts"
 import {VERSION} from "./version.ts"
 
-// help X runs X --help, which X answers if it has its own.
-const runHelp: CommandHandler = async (args, io) => {
-    const {positionals} = parseArgs({args, allowPositionals: true, options: ENV_FILE_OPTION})
-    if (positionals.length > 1) throw new UsageError("help takes one command at most")
-    if (positionals[0] != null) return await dispatch(positionals[0], ["--help"], extendIO(io, {profiles: []}))
-    return await runCommand(["--help"], io)
+// help is --help by another name. The help of one command is that command with --help.
+const runHelp: CommandHandler = (args, io) => {
+    if (args.length && soleOptionOf(args) !== "help") throw new UsageError(`help takes no argument: ${args.join(" ")}`)
+    io.stdout.write(CLIENT_USAGE)
+    return 0
 }
 
 // The commands this package has. Any other belongs to a package of its own, which a project installs by itself.
-const COMMANDS: Record<string, CommandHandler> = {
+const COMMANDS: Record<Command, CommandHandler> = {
     auth: authCommand,
     config: configCommand,
     status: statusCommand,
@@ -40,7 +40,6 @@ const COMMANDS: Record<string, CommandHandler> = {
     ssh: sshCommand,
     "ssh-key": sshKeyCommand,
     "ssh-proxy": sshProxyCommand,
-    help: runHelp,
 }
 
 // The options before the command, which are those of wayuse itself. -h and -v take no command.
@@ -51,7 +50,13 @@ const GLOBAL = {
 } as const
 
 const dispatch = async (command: string, args: string[], io: CLIIO): Promise<number> => {
-    if (Object.hasOwn(COMMANDS, command)) return await COMMANDS[command]!(args, io)
+    if (command === "help") return await runHelp(args, io)
+
+    if (isCommand(command)) {
+        if (soleOptionOf(args) !== "help") return await COMMANDS[command](args, io)
+        io.stdout.write(usageOf(command))
+        return 0
+    }
 
     const other = packageOf(command)
     if (!other) throw new UsageError(`unknown command: ${command}`)
@@ -59,14 +64,12 @@ const dispatch = async (command: string, args: string[], io: CLIIO): Promise<num
 }
 
 // The command line apart from its errors, which runCLI() reports.
-const runCommand = async (args: string[], io: CLIIO): Promise<number> => {
-    // Read ahead of a package, which is given only what follows its command.
-    const at = optionsLength(args, GLOBAL)
-    const global = parseArgs({args: args.slice(0, at), options: GLOBAL}).values
-    const [command, ...rest] = args.slice(at)
+const runCommand = async (options: string[], command: string | undefined, args: string[], io: CLIIO): Promise<number> => {
+    const global = parseArgs({args: options, options: GLOBAL}).values
 
-    // A command that has its own -h or -v takes it after itself.
+    // A command takes its own -h or -v after itself.
     if (global.help) {
+        if (global.version) throw new UsageError("--help takes no --version")
         if (command != null) throw new UsageError("--help takes no command")
         io.stdout.write(CLIENT_USAGE)
         return 0
@@ -84,16 +87,27 @@ const runCommand = async (args: string[], io: CLIIO): Promise<number> => {
         return EXIT_FAILURE
     }
 
-    const profiles = (global.profile ?? []).map(name => profileFileOf(name, io.env))
-    return await dispatch(command, rest, extendIO(io, {profiles}))
+    // Neither --help nor --version reads a file, so they answer without the one of a profile too.
+    const profiles = soleOptionOf(args) ? [] : (global.profile ?? []).map(name => profileFileOf(name, io.env))
+    return await dispatch(command, args, extendIO(io, {profiles}))
+}
+
+// Where the help for a wrong command line is.
+const helpFor = (command: string | undefined): string => {
+    if (command === "help") return `Run "wayuse <command> --help" for one command.`
+    return isCommand(command) ? `Run "wayuse ${command} --help" for its usage.` : `Run "wayuse --help" for the commands.`
 }
 
 /**
  * The command line with everything it touches passed in. CLI() below fills in the process's own.
  */
 export const runCLI = async (args: string[], io: CLIIO): Promise<number> => {
+    // Read ahead of a package, which is given only what follows its command.
+    const at = optionsLength(args, GLOBAL)
+    const [command, ...rest] = args.slice(at)
+
     try {
-        return await runCommand(args, io)
+        return await runCommand(args.slice(0, at), command, rest, io)
     } catch (error) {
         // The file is named on the command line, so its own message is the whole story.
         if (error instanceof EnvFileError) {
@@ -116,7 +130,7 @@ export const runCLI = async (args: string[], io: CLIIO): Promise<number> => {
         // parseArgs reports an unknown option as a TypeError with a code of its own.
         if (error instanceof UsageError || (error instanceof TypeError && "code" in error)) {
             // The usage is long, and would push the reason off the screen.
-            io.stderr.write(`${error.message}\nwayuse ${VERSION}. Run "wayuse help" for the commands.\n`)
+            io.stderr.write(`${error.message}\nwayuse ${VERSION}. ${helpFor(command)}\n`)
             return EXIT_FAILURE
         }
 

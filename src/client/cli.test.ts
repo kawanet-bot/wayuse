@@ -190,7 +190,7 @@ describe(TITLE, () => {
             const {code, stdout, stderr} = await run(args)
             assert.equal(code, 95, args.join(" "))
             assert.equal(stdout, "")
-            assert.match(stderr, /^.+\nwayuse \S+\. Run "wayuse help" for the commands\.\n$/, args.join(" "))
+            assert.match(stderr, /^.+\nwayuse \S+\. Run "wayuse( \S+)? --help" for (the commands|its usage)\.\n$/, args.join(" "))
         }
     })
 

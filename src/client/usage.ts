@@ -1,4 +1,4 @@
-// The text wayuse prints for --help, and without a command. The build writes it into the README.
+// The texts wayuse prints for --help. The build writes the one of all commands into the README.
 
 import {DEFAULT_AUDIENCE} from "../jwt/jwt-format.ts"
 import {DEFAULT_URL} from "./cli-api.ts"
@@ -36,6 +36,7 @@ const COMMANDS = {
                                   click at screen coordinates
   slot key <keys> [--slot <slot>] send keys, e.g. "ctrl+l .. ctrl+v .. Return"
   slot vnc [--slot <slot>]        print the VNC WebSocket URL and ticket subprotocols
+  --slot defaults to the first screen.
 `,
     },
     clipboard: {
@@ -132,6 +133,16 @@ const COMMANDS = {
 
 export type Command = keyof typeof COMMANDS
 
+export const isCommand = (name: string | undefined): name is Command => name != null && Object.hasOwn(COMMANDS, name)
+
+/** The help of one command. */
+export const usageOf = (command: Command): string => `
+Usage: wayuse ${command} ${COMMANDS[command].args}
+
+${linesOf(command)}
+Run "wayuse --help" for the options and variables that commands share.
+`.trimStart()
+
 const linesOf = (...names: Command[]) => names.map(name => COMMANDS[name].lines.slice(1)).join("")
 
 export const CLIENT_USAGE = `
@@ -140,7 +151,7 @@ Usage: wayuse <command> [options]
 
 Container:
   build [options]                 generate Docker build files with @wayuse/build
-  help [build]                    show this help or the build options
+  help                            show this help
 ${linesOf("config", "status", "auth")}
 Screens and clipboard:
 ${linesOf("slot", "clipboard")}
@@ -157,7 +168,7 @@ Options:
   --env-file <file>               load variables from a file after the command
   --format <format>               the first format listed for each command is the default
   -v, --version                   show the client version
-  -h, --help                      show this help
+  -h, --help                      show this help, or the help of the command before it
 
 Environment (client commands read default.env if no profile or file is given):
   WAYUSE_URL                      server URL (default: ${DEFAULT_URL})

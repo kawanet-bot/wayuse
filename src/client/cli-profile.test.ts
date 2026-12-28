@@ -91,7 +91,7 @@ describe(TITLE, () => {
 
         const path = await run(["--profile", join(config, "other"), ...SIGN])
         assert.equal(path.code, 95)
-        assert.match(path.stderr, /^--profile takes a name: .*\nwayuse \S+\. Run "wayuse help"/)
+        assert.match(path.stderr, /^--profile takes a name: .*\nwayuse \S+\. Run "wayuse jwt --help"/)
 
         const late = await run([...SIGN, "--profile", "first"])
         assert.equal(late.code, 95)
