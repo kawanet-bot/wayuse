@@ -21,6 +21,21 @@ describe(TITLE, () => {
         assert.ok(matcherOf(["a*b"])("a\nb"), "a line break is a character too")
     })
 
+    it("takes the parts in their order, none of them over another", () => {
+        assert.ok(matcherOf(["ab*ba"])("abba"))
+        assert.ok(!matcherOf(["ab*ba"])("aba"))
+        assert.ok(matcherOf(["a*b*a"])("a-b-a"))
+        assert.ok(!matcherOf(["a*b*a"])("ab"))
+        assert.ok(!matcherOf(["*a*b*"])("ba"))
+        assert.ok(matcherOf(["*a*a"])("aa"))
+        assert.ok(!matcherOf(["*a*a"])("a"))
+        assert.ok(matcherOf(["a**b"])("ab"))
+    })
+
+    it("gives up at once on a long text", () => {
+        assert.ok(!matcherOf(["*a*a*a*a*a*b"])("a=1&".repeat(5000)))
+    })
+
     it("takes every other character as it is", () => {
         for (const char of "\\^$.|?+()[]{}/-") {
             const matches = matcherOf([`a${char}b*`])
