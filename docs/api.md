@@ -85,6 +85,7 @@ An image built with `apps.opencode` or `apps.vscode` runs the application on a p
 | `/run` | `terminal.run` | A command of the configuration by its name, always with a TTY. |
 | `/ssh` | `terminal.ssh` | OpenSSH with public key authentication. |
 | `/app/chrome/devtools/browser` | `apps.chrome` | The Chrome DevTools Protocol, for Puppeteer and Playwright. |
+| `/app/chrome/inspect` | `apps.chrome` | The requests of a tab and their responses. |
 
 All but `/ssh` take `Authorization: Bearer <JWT>` or a one-time ticket. `/ssh` takes no token, as OpenSSH checks the key of its user.
 With `auth: false`, only `/ssh` is open.
@@ -98,4 +99,4 @@ new WebSocket("ws://<host>/wayvnc/HEADLESS-1", ["v1.wayuse", "ticket.<UUID>"])
 The server selects `v1.wayuse`. A ticket expires after one use or 30 seconds.
 
 - [The terminal](terminal.md#protocol) has the messages of `/exec` and `/run`, and [SSH](terminal.md#ssh) has the client side of `/ssh`.
-- [Chrome](chrome.md#devtools) has the connection examples of Puppeteer and Playwright.
+- [Chrome](chrome.md#devtools) has the connection examples of Puppeteer and Playwright, and [the messages](chrome.md#messages) of `/app/chrome/inspect`.
