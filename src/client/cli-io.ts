@@ -40,7 +40,13 @@ export interface CLIIO {
     readonly load?: (name: string) => Promise<CommandPackage>
 }
 
-/** A package that holds a subcommand. Its CLI() takes the arguments after the subcommand, and resolves to the exit code. */
+/**
+ * A package that holds a subcommand. Its CLI() takes the arguments after the subcommand, and resolves to the exit code.
+ *
+ * - `--help`, `-h`: alone, prints its help on STDOUT.
+ * - `--version`, `-v`: alone, prints its version on STDOUT.
+ * - `--env-file <file>`: reads variables from a file, and may repeat. The files of --profile come this way too.
+ */
 export interface CommandPackage {
     CLI(options: {args: string[]}): Promise<number>
 }
