@@ -26,6 +26,13 @@ describe(TITLE, () => {
         assert.equal(hasPart(desktop, ROOT_PARTS, "etc/xdg/waybar/style.css"), true)
     })
 
+    it("has the scripts and the settings of the screen only with one", () => {
+        for (const path of ["etc/xdg/gtk-3.0/settings.ini", "opt/wayuse/bin/wayvnc-one.sh", "opt/wayuse/service.d/dbus-start.sh"]) {
+            assert.equal(hasPart(resolveConfig({}, FILE), ROOT_PARTS, path), true, path)
+            assert.equal(hasPart(resolveConfig({screen: {outputs: 0}}, FILE), ROOT_PARTS, path), false, path)
+        }
+    })
+
     it("has the files of the terminal only with terminal.run", () => {
         const none = resolveConfig({terminal: {exec: {}, ssh: {}}}, FILE)
         assert.equal(hasPart(none, CONSOLE_PARTS, "terminal"), false)

@@ -54,8 +54,8 @@ export const resolveOpenRequest = (body: unknown, config: Config, slotIds: strin
     if (first == null) throw new HttpError(503, "sway has no output")
     if (slot != null && typeof slot !== "string") throw new HttpError(400, `Invalid slot: ${JSON.stringify(slot)}`)
 
-    // The outputs are spaced so that a window up to the largest would not reach the next.
-    const {screen} = config
+    // The outputs are spaced so that a window up to the largest would not reach the next. An image with Chrome has a screen.
+    const screen = config.screen!
     return {
         url,
         slot: slot ?? first,

@@ -15,6 +15,8 @@ export const hasOpencode = <T extends Partial<Config>>(config: T): config is T &
 export const hasRedir = <T extends Partial<Config>>(config: T): config is T & WithApp<"redir"> => config.apps?.redir != null
 export const hasVscode = <T extends Partial<Config>>(config: T): config is T & WithApp<"vscode"> => config.apps?.vscode != null
 
+export const hasScreen = <T extends Partial<Config>>(config: T): config is T & Required<Pick<Config, "screen">> => config.screen != null
+
 export const hasExec = <T extends Partial<Config>>(config: T): config is T & WithTerminal<"exec"> => config.terminal?.exec != null
 export const hasRun = <T extends Partial<Config>>(config: T): config is T & WithTerminal<"run"> => config.terminal?.run != null
 export const hasSsh = <T extends Partial<Config>>(config: T): config is T & WithTerminal<"ssh"> => config.terminal?.ssh != null

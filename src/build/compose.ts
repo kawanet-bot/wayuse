@@ -1,6 +1,7 @@
 // The compose file beside the Dockerfile, for the compose file of a project to include.
 
 import type {WayuseClient} from "wayuse"
+import {hasScreen} from "../config/features.ts"
 import {MAX_OUTPUTS} from "../screen/outputs.ts"
 import type {BuildOptions} from "./build-options.ts"
 import {composeMountOf} from "./compose-mount.ts"
@@ -31,9 +32,10 @@ const SHM_BYTES_PER_PIXEL = 12
 // A round size reads as the estimate it is.
 const SHM_STEP_MIB = 100
 
-/** The size of /dev/shm, where sway keeps the screens, for compose.yml and docker-run.sh alike. */
-export const shmSizeOf = (config: Resolved, options: BuildOptions): string => {
+/** The size of /dev/shm, where sway keeps the screens, for every runner alike. Without a screen, Docker's own default is enough. */
+export const shmSizeOf = (config: Resolved, options: BuildOptions): string | undefined => {
     if (options.docker?.shmSize) return options.docker.shmSize
+    if (!hasScreen(config)) return undefined
     const {maxWidth, maxHeight} = config.screen
     // WAYUSE_SCREEN_OUTPUTS may start as many as MAX_OUTPUTS screens.
     const steps = Math.ceil(MAX_OUTPUTS * maxWidth * maxHeight * SHM_BYTES_PER_PIXEL / (SHM_STEP_MIB * 1024 * 1024))
@@ -56,7 +58,7 @@ const headerOf = (config: Resolved): string =>
  * The variables the container reads, each with the value the image has.
  */
 export const passedOf = (config: Resolved): Record<string, string> => ({
-    WAYUSE_SCREEN_OUTPUTS: String(config.screen.outputs),
+    ...(hasScreen(config) && {WAYUSE_SCREEN_OUTPUTS: String(config.screen.outputs)}),
     // The key is given to each container. One that checks no token refuses a key.
     ...(config.auth !== false && {WAYUSE_JWT_PUBLIC_KEY: ""}),
 })
@@ -66,7 +68,15 @@ const environmentOf = (config: Resolved): string => {
         const interpolated = `\${${name}:-${value}}`
         return `      ${name}: ${JSON.stringify(interpolated)}`
     })
-    return lines.join("\n")
+    if (!lines.length) return ""
+    return ["    environment:", "      # A value from the shell or from the file of --env-file wins.", ...lines].join("\n")
+}
+
+const shmLineOf = (config: Resolved, options: BuildOptions): string => {
+    const size = shmSizeOf(config, options)
+    if (!size) return ""
+    const line = `    shm_size: "${size}"`
+    return hasScreen(config) ? `    # sway keeps the screens in /dev/shm.\n${line}` : line
 }
 
 const portLinesOf = (config: Resolved, options: BuildOptions): string => {
@@ -115,15 +125,12 @@ services:
     build:
       context: "."
 ${hostLineOf(options) || "↵"}
-    # sway keeps the screens in /dev/shm.
-    shm_size: "${shmSizeOf(config, options)}"
+${shmLineOf(config, options) || "↵"}
     extra_hosts:
       # A server on this host is http://host.docker.internal:<port>/
       - "${HOST_GATEWAY}"
 ${portLinesOf(config, options) || "↵"}
-    environment:
-      # A value from the shell or from the file of --env-file wins.
-${environmentOf(config)}
+${environmentOf(config) || "↵"}
     volumes:
       - "${volumeKeyOf(config)}:${homeOf(config.user)}"
 ${bindLinesOf(options) || "↵"}

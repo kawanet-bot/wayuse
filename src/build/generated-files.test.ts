@@ -75,6 +75,28 @@ describe(TITLE, () => {
         assert.match(compose, /^ {6}WAYUSE_JWT_PUBLIC_KEY: "\$\{WAYUSE_JWT_PUBLIC_KEY:-\}"$/m)
     })
 
+    it("gives an image without a screen neither a number of screens nor a size of /dev/shm", () => {
+        const resolved = resolveConfig({screen: {outputs: 0}, auth: false}, "wayuse.config.ts")
+        const docker = {ports: []}
+        const compose = generatedFilesOf(resolved, {docker})["compose.yml"]!
+        assert.doesNotMatch(compose, /shm|environment|SCREEN/)
+        const run = generatedFilesOf(resolved, {runner: "sh", docker})["docker-run.sh"]!
+        assert.doesNotMatch(run, /shm|SCREEN/)
+        // A blank line would end the command.
+        assert.match(run, /^exec docker run (.* \\\n)+ {4}"\$WAYUSE_IMAGE"\n$/m)
+        assert.doesNotMatch(generatedFilesOf(resolved, {runner: "devcontainer", docker})["devcontainer.json"]!, /shm/)
+    })
+
+    it("sizes /dev/shm of an image without a screen as docker.shmSize says", () => {
+        const resolved = resolveConfig({screen: {outputs: 0}}, "wayuse.config.ts")
+        const docker = {ports: [], shmSize: "1g"}
+        const compose = generatedFilesOf(resolved, {docker})["compose.yml"]!
+        assert.match(compose, /^ {4}shm_size: "1g"$/m)
+        assert.doesNotMatch(compose, /sway/)
+        assert.match(generatedFilesOf(resolved, {runner: "sh", docker})["docker-run.sh"]!, /^ {4}--shm-size 1g \\$/m)
+        assert.match(generatedFilesOf(resolved, {runner: "devcontainer", docker})["devcontainer.json"]!, /"--shm-size=1g"/)
+    })
+
     it("writes the files of one runner alone, which is Docker Compose unless output.runner says otherwise", () => {
         const names = (files: Record<string, string>) => Object.keys(files).filter(name => !name.startsWith("rootfs/")).sort()
         assert.deepEqual(names(generatedFilesOf(config)), ["Dockerfile", "compose.yml"])

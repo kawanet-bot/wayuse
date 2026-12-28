@@ -33,6 +33,9 @@ describe(TITLE, () => {
 
             await writeBuildDir(resolveConfig({console: false}, "wayuse.config.ts"), outdir)
             assert.deepEqual(await servicesOf(), ["dbus-start.sh", "server-start.sh", "sway-start.sh", "wayvnc-start.sh"])
+
+            await writeBuildDir(resolveConfig({console: false, screen: {outputs: 0}}, "wayuse.config.ts"), outdir)
+            assert.deepEqual(await servicesOf(), ["server-start.sh"])
         } finally {
             await rm(outdir, {recursive: true, force: true})
         }

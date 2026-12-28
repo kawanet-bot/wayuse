@@ -58,6 +58,13 @@ describe(TITLE, () => {
         assert.deepEqual(JSON.parse(files["rootfs/opt/wayuse/package.json"]!).dependencies, {"@wayuse/server": rangeOf(VERSION), "wayuse": rangeOf(VERSION)})
     })
 
+    it("leaves sway out of an image without a screen, and what only a screen needs", () => {
+        const files = generatedFilesOf(resolveConfig({screen: {outputs: 0}}, "wayuse.config.ts"))
+        assert.doesNotMatch(files["Dockerfile"]!, /sway|wayvnc|grim|wl-clipboard|dbus|WAYLAND/i)
+        assert.match(files["Dockerfile"]!, /^ENV XDG_RUNTIME_DIR=/m)
+        assert.deepEqual(Object.keys(files).filter(path => /sway|wayvnc/.test(path)), [])
+    })
+
     it("installs Firefox from Mozilla, and only in an image with it", () => {
         const dockerfile = generatedFilesOf(resolveConfig({apps: {firefox: {}}}, "wayuse.config.ts"))["Dockerfile"]!
         assert.match(dockerfile, /packages\.mozilla\.org\/apt mozilla main/)

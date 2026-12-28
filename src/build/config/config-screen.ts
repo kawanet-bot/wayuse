@@ -13,6 +13,13 @@ const COLOR = /^#[0-9A-Fa-f]{6}$/
 
 const DEFAULT_BG_COLOR = "#94B5FF"
 
+/**
+ * Refuses an application that draws on a screen, in an image without one.
+ */
+export const checkScreen = (path: string, screen: WayuseClient.Config["screen"]): void => {
+    if (!screen) throw new ConfigError(`config.screen.outputs is 0, and ${path} is set. It needs a screen. Leave one of them out.`)
+}
+
 // The default is checked like a given value. A bound given alone may leave it outside.
 const integerOf = (value: unknown, path: string, min: number, max: number, fallback: number): number => {
     const n = value ?? fallback
@@ -21,15 +28,20 @@ const integerOf = (value: unknown, path: string, min: number, max: number, fallb
     throw new ConfigError(`${path} must be an integer ${range}: ${JSON.stringify(n)}`)
 }
 
+/**
+ * The screens of the resolved configuration, or undefined for an image without a screen.
+ */
 export const screenOf = (value: unknown): WayuseClient.Config["screen"] => {
     const screen = recordOf<WayuseBuild.ScreenConfig>(value, "config.screen", [...Object.keys(DEFAULT_SCREEN) as (keyof typeof DEFAULT_SCREEN)[], "bgColor"])
     const of = (key: keyof typeof DEFAULT_SCREEN, min: number, max: number): number =>
         integerOf(screen[key], `config.screen.${key}`, min, max, DEFAULT_SCREEN[key])
 
-    // The server holds WAYUSE_SCREEN_OUTPUTS to the same rule.
     const outputs = screen.outputs ?? DEFAULT_SCREEN.outputs
-    const problem = outputsProblemOf("config.screen.outputs", outputs)
+    const problem = outputsProblemOf("config.screen.outputs", outputs, 0)
     if (problem) throw new ConfigError(problem)
+
+    // The other items describe a screen, so an image without one has no use for them.
+    if (outputs === 0) return undefined
 
     const minWidth = of("minWidth", 1, Infinity)
     const minHeight = of("minHeight", 1, Infinity)

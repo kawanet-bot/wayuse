@@ -1,4 +1,4 @@
-import {hasChrome, hasDesktop, hasFirefox, hasOpencode, hasRedir, hasSsh, hasVscode} from "../config/features.ts"
+import {hasChrome, hasDesktop, hasFirefox, hasOpencode, hasRedir, hasScreen, hasSsh, hasVscode} from "../config/features.ts"
 import type {ImageConfig} from "../terminal/image-config.ts"
 import {BUILT_KEYS_FILE} from "../terminal/ssh-keys.ts"
 import {chromeStartOf, opencodeStartOf, redirStartOf, vscodeStartOf, waybarStartOf} from "./app-start-scripts.ts"
@@ -37,10 +37,7 @@ export const generatedFilesOf = (config: Resolved, options: BuildOptions = {}): 
     const files: Record<string, string> = {
         "Dockerfile": dockerfileOf(config, options),
         "rootfs/opt/wayuse/wayuse.config.json": JSON.stringify(config, null, 2) + "\n",
-        [`rootfs${SWAY_CONFIG}`]: swayConfigOf(config),
         "rootfs/opt/wayuse/package.json": npmPackageOf(config),
-        [`${SERVICE}/sway-start.sh`]: swayStartOf(config),
-        [`${SERVICE}/wayvnc-start.sh`]: wayvncStartOf(config),
     }
 
     // One runner starts the container, and the files of the other would be ones that nothing runs.
@@ -57,6 +54,10 @@ export const generatedFilesOf = (config: Resolved, options: BuildOptions = {}): 
 
     // The entry reads it before it has a token, which the API would ask for.
     if (config.console) files[`${CONSOLE}/config.json`] = JSON.stringify(config.console, null, 2) + "\n"
+
+    if (hasScreen(config)) files[`rootfs${SWAY_CONFIG}`] = swayConfigOf(config)
+    if (hasScreen(config)) files[`${SERVICE}/sway-start.sh`] = swayStartOf(config)
+    if (hasScreen(config)) files[`${SERVICE}/wayvnc-start.sh`] = wayvncStartOf(config)
 
     if (hasSsh(config)) files[`${OWNED}/prestart.d/ssh-host-key.sh`] = sshHostKeyOf(config)
     const keys = config.terminal?.ssh?.authorizedKeys

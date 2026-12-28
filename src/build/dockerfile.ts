@@ -1,5 +1,5 @@
 import type {WayuseClient} from "wayuse"
-import {hasChrome, hasDesktop, hasFirefox, hasRedir, hasSsh, hasVscode} from "../config/features.ts"
+import {hasChrome, hasDesktop, hasFirefox, hasRedir, hasScreen, hasSsh, hasVscode} from "../config/features.ts"
 import type {BuildOptions} from "./build-options.ts"
 import {homeOf, runtimeSetup, sudoSetup, userPathOf, userSetup} from "./dockerfile-user.ts"
 import {generatedBy} from "./generated.ts"
@@ -104,23 +104,22 @@ const ROOTFS_COPY = [
 /** The port the server listens on in the image. */
 export const PORT = 9580
 
-// Fixed paths, so that `docker exec` reaches the same sway as the processes started here.
-export const RUNTIME_ENV = [
-    "XDG_RUNTIME_DIR=/run/wayuse/xdg",
-    "WAYLAND_DISPLAY=wayland-1",
-    "SWAYSOCK=/run/wayuse/xdg/sway.sock",
-]
+// A fixed path, which `docker exec` finds as the processes started here do.
+export const RUNTIME_ENV = ["XDG_RUNTIME_DIR=/run/wayuse/xdg"]
+
+// Fixed too, so that `docker exec` reaches the same sway.
+export const SCREEN_ENV = ["WAYLAND_DISPLAY=wayland-1", "SWAYSOCK=/run/wayuse/xdg/sway.sock"]
 
 // Has GSettings read the defaults in /etc/glib-2.0/. It is for the whole container, as D-Bus starts gnome-terminal and Waybar does not.
 const DESKTOP_ENV = "ENV GSETTINGS_BACKEND=keyfile"
 
 // Docker warns of LANG without the ARG. A default there would win over the base image.
-const runtimeOf = ({user}: Resolved, {docker}: BuildOptions): string => `
+const runtimeOf = (config: Resolved, {docker}: BuildOptions): string => `
 EXPOSE ${PORT}
-USER ${user.name}
-WORKDIR ${docker?.workspaceFolder ?? homeOf(user)}
-${RUNTIME_ENV.map(line => `ENV ${line}`).join("\n")}
-ENV ${userPathOf(user)}
+USER ${config.user.name}
+WORKDIR ${docker?.workspaceFolder ?? homeOf(config.user)}
+${[...RUNTIME_ENV, ...(hasScreen(config) ? SCREEN_ENV : [])].map(line => `ENV ${line}`).join("\n")}
+ENV ${userPathOf(config.user)}
 # Text is UTF-8, unless the base image says otherwise.
 ARG LANG
 ENV LANG=\${LANG:-C.UTF-8}
@@ -149,8 +148,8 @@ export const dockerfileOf = (config: Resolved, options: BuildOptions = {}): stri
 
     const steps = [
         headerOf(config, options),
-        // What no setting changes comes first, then one layer per setting: Chrome ahead, so no other setting moves its version.
-        aptInstall([...BASE_PACKAGES, ...SCREEN_PACKAGES]),
+        // The base comes first, then one layer per setting: Chrome ahead, so no other setting moves its version.
+        aptInstall([...BASE_PACKAGES, ...(hasScreen(config) ? SCREEN_PACKAGES : [])]),
         hasChrome(config) && chromeInstall(config.apps.chrome.channel),
         hasFirefox(config) && FIREFOX_INSTALL,
         hasVscode(config) && VSCODE_INSTALL,

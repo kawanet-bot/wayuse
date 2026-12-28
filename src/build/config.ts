@@ -37,11 +37,12 @@ export const resolveConfig = (input: Input, file: string): Resolved => {
     const config = recordOf<Input>(input ?? {}, "config", ["output", "docker", "devcontainer", "node", "apps", "timezone", "user", "screen", "packages", "auth", "console", "terminal"])
     const apps = recordOf<WayuseBuild.AppsConfig>(config.apps, "config.apps", ["chrome", "desktop", "firefox", "opencode", "redir", "vscode"])
     const pages = consoleOf(config.console)
+    const screen = screenOf(config.screen)
 
     const installed: Resolved["apps"] = {}
-    if (apps.chrome != null) installed.chrome = chromeOf(apps.chrome)
-    if (apps.desktop != null) installed.desktop = desktopOf(apps.desktop)
-    if (apps.firefox != null) installed.firefox = firefoxOf(apps.firefox)
+    if (apps.chrome != null) installed.chrome = chromeOf(apps.chrome, screen)
+    if (apps.desktop != null) installed.desktop = desktopOf(apps.desktop, screen)
+    if (apps.firefox != null) installed.firefox = firefoxOf(apps.firefox, screen)
     if (apps.opencode != null) installed.opencode = opencodeOf(apps.opencode, pages)
     if (apps.vscode != null) installed.vscode = vscodeOf(apps.vscode, pages)
     // A redir with no port would have nothing to run, so each port can be commented out alone.
@@ -67,7 +68,7 @@ export const resolveConfig = (input: Input, file: string): Resolved => {
         apps: installed,
         timezone: timezoneOf(config.timezone, Intl.DateTimeFormat().resolvedOptions().timeZone),
         user: userOf(config.user, process.getuid?.()),
-        screen: screenOf(config.screen),
+        ...(screen && {screen}),
         packages,
         // Written out either way, so the server opens its APIs for false alone and never for a missing item.
         auth: auth ? {audience: stringOf(auth.audience, "config.auth.audience", AUDIENCE, DEFAULT_AUDIENCE)} : false,

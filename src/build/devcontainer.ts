@@ -17,7 +17,9 @@ const rebaseOf = (options: BuildOptions): Rebase => rebaseOnto("${localWorkspace
 
 const runArgsOf = (config: Resolved, options: BuildOptions): string[] => {
     const {hostname, uts, volumes = []} = options.docker ?? {}
-    const args = [`--shm-size=${shmSizeOf(config, options)}`, `--add-host=${HOST_GATEWAY}`]
+    const shmSize = shmSizeOf(config, options)
+    const args = [`--add-host=${HOST_GATEWAY}`]
+    if (shmSize) args.unshift(`--shm-size=${shmSize}`)
     if (hostname) args.push(`--hostname=${hostname}`)
     if (uts) args.push(`--uts=${uts}`)
     args.push(...volumes.map(volume => `--volume=${rebaseOf(options)(volume)}`))

@@ -5,6 +5,7 @@ import type {WayuseClient} from "wayuse"
 import {CHROME_START_ENV} from "../app-start-scripts.ts"
 import {ConfigError, isRecord, recordOf} from "./config-check.ts"
 import {CONTAINER_ENV, envOf} from "./config-env.ts"
+import {checkScreen} from "./config-screen.ts"
 
 const CHANNELS = ["stable", "beta", "unstable"] as const
 
@@ -14,8 +15,9 @@ export const DEFAULT_POLICIES: Record<string, unknown> = {BrowserGuestModeEnable
 // Chrome has these before its start script sets apps.chrome.env. A value given for one would be ignored.
 const TAKEN_ENV = [...CONTAINER_ENV, ...Object.keys(CHROME_START_ENV), "LANG"]
 
-export const chromeOf = (value: unknown): WayuseClient.ChromeConfig => {
+export const chromeOf = (value: unknown, screen: WayuseClient.Config["screen"]): WayuseClient.ChromeConfig => {
     const chrome = recordOf<WayuseBuild.ChromeConfig>(value, "config.apps.chrome", ["channel", "env", "policies", "userAgent"])
+    checkScreen("config.apps.chrome", screen)
 
     const channel = chrome.channel ?? "stable"
     if (!CHANNELS.includes(channel as typeof CHANNELS[number])) {
