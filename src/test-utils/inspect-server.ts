@@ -57,6 +57,8 @@ export const createInspectServer = async (t: TestContext, answers: Answers = {})
         cdpOrigin: `http://127.0.0.1:${(chromeHttp.address() as net.AddressInfo).port}`,
         log: line => lines.push(line),
     }))
+    const sockets: net.Socket[] = []
+    server.on("connection", socket => sockets.push(socket))
     t.after(() => {
         for (const ws of wss.clients) ws.terminate()
         server.closeAllConnections()
@@ -84,5 +86,7 @@ export const createInspectServer = async (t: TestContext, answers: Answers = {})
         closeTab: () => event("Target.detachedFromTarget", {sessionId: "page"}),
         /** Chrome goes away. */
         crash: () => chrome!.terminate(),
+        /** The network to the server goes away, with no word of a close. */
+        cut: () => sockets.forEach(socket => socket.destroy()),
     }
 }

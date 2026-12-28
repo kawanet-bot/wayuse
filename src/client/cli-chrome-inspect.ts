@@ -38,10 +38,16 @@ export const runInspect = async (client: WayuseClient.Client, tabIdOf: () => Pro
     const wsUrl = client.wsUrlOf("app/chrome/inspect")
     const ws = webSocketOf(io, wsUrl)
     ws.binaryType = "arraybuffer"
-    // Node.js's WebSocket tells no status of a refusal.
-    ws.addEventListener("error", () => end(`${wsUrl} refused the WebSocket`))
+    let opened = false
+    // Node.js's WebSocket tells no status of a refusal. An error after the open has a close event to tell of it.
+    ws.addEventListener("error", () => {
+        if (!opened) end(`${wsUrl} refused the WebSocket`)
+    })
     ws.addEventListener("close", ({code, reason}) => end(code === 1000 ? undefined : `${wsUrl} closed: ${code} ${reason}`.trimEnd()))
-    ws.addEventListener("open", () => ws.send(JSON.stringify(request)))
+    ws.addEventListener("open", () => {
+        opened = true
+        ws.send(JSON.stringify(request))
+    })
 
     // A pipe tells its error for every write that was on its way, and the first one tells why.
     let broken: Error | undefined

@@ -151,6 +151,15 @@ describe(TITLE, () => {
         assert.match(stderr(), / closed: 1011 Chrome closed the connection\n/)
     })
 
+    it("tells a connection cut on the way from one refused", async t => {
+        const {run, started, cut, stderr, origin} = await setup(t)
+        const code = run([])
+        await started()
+        cut()
+        assert.equal(await code, 95)
+        assert.equal(stderr(), `ws://${origin}/app/chrome/inspect closed: 1006\n`)
+    })
+
     it("fails where the server refuses the WebSocket", async t => {
         const server = http.createServer((_req, res) => res.writeHead(404).end())
         server.on("upgrade", (_req, socket) => socket.end("HTTP/1.1 404 Not Found\r\nConnection: close\r\n\r\n"))
