@@ -201,7 +201,7 @@ Chrome does not report everything:
 A program can have the same from `ws://<host>/app/chrome/inspect`. It sends what it wants in the first message, as text. All but `tab` may be left out, and `time` is then 10000:
 
 ```json
-{"tab": "<id>", "url": ["*/api/*"], "header": ["set-cookie"], "req": ["*"], "res": ["application/json"], "time": 10000, "maxCount": 2}
+{"tab": "<id>", "url": ["*/api/*"], "header": ["set-cookie"], "query": ["lang"], "req": ["*"], "res": ["application/json"], "time": 10000, "maxCount": 2}
 ```
 
 The server then sends what happens, as text. `time` is in milliseconds, and `no` is the number of the request:
@@ -210,12 +210,21 @@ The server then sends what happens, as text. `time` is in milliseconds, and `no`
 {"time": 1798471751427, "no": 0, "start": {"url": "https://example.com/login"}}
 {"time": 1798471751530, "no": 1, "request": {"method": "POST", "url": "https://example.com/api/login", "headers": []}, "body": true}
 {"time": 1798471751533, "no": 1, "response": {"status": 302, "statusText": "Found", "protocol": "http/1.1", "headers": [["set-cookie", "sid=abc"]]}}
-{"time": 1798471751533, "no": 2, "request": {"method": "GET", "url": "https://example.com/api/home", "headers": []}}
+{"time": 1798471751533, "no": 2, "request": {"method": "GET", "url": "https://example.com/api/home?", "query": [["lang", "ja"]], "headers": []}}
 {"time": 1798471751600, "no": 2, "failure": "net::ERR_CONNECTION_RESET"}
 {"time": 1798471751601, "no": 0, "end": {"reason": "max-count 2"}}
 ```
 
-A `url` has its whole query, which `wayuse chrome inspect` hides. Mind the tokens in it before you save a message.
+A `url` ends at its `?`, because a query often has a token in it. The parameters that you choose come in `query`, decoded:
+
+| Request | `url` | `query` |
+|---|---|---|
+| `/home` | `/home` | |
+| `/home?` | `/home?` | |
+| `/home?token=x&lang=ja` | `/home?` | `[]` |
+| The same, with `"query": ["lang"]` in the first message | `/home?` | `[["lang", "ja"]]` |
+
+A header that you choose is sent as it is, so a `location` or a `referer` has its whole query.
 
 After a message with `"body": true`, the next message is that body, as binary. `"body": false` stands for one that Chrome does not have.
 
