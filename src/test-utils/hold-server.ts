@@ -6,6 +6,7 @@ import {generateKeyPair, signJwt} from "../jwt/jwt-sign.ts"
 import {parsePublicKey} from "../jwt/jwt-verify.ts"
 import {createAuthTickets} from "../server/auth/auth-ticket.ts"
 import type {Exec} from "../server/exec.ts"
+import {createServerState} from "../server/state.ts"
 import {createUpgradeHandler} from "../server/upgrade.ts"
 import {type Answers, TAB_ID, createCDPServer} from "./cdp-server.ts"
 import {listen} from "./exec-server.ts"
@@ -54,6 +55,8 @@ export const createHoldServer = async (t: TestContext, answers: Answers = {}) =>
 
     const pair = generateKeyPair()
     const lines: string[] = []
+    const log = (line: string) => void lines.push(line)
+    const state = createServerState(log)
     const {server, origin} = await listen(await createUpgradeHandler({
         auth: {publicKey: parsePublicKey(pair.publicKey), audience: "wayuse"},
         config: resolveConfig({apps: {chrome: {}}}, "wayuse.config.ts"),
@@ -62,7 +65,8 @@ export const createHoldServer = async (t: TestContext, answers: Answers = {}) =>
         cdpOrigin: chrome.cdpOrigin,
         runtimeDir: "/run/test",
         exec,
-        log: line => lines.push(line),
+        state,
+        log,
     }))
     t.after(() => {
         server.closeAllConnections()
@@ -78,5 +82,7 @@ export const createHoldServer = async (t: TestContext, answers: Answers = {}) =>
         lines,
         /** Whether Chrome has its window. */
         opened: () => title != null,
+        /** The tabs that the server has on its list. */
+        holds: state.holds,
     }
 }

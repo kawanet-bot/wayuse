@@ -22,7 +22,7 @@ describe(TITLE, () => {
         // Chrome has let its window go, and so has the server every connection.
         const gone = async () => {
             await waitFor(() => !chrome.opened() && chrome.connections() === 0)
-            assert.deepEqual([chrome.opened(), chrome.connections()], [false, 0])
+            assert.deepEqual([chrome.opened(), chrome.connections(), chrome.holds.size], [false, 0, 0])
         }
         return {...chrome, ws, received, closed, gone, started: () => waitFor(() => received.length > 0)}
     }
@@ -95,6 +95,21 @@ describe(TITLE, () => {
         ws.close()
         await gone()
         assert.deepEqual(received, [])
+    })
+
+    it("forgets the tab of a client that leaves while the viewport is set", async t => {
+        let answer: () => void = () => assert.fail("not asked yet")
+        const answered = new Promise<object>(resolve => {
+            answer = () => resolve({})
+        })
+        const {ws, sent, gone} = await setup(t, {url: URL, viewport: {width: 393, height: 852}}, {"Emulation.setDeviceMetricsOverride": () => answered})
+        await waitFor(() => sent.includes("page Emulation.setDeviceMetricsOverride"))
+        const count = sent.length
+        ws.close()
+        // The server has begun to close the window, and waits for the slot.
+        await waitFor(() => sent.slice(count).includes("- Target.getTargets"))
+        answer()
+        await gone()
     })
 
     it("leaves no window behind a failure, and tells of it", async t => {

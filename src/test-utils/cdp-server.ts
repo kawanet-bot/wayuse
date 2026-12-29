@@ -28,7 +28,7 @@ export const createCDPServer = async (t: TestContext, answers: Answers = {}) => 
             const {id, method, sessionId, params} = JSON.parse(String(data))
             sent.push(`${sessionId ?? "-"} ${method}`)
             const answer = known[params.requestId ?? method] ?? {}
-            const result = typeof answer === "function" ? answer(params) : answer
+            const result = await (typeof answer === "function" ? answer(params) : answer)
             // The body of a request comes later than the response to it.
             if (method === "Network.getRequestPostData") await new Promise(resolve => setTimeout(resolve, 20))
             ws.send(JSON.stringify(result instanceof Error ? {id, error: {message: result.message}} : {id, result}))

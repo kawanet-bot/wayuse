@@ -38,6 +38,9 @@ const setUserAgent = async (cdp: CDP, page: string, userAgent: string): Promise<
  */
 export const runHold = async (ws: WebSocket, deps: ChromeDeps, request: HoldRequest): Promise<void> => {
     const {viewport, userAgent, maxTime} = request
+    // Its close event has gone by, and nothing would end this.
+    if (ws.readyState !== ws.OPEN) return
+
     let over = false
     let leave: (error?: Error) => void
     const left = new Promise<Error | undefined>(resolve => {
@@ -67,6 +70,8 @@ export const runHold = async (ws: WebSocket, deps: ChromeDeps, request: HoldRequ
         if (userAgent) await setUserAgent(cdp, sessionId, userAgent)
         if (!viewport) return
         await setViewport(cdp, sessionId, viewport)
+        // What the client has left behind is taken off the list already.
+        if (over) throw new Error("The client has left")
         deps.holds.set(targetId, {cdp, sessionId, viewport})
     }
 
