@@ -143,7 +143,7 @@ user=alice&password=secret
 2026-12-28T15:24:39.038Z 0001 < set-cookie: sid=abc; Path=/; HttpOnly
 2026-12-28T15:24:39.038Z 0002 GET https://example.com/home?...
 2026-12-28T15:24:39.041Z 0002 < HTTP/1.1 200 OK
-2026-12-28T15:24:48.902Z 0000 (end) time 10000, 2/2 requests
+2026-12-28T15:24:48.902Z 0000 (end) max-time 10000, 2/2 requests
 ```
 
 A line has the time, the number of the request, and what it is about. The lines of `0000` tell that the recording has begun, and why it has ended.
@@ -156,7 +156,7 @@ A line has the time, the number of the request, and what it is about. The lines 
 | `--req <type>` | The body of a request of this `Content-Type`, such as `application/json`. |
 | `--res <type>` | The body of a response of this `Content-Type`. |
 | `-o <dir>` | The names of the files that it [saves the bodies](#save-the-bodies) as. |
-| `--time <msec>` | Ends after these milliseconds. The default is `10000`. |
+| `--max-time <msec>` | Ends after these milliseconds. The default is `10000`. |
 | `--max-count <n>` | Ends once this many of the requests have a response or have failed. |
 
 - `*` stands for any characters, and case does not matter. Quote it, as in `--url '*/api/*'`. Repeat an option to give another pattern.
@@ -168,7 +168,7 @@ A line has the time, the number of the request, and what it is about. The lines 
 To wait for the response of one request:
 
 ```sh
-npx wayuse chrome inspect --url '*/api/login*' --max-count 1 --time 30000
+npx wayuse chrome inspect --url '*/api/login*' --max-count 1 --max-time 30000
 ```
 
 A redirect counts as a response too.
@@ -177,7 +177,7 @@ The first of these to come ends `inspect`. The exit status is 0 every time, so r
 
 | Last line | Meaning |
 |---|---|
-| `(end) time 10000, 3/40 requests` | The time is up. To watch for longer, give a longer time, such as `--time 3600000`. |
+| `(end) max-time 10000, 3/40 requests` | The time is up. To watch for longer, give a longer time, such as `--max-time 3600000`. |
 | `(end) max-count 1, 1/12 requests` | There are as many responses as `--max-count`. |
 | `(end) detachedFromTarget, 3/40 requests` | The tab or Chrome has closed. |
 
@@ -226,10 +226,10 @@ The numbers begin at 1 every time, and a file of the same name is replaced. Use 
 
 ### Messages
 
-A program can have the same from `ws://<host>/app/chrome/inspect`. It sends what it wants in the first message, as text. All but `tab` may be left out, and `time` is then 10000:
+A program can have the same from `ws://<host>/app/chrome/inspect`. It sends what it wants in the first message, as text. All but `tab` may be left out, and `maxTime` is then 10000:
 
 ```json
-{"tab": "<id>", "url": ["*/api/*"], "header": ["set-cookie"], "query": ["lang"], "req": ["*"], "res": ["application/json"], "time": 10000, "maxCount": 2}
+{"tab": "<id>", "url": ["*/api/*"], "header": ["set-cookie"], "query": ["lang"], "req": ["*"], "res": ["application/json"], "maxTime": 10000, "maxCount": 2}
 ```
 
 The server then sends what happens, as text. `time` is in milliseconds, and `no` is the number of the request:

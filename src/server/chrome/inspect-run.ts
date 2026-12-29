@@ -153,7 +153,7 @@ const watch = (cdp: CDP, sessionId: string): Promise<unknown>[] => [
  * Sends the requests of a tab and their responses as they come, until there are enough, the time is up, the tab closes or the client leaves.
  * The last message tells which.
  */
-export const runInspect = async (ws: WebSocket, request: InspectRequest & {time: number}, cdpOrigin: string): Promise<void> => {
+export const runInspect = async (ws: WebSocket, request: InspectRequest & {maxTime: number}, cdpOrigin: string): Promise<void> => {
     let end: (reason?: string | Error) => void
     const ended = new Promise<string | Error | undefined>(resolve => {
         end = resolve
@@ -184,7 +184,7 @@ export const runInspect = async (ws: WebSocket, request: InspectRequest & {time:
 
         // Whoever waits for this message may go on to open a page or to click. A fragment often has a token in it, and no request has one.
         send({time: Date.now(), no: 0, start: urlOf(targetInfo.url.replace(/#.*$/s, ""), matcherOf(request.query ?? []))})
-        timer = setTimeout(() => end(`time ${request.time}`), request.time)
+        timer = setTimeout(() => end(`max-time ${request.maxTime}`), request.maxTime)
 
         const reason = await ended
         for (const stop of stops) stop()

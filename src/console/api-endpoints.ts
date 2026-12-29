@@ -9,12 +9,12 @@ import {hashParams} from "./console-util.ts"
 
 /** The form's fields. A path takes them as `:name`, a body as its items, a command as its arguments. */
 export type Field = "slot" | "id" | "cookie" | "url" | "width" | "height" | "context" | "x" | "y" | "button" | "keys" | "text" | "key" | "expression"
-    | "url-pattern" | "header" | "query" | "req" | "res" | "max-count" | "time"
+    | "url-pattern" | "header" | "query" | "req" | "res" | "max-count" | "max-time"
 
 export type Values = Partial<Record<Field, string>>
 
 export const SELECTS: Field[] = ["slot", "id", "context"]
-export const INPUTS: Field[] = ["cookie", "url", "width", "height", "x", "y", "button", "keys", "text", "key", "expression", "url-pattern", "header", "query", "req", "res", "max-count", "time"]
+export const INPUTS: Field[] = ["cookie", "url", "width", "height", "x", "y", "button", "keys", "text", "key", "expression", "url-pattern", "header", "query", "req", "res", "max-count", "max-time"]
 
 export interface Endpoint {
     /** "WS" is a WebSocket, and its body is the first message. */
@@ -34,7 +34,7 @@ export interface Endpoint {
     note: string
 }
 
-const NUMBERS: Field[] = ["width", "height", "x", "y", "max-count", "time"]
+const NUMBERS: Field[] = ["width", "height", "x", "y", "max-count", "max-time"]
 
 // Each takes any number of patterns, separated by spaces.
 const LISTS: Field[] = ["url-pattern", "header", "query", "req", "res"]
@@ -42,7 +42,7 @@ const LISTS: Field[] = ["url-pattern", "header", "query", "req", "res"]
 const patternsOf = (value = ""): string[] => value.split(/\s+/).filter(Boolean)
 
 // The items of a body that are not called as their fields are.
-const ITEM_NAMES: Partial<Record<Field, string>> = {id: "tab", "url-pattern": "url", "max-count": "maxCount"}
+const ITEM_NAMES: Partial<Record<Field, string>> = {id: "tab", "url-pattern": "url", "max-count": "maxCount", "max-time": "maxTime"}
 
 export const ENDPOINTS: Endpoint[] = [
     {method: "GET", path: "slot/", cli: ["slot", "list"], note: "Every screen."},

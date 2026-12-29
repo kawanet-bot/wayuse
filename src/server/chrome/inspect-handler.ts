@@ -33,14 +33,14 @@ const checkInteger = (name: string, value: unknown, max: number): number | undef
     return value as number
 }
 
-export const requestOf = (text: string): InspectRequest & {time: number} => {
+export const requestOf = (text: string): InspectRequest & {maxTime: number} => {
     let body: Partial<Record<keyof InspectRequest, unknown>>
     try {
         body = {...JSON.parse(text)}
     } catch {
         throw new HttpError(400, "Invalid request")
     }
-    const {tab, url, header, query, req, res, time, maxCount} = body
+    const {tab, url, header, query, req, res, maxTime, maxCount} = body
     return {
         tab: checkTabId(String(tab)),
         url: checkPatterns("url", url),
@@ -48,7 +48,7 @@ export const requestOf = (text: string): InspectRequest & {time: number} => {
         query: checkPatterns("query", query),
         req: checkPatterns("req", req),
         res: checkPatterns("res", res),
-        time: checkInteger("time", time, TIME_MAX_MSEC) ?? TIME_DEFAULT_MSEC,
+        maxTime: checkInteger("maxTime", maxTime, TIME_MAX_MSEC) ?? TIME_DEFAULT_MSEC,
         maxCount: checkInteger("maxCount", maxCount, Number.MAX_SAFE_INTEGER),
     }
 }

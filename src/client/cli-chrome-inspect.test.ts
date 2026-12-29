@@ -77,7 +77,7 @@ describe(TITLE, () => {
 
     it("prints what is left as the time is up", async t => {
         const {run, started, request, response, lines} = await createInspectRun(t)
-        const code = run(["--time", "300", "--res", "*"])
+        const code = run(["--max-time", "300", "--res", "*"])
         await started()
         request("A", 1, "GET", "https://example.com/events")
         response("A", 2)
@@ -100,7 +100,7 @@ describe(TITLE, () => {
     it("refuses wrong arguments before any request", async t => {
         const {dir, run, requests, stderr} = await createInspectRun(t)
         const missing = join(dir, "missing")
-        for (const args of [["--res", "*", "-o", missing], ["--res", "*", "-o", join(dir, "test.env")], ["--res", "*", "-o", ""], ["-o", dir], ["--time", "1.5"], ["--time", "load"], ["--time", ""], ["--time", "9".repeat(400)], ["--max-count", "-1"], ["--max-count", "all"], ["https://example.com/"], ["--format", "json"]]) {
+        for (const args of [["--res", "*", "-o", missing], ["--res", "*", "-o", join(dir, "test.env")], ["--res", "*", "-o", ""], ["-o", dir], ["--max-time", "1.5"], ["--max-time", "load"], ["--max-time", ""], ["--max-time", "9".repeat(400)], ["--max-count", "-1"], ["--max-count", "all"], ["https://example.com/"], ["--format", "json"]]) {
             assert.equal(await run(args), 95, args.join(" "))
         }
         assert.deepEqual(requests, [])
@@ -108,7 +108,7 @@ describe(TITLE, () => {
         assert.ok(text.includes(`${missing}: no such directory\n`))
         assert.match(text, /-o saves the bodies that --req and --res choose\n/)
         await assert.rejects(readdir(missing), {code: "ENOENT"})
-        assert.match(text, /--time takes milliseconds: 1\.5\n/)
+        assert.match(text, /--max-time takes milliseconds: 1\.5\n/)
         assert.match(text, /--max-count takes a number: all\n/)
     })
 })

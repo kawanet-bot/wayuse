@@ -21,10 +21,10 @@ const shellSplit = (command: string): string[] =>
 const VALUES: Values = {
     slot: "HEADLESS-2", id: "0123456789ABCDEF0123456789ABCDEF", url: "https://example.test/?a=1&b=2", width: "1024", height: "768", context: "temporary",
     cookie: "sid", x: "100", y: "200", button: "ctrl+button1", keys: "ctrl+l .. Return", text: "it's a text", key: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAI0example user@example.test", expression: "document.title",
-    "url-pattern": " */api/*  */login ", header: "set-cookie", query: "*", req: "", res: "application/json text/*", "max-count": "2", time: "5000",
+    "url-pattern": " */api/*  */login ", header: "set-cookie", query: "*", req: "", res: "application/json text/*", "max-count": "2", "max-time": "5000",
 }
 
-const INSPECT = {tab: VALUES.id, url: ["*/api/*", "*/login"], header: ["set-cookie"], query: ["*"], res: ["application/json", "text/*"], maxCount: 2, time: 5000}
+const INSPECT = {tab: VALUES.id, url: ["*/api/*", "*/login"], header: ["set-cookie"], query: ["*"], res: ["application/json", "text/*"], maxCount: 2, maxTime: 5000}
 
 describe(TITLE, () => {
     it("puts the values into the path, and into the body as numbers where they are", () => {
@@ -50,9 +50,9 @@ describe(TITLE, () => {
     it("takes patterns separated by spaces, each with an option of its own", () => {
         const inspect = find("WS app/chrome/inspect")
         assert.deepEqual(requestOf(inspect, VALUES), {method: "WS", path: "app/chrome/inspect", body: INSPECT})
-        assert.equal(cliOf(inspect, VALUES), `npx wayuse chrome inspect --tab ${VALUES.id} --url '*/api/*' --url '*/login' --header set-cookie --query '*' --res application/json --res 'text/*' --max-count 2 --time 5000`)
-        assert.deepEqual(requestOf(inspect, {id: VALUES.id, "url-pattern": " ", time: ""}).body, {tab: VALUES.id})
-        assert.equal(cliOf(inspect, {id: VALUES.id, "url-pattern": " ", time: ""}), `npx wayuse chrome inspect --tab ${VALUES.id}`)
+        assert.equal(cliOf(inspect, VALUES), `npx wayuse chrome inspect --tab ${VALUES.id} --url '*/api/*' --url '*/login' --header set-cookie --query '*' --res application/json --res 'text/*' --max-count 2 --max-time 5000`)
+        assert.deepEqual(requestOf(inspect, {id: VALUES.id, "url-pattern": " ", "max-time": ""}).body, {tab: VALUES.id})
+        assert.equal(cliOf(inspect, {id: VALUES.id, "url-pattern": " ", "max-time": ""}), `npx wayuse chrome inspect --tab ${VALUES.id}`)
     })
 
     it("drops an option whose value is empty, and keeps an empty argument", () => {

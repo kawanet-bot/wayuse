@@ -33,7 +33,7 @@ const OPTIONS = {
     wait: {type: "string", multiple: true},
     tab: {type: "string"},
     button: {type: "string"},
-    time: {type: "string"},
+    "max-time": {type: "string"},
     "max-count": {type: "string"},
     url: {type: "string", multiple: true},
     header: {type: "string", multiple: true},

@@ -106,12 +106,12 @@ describe(TITLE, () => {
     })
 
     it("sends what is left as the time is up", async t => {
-        const {started, received, closed, request, response} = await setup(t, {tab: TAB.id, res: ["*"], time: 200, maxCount: 2})
+        const {started, received, closed, request, response} = await setup(t, {tab: TAB.id, res: ["*"], maxTime: 200, maxCount: 2})
         await started()
         request("A", 1, "GET", "https://example.com/events")
         response("A", 2)
         assert.equal(await closed, "1000")
-        assert.deepEqual((received as Message[]).map(({no, body, end}) => [no, body, end?.reason]), [[0, undefined, undefined], [1, undefined, undefined], [1, undefined, undefined], [0, undefined, "time 200, 1/1 requests"]])
+        assert.deepEqual((received as Message[]).map(({no, body, end}) => [no, body, end?.reason]), [[0, undefined, undefined], [1, undefined, undefined], [1, undefined, undefined], [0, undefined, "max-time 200, 1/1 requests"]])
     })
 
     it("counts the requests that no pattern chose", async t => {
@@ -126,14 +126,14 @@ describe(TITLE, () => {
     })
 
     it("ends after 10 seconds unless a time is given", () => {
-        const timeOf = (more: object) => requestOf(JSON.stringify({tab: TAB.id, ...more})).time
+        const timeOf = (more: object) => requestOf(JSON.stringify({tab: TAB.id, ...more})).maxTime
         assert.equal(timeOf({}), 10000)
         assert.equal(timeOf({maxCount: 1}), 10000)
-        assert.equal(timeOf({time: 3600000}), 3600000)
+        assert.equal(timeOf({maxTime: 3600000}), 3600000)
     })
 
     it("ends at the last of the responses asked for, and counts a failure too", async t => {
-        const {started, received, closed, request, response, event, connections} = await setup(t, {tab: TAB.id, url: ["*/api/*"], time: 60000, maxCount: 3})
+        const {started, received, closed, request, response, event, connections} = await setup(t, {tab: TAB.id, url: ["*/api/*"], maxTime: 60000, maxCount: 3})
         await started()
         request("other", 1, "GET", "https://example.com/other")
         response("other", 2)
@@ -199,9 +199,9 @@ describe(TITLE, () => {
             [{tab: TAB.id, query: "*"}, "Invalid query"],
             [{tab: TAB.id, res: [1]}, "Invalid res"],
             [{tab: TAB.id, res: ["*/*", "json"]}, "Invalid res: json (write it like application/json or image/*)"],
-            [{tab: TAB.id, time: 0}, "Invalid time: 0 (1 to 2147483647)"],
-            [{tab: TAB.id, time: 2147483648}, "Invalid time: 2147483648 (1 to 2147483647)"],
-            [{tab: TAB.id, time: "10"}, "Invalid time: 10 (1 to 2147483647)"],
+            [{tab: TAB.id, maxTime: 0}, "Invalid maxTime: 0 (1 to 2147483647)"],
+            [{tab: TAB.id, maxTime: 2147483648}, "Invalid maxTime: 2147483648 (1 to 2147483647)"],
+            [{tab: TAB.id, maxTime: "10"}, "Invalid maxTime: 10 (1 to 2147483647)"],
             [{tab: TAB.id, maxCount: 0}, "Invalid maxCount: 0 (1 to 9007199254740991)"],
             [{tab: TAB.id, maxCount: 1.5}, "Invalid maxCount: 1.5 (1 to 9007199254740991)"],
             [{tab: TAB.id, maxCount: "1"}, "Invalid maxCount: 1 (1 to 9007199254740991)"],

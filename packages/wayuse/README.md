@@ -102,11 +102,11 @@ Chrome:
                                   delete a cookie of the page
   chrome cookie clear [--tab <id>]
                                   delete every cookie of the page
-  chrome inspect [--tab <id>] [--time <msec>] [--max-count <n>] [--url <pattern>]...
+  chrome inspect [--tab <id>] [--max-time <msec>] [--max-count <n>] [--url <pattern>]...
                  [--query <name>]... [--header <name>]... [--req <type>]... [--res <type>]...
                  [-o <dir>]
                                   print the requests of the page and their responses as they come
-                                  ends after --time, by default 10000, or after --max-count responses
+                                  ends after --max-time, by default 10000, or after --max-count responses
                                   --url chooses the requests, --query and --header what to show of them
                                   --url leaves out the query, unless it has a ?, e.g. --url '*/search?*q=*'
                                   --req and --res show the bodies of a Content-Type

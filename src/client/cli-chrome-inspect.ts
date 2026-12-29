@@ -10,7 +10,7 @@ import {messageBlockOf} from "./inspect-lines.ts"
 
 /** The options of chrome inspect besides --tab. */
 export interface InspectValues {
-    time?: string
+    "max-time"?: string
     "max-count"?: string
     url?: string[]
     header?: string[]
@@ -37,9 +37,9 @@ export const runInspect = async (client: WayuseClient.Client, tabIdOf: () => Pro
         if (!req && !res) throw new UsageError("-o saves the bodies that --req and --res choose")
         if (!output || !isDirectory(pathFrom(io.cwd, output))) throw new UsageError(`${output}: no such directory`)
     }
-    const time = numberOf(values.time, "--time takes milliseconds")
+    const maxTime = numberOf(values["max-time"], "--max-time takes milliseconds")
     const maxCount = numberOf(values["max-count"], "--max-count takes a number")
-    const request: WayuseClient.ChromeInspectRequest = {tab: await tabIdOf(), url, header, query, req, res, time, maxCount}
+    const request: WayuseClient.ChromeInspectRequest = {tab: await tabIdOf(), url, header, query, req, res, maxTime, maxCount}
 
     let end: (reason?: string) => void
     const ended = new Promise<string | undefined>(resolve => {
