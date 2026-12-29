@@ -82,7 +82,7 @@ $(CLIENT_DST): $(CLIENT_CONFIG) $(CLIENT_SRC) $(SHARED_SRC) ../src/console/conso
 	@echo ""
 
 # The scripts of the console's pages, for the browser. One file stands for all of them: rollup writes them together.
-$(CONSOLE_DST): $(CONSOLE_CONFIG) $(CONSOLE_SRC) $(SHARED_SRC) $(ROLLUP_SRC)
+$(CONSOLE_DST): $(CONSOLE_CONFIG) $(CONSOLE_SRC) $(SHARED_SRC) $(ROLLUP_SRC) ../packages/build/package.json
 	@# A file an earlier build left there would be packed with the rest.
 	@/bin/rm -fr $(dir $@)
 	@mkdir -p $(dir $@)

@@ -13,6 +13,9 @@ import {writeBuildDir} from "./write-build-dir.ts"
 
 const TITLE = "build/write-build-dir-console.test.ts"
 
+// A path of a script without the version a shared one has in its name.
+const unversioned = (path: string): string => path.replace(`.${VERSION}.js`, ".js")
+
 describe(TITLE, () => {
     it("writes the pages with the default icon and title where none is given", async () => {
         const outdir = await mkdtemp(join(tmpdir(), "wayuse-"))
@@ -80,7 +83,7 @@ describe(TITLE, () => {
                         continue
                     }
                     await assert.rejects(stat(join(console, part)), {code: "ENOENT"}, part)
-                    assert.deepEqual(paths.filter(path => path.includes(`/console/${part}`)), [], part)
+                    assert.deepEqual(paths.filter(path => unversioned(path).includes(`/console/${part}`)), [], part)
                 }
             }
         } finally {
@@ -104,16 +107,17 @@ describe(TITLE, () => {
             const console = join(outdir, "rootfs", DEFAULT_HTDOCS, "console")
             // A name in the list that the build no longer writes would leave its file in every image.
             for (const part of Object.keys(CONSOLE_PARTS)) {
-                await stat(join(console, part))
-                assert.ok(paths.some(path => path.includes(`/console/${part}`)), part)
+                const written = paths.find(path => unversioned(path).includes(`/console/${part}`))
+                assert.ok(written, part)
+                await stat(join(console, part.startsWith("js/") ? written.slice(written.indexOf("js/")) : part))
             }
             assert.match(await readFile(join(console, "index.html"), "utf8"), /<script type="module" src="js\/login\.js\?_=preview">/)
             assert.match(await readFile(join(console, "vnc/index.html"), "utf8"), /<script type="module" src="\.\.\/js\/vnc\.js\?_=preview">/)
-            assert.match(await readFile(join(console, "js/login.js"), "utf8"), /from\s*"\.\/console-client\.js"/)
-            assert.match(await readFile(join(console, "js/vnc.js"), "utf8"), /from\s*"\.\.\/vendor\/novnc\.js"/)
-            assert.match(await readFile(join(console, "js/monitor.js"), "utf8"), /from\s*"\.\.\/vendor\/html-ele\.js"/)
-            assert.match(await readFile(join(console, "js/terminal.js"), "utf8"), /from\s*"\.\.\/vendor\/xterm\.js"/)
-            assert.match(await readFile(join(console, "js/terminal.js"), "utf8"), /from\s*"\.\.\/vendor\/xterm-addon-fit\.js"/)
+            assert.ok((await readFile(join(console, "js/login.js"), "utf8")).includes(`"./console-client.${VERSION}.js"`))
+            assert.ok((await readFile(join(console, "js/vnc.js"), "utf8")).includes(`"../vendor/novnc.js?_=${VERSION}"`))
+            assert.ok((await readFile(join(console, "js/monitor.js"), "utf8")).includes(`"../vendor/html-ele.js?_=${VERSION}"`))
+            assert.ok((await readFile(join(console, "js/terminal.js"), "utf8")).includes(`"../vendor/xterm.js?_=${VERSION}"`))
+            assert.ok((await readFile(join(console, "js/terminal.js"), "utf8")).includes(`"../vendor/xterm-addon-fit.js?_=${VERSION}"`))
 
             // The values of console.vars, written into the pages as text.
             const api = await readFile(join(console, "api/index.html"), "utf8")
@@ -143,7 +147,7 @@ describe(TITLE, () => {
             assert.match(clipboard, /<body id="wayuse-clipboard">/)
             assert.match(clipboard, /href="\.\.\/css\/console\.css\?_=preview">\n +<link rel="stylesheet" href="\.\.\/\.\.\/custom\/styles\.css\?_=preview">/)
             assert.match(clipboard, /src="\.\.\/js\/clipboard\.js\?_=preview"><\/script>\n +<script type="module" src="\.\.\/\.\.\/custom\/script\.js\?_=preview">/)
-            assert.match(await readFile(join(console, "js/clipboard.js"), "utf8"), /from\s*"\.\/console-client\.js"/)
+            assert.ok((await readFile(join(console, "js/clipboard.js"), "utf8")).includes(`"./console-client.${VERSION}.js"`))
             const apiPage = await readFile(join(console, "api/index.html"), "utf8")
             assert.match(apiPage, /<body id="wayuse-api">/)
             assert.match(apiPage, /popovertarget="menu"/)
