@@ -15,10 +15,13 @@ describe(TITLE, () => {
     const files: Record<string, string> = {
         "htdocs/console/index.html": "<title>wayuse</title>\n",
         "htdocs/console/monitor/index.html": "<title>monitor</title>\n",
+        "htdocs/custom/my page/index.html": "<title>custom</title>\n",
+        "htdocs/custom/日本/index.html": "<title>custom</title>\n",
         "htdocs/console/css/console.css": "body {}\n",
         "htdocs/console/js/login.js": "export {}\n",
         "htdocs/console/vendor/novnc.js": "export default class RFB {}\n",
         "outside.txt": "outside\n",
+        "outside/index.html": "outside\n",
     }
     for (const [path, content] of Object.entries(files)) {
         mkdirSync(dirname(join(base, path)), {recursive: true})
@@ -47,6 +50,23 @@ describe(TITLE, () => {
         }
     })
 
+    it("redirects a directory that has a page to its URL with the slash", async () => {
+        const locations = {"/console/monitor": "monitor/", "/console/monitor?a=/b&c": "monitor/?a=/b&c", "/console?": "console/", "/custom/my%20page": "my%20page/", "/custom/%E6%97%A5%E6%9C%AC": "%E6%97%A5%E6%9C%AC/"}
+        for (const [path, location] of Object.entries(locations)) {
+            const res = await get(path)
+            assert.equal(res.status, 302, path)
+            assert.equal(res.headers.get("location"), location, path)
+            assert.equal((await get(new URL(location, new URL(path, "http://wayuse.test/")).href)).status, 200, location)
+        }
+        assert.equal((await get("/console/monitor/index.html")).status, 200)
+    })
+
+    it("leaves a directory without a page to the API", async () => {
+        for (const path of ["/console/css", "/console/css/", "/console/nosuch"]) {
+            assert.equal((await get(path)).status, 401, path)
+        }
+    })
+
     it("prefers a custom index.html over the console redirect", async () => {
         const dir = join(base, "custom")
         mkdirSync(dir)
@@ -57,7 +77,7 @@ describe(TITLE, () => {
     })
 
     it("serves nothing above the directory", async () => {
-        for (const path of ["/../outside.txt", "/console/../../outside.txt", "/%2e%2e/outside.txt", "/console/js/../../../outside.txt", "/outside.txt"]) {
+        for (const path of ["/../outside.txt", "/console/../../outside.txt", "/%2e%2e/outside.txt", "/console/js/../../../outside.txt", "/outside.txt", "/../outside", "/%2e%2e/outside", "/..%2foutside"]) {
             assert.equal((await get(path)).status, 401, path)
         }
         assert.equal((await get("/console/nosuch.html", {authorization: `Bearer ${server.jwt}`})).status, 404)

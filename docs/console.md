@@ -139,6 +139,7 @@ The three files of xterm.js are there only with `terminal.run`.
 
 Beside `console/`, the `htdocs/` of an image has [custom/](#custom), and `favicon.ico` for the browser.
 The server serves files under `--htdocs` before checking API routes or tokens. Keep API paths such as `slot/` clear.
+A directory that has an `index.html` is redirected to its URL with a `/` at the end.
 
 ## ANOTHER WEB SERVER
 
