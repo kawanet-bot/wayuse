@@ -356,6 +356,8 @@ export declare namespace WayuseClient {
         failure?: string
         /** true: the next message is the body, as binary. false: the body was asked for, and Chrome does not have it. */
         body?: boolean
+        /** The Content-Type of the body that comes next, with its charset if it has one. */
+        contentType?: string
     }
 
     /** The result of the Protocol's Runtime.evaluate, by value: a DOM element or a function has none. */

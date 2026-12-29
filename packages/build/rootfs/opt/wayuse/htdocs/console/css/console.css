@@ -716,6 +716,12 @@ textarea.api-editable {
   border-top: 1px solid var(--line);
 }
 
+/* The body that a message tells of, in line with the text of the message */
+#response .body {
+  display: block;
+  margin: 6px 0 0 50px;
+}
+
 #response .key { color: #4152b0; }
 #response .string { color: #087a64; }
 

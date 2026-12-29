@@ -1,7 +1,8 @@
 // The controls of the API form. They hold what is entered, and show the status, the response and the picture.
 
-import {EN, HTML} from "html-ele"
-import {isText} from "../api/is-text.ts"
+import {type ENode, EN, HTML} from "html-ele"
+import type {WayuseClient} from "wayuse"
+import {bodyFileOf} from "./api-body.ts"
 import {type Values, CLICKABLE, INPUTS, SELECTS, optionsOf} from "./api-endpoints.ts"
 import {$} from "./console-client.ts"
 
@@ -52,7 +53,12 @@ const fillText = (el: HTMLElement, text: string): void => {
     el.replaceChildren(HTML`${lines}`)
 }
 
+// The links to the bodies. Each keeps its bytes in memory until it is revoked.
+let bodyUrls: string[] = []
+
 const clearResponse = (): HTMLElement => {
+    for (const url of bodyUrls) URL.revokeObjectURL(url)
+    bodyUrls = []
     const response = $("response")
     response.hidden = false
     response.scrollTo(0, 0)
@@ -62,14 +68,34 @@ const clearResponse = (): HTMLElement => {
 
 export const showResponse = (text: string): void => fillText(clearResponse(), text)
 
-/** Empties the response, and returns what adds a message at its end. Binary data is left out. */
-export const showMessages = (): (data: string | Uint8Array) => void => {
+/** Empties the response, and takes it away until there is a text to show. */
+export const hideResponse = (): void => {
+    clearResponse().hidden = true
+}
+
+const bodyLinkOf = (message: WayuseClient.ChromeInspectMessage, bytes: Uint8Array<ArrayBuffer>): ENode => {
+    const {type, download} = bodyFileOf(message, bytes)
+    const url = URL.createObjectURL(new Blob([bytes], {type}))
+    bodyUrls.push(url)
+    const label = `${message.contentType?.split(";")[0] || "body"} · ${bytes.length.toLocaleString("en")} bytes`
+    return download
+        ? EN`<a class="body" href="${url}" download="${download}">Download ${label}</a>`
+        : EN`<a class="body" href="${url}" target="_blank" rel="noopener">Open ${label}</a>`
+}
+
+/** Empties the response, and returns what adds a message at its end. A body becomes a link under the message that tells of it. */
+export const showMessages = (): (data: string | Uint8Array<ArrayBuffer>) => void => {
     const response = clearResponse()
+    let last = ""
     return data => {
-        if (typeof data !== "string" && !isText(data)) return
+        if (typeof data !== "string") {
+            response.lastElementChild!.append(HTML`${bodyLinkOf(JSON.parse(last), data)}`)
+            return
+        }
+        last = data
         const el = document.createElement("div")
         el.className = "message"
-        fillText(el, typeof data === "string" ? data : new TextDecoder().decode(data))
+        fillText(el, data)
         response.append(el)
     }
 }

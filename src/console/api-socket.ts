@@ -8,7 +8,7 @@ export interface SocketOptions {
     path: string
     /** The first message, which says what to send. */
     request: unknown
-    onMessage(data: string | Uint8Array): void
+    onMessage(data: string | Uint8Array<ArrayBuffer>): void
     /** Closes the WebSocket when it aborts. */
     signal: AbortSignal
 }

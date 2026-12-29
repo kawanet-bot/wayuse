@@ -208,7 +208,7 @@ The server then sends what happens, as text. `time` is in milliseconds, and `no`
 
 ```json
 {"time": 1798471751427, "no": 0, "start": {"url": "https://example.com/login"}}
-{"time": 1798471751530, "no": 1, "request": {"method": "POST", "url": "https://example.com/api/login", "headers": []}, "body": true}
+{"time": 1798471751530, "no": 1, "request": {"method": "POST", "url": "https://example.com/api/login", "headers": []}, "body": true, "contentType": "application/json"}
 {"time": 1798471751533, "no": 1, "response": {"status": 302, "statusText": "Found", "protocol": "http/1.1", "headers": [["set-cookie", "sid=abc"]]}}
 {"time": 1798471751533, "no": 2, "request": {"method": "GET", "url": "https://example.com/api/home?", "query": [["lang", "ja"]], "headers": []}}
 {"time": 1798471751600, "no": 2, "failure": "net::ERR_CONNECTION_RESET"}
@@ -226,7 +226,7 @@ A `url` ends at its `?`, because a query often has a token in it. The parameters
 
 A header that you choose is sent as it is, so a `location` or a `referer` has its whole query.
 
-After a message with `"body": true`, the next message is that body, as binary. `"body": false` stands for one that Chrome does not have.
+After a message with `"body": true`, the next message is that body, as binary. `contentType` is the `Content-Type` of it, and is left out if there is none. `"body": false` stands for one that Chrome does not have.
 
 The server closes the WebSocket with one of these codes:
 

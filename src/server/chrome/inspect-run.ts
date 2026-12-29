@@ -19,11 +19,13 @@ const KEEP_BODIES = {enableDurableMessages: true, maxTotalBufferSize: 100_000_00
 
 const msecOf = (sec: number): number => Math.floor(sec * 1000)
 
-/** The media type alone, without its charset. */
-export const mediaTypeOf = (headers: HeaderMap): string => {
+export const contentTypeOf = (headers: HeaderMap): string | undefined => {
     const name = Object.keys(headers).find(name => name.toLowerCase() === "content-type")
-    return name ? headers[name]!.split(";")[0]!.trim() : ""
+    return (name && headers[name]) || undefined
 }
+
+/** The media type alone, without its charset. */
+export const mediaTypeOf = (contentType = ""): string => contentType.split(";")[0]!.trim()
 
 /** Chrome joins the values of a repeated header with a line break. */
 export const headersOf = (headers: HeaderMap, matches: Matcher): [name: string, value: string][] =>
@@ -90,7 +92,7 @@ const createSender = (cdp: CDP, request: InspectRequest, send: (message: Inspect
 
     // A body takes a while to come, and the messages of one exchange keep their order all the same.
     const tasks = new Map<Exchange, Promise<void>>()
-    const queue = (exchange: Exchange, message: InspectMessage, body?: Promise<Body>) => {
+    const queue = (exchange: Exchange, message: InspectMessage, body?: Promise<Body>, contentType?: string) => {
         const before = tasks.get(exchange)
         if (!before && !body) {
             sendLeft(message)
@@ -98,7 +100,7 @@ const createSender = (cdp: CDP, request: InspectRequest, send: (message: Inspect
         }
 
         const task = Promise.all([body, before]).then(([body]) => {
-            sendLeft({...message, body: body?.body}, body?.bytes)
+            sendLeft({...message, body: body?.body, contentType: body?.bytes && contentType}, body?.bytes)
             if (tasks.get(exchange) !== task) return
             tasks.delete(exchange)
             count(exchange, message)
@@ -110,18 +112,20 @@ const createSender = (cdp: CDP, request: InspectRequest, send: (message: Inspect
         onRequest: (exchange, headers) => {
             const {no, time, request} = exchange
             if (!url(request.url)) return
-            const body = req(mediaTypeOf(headers)) ? requestBodyOf(cdp, exchange) : undefined
-            queue(exchange, {time: msecOf(time), no, request: {method: request.method, ...urlOf(request.url, query), headers: headersOf(headers, header)}}, body)
+            const contentType = contentTypeOf(headers)
+            const body = req(mediaTypeOf(contentType)) ? requestBodyOf(cdp, exchange) : undefined
+            queue(exchange, {time: msecOf(time), no, request: {method: request.method, ...urlOf(request.url, query), headers: headersOf(headers, header)}}, body, contentType)
         },
         onResponse: (exchange, response) => {
             if (!url(exchange.request.url)) return
             const {time, status, protocol, headers, cached} = response
-            const body = res(mediaTypeOf(headers)) ? responseBodyOf(cdp, exchange) : undefined
+            const contentType = contentTypeOf(headers)
+            const body = res(mediaTypeOf(contentType)) ? responseBodyOf(cdp, exchange) : undefined
             queue(exchange, {
                 time: msecOf(time),
                 no: exchange.no,
                 response: {status, statusText: statusTextOf(response), protocol, headers: headersOf(headers, header), cached: cached || undefined},
-            }, body)
+            }, body, contentType)
         },
         onFailure: (exchange, time, failure) => {
             if (url(exchange.request.url)) queue(exchange, {time: msecOf(time), no: exchange.no, failure})

@@ -71,9 +71,9 @@ describe(TITLE, () => {
 
         const at = (no: number) => received.flatMap((message, i) => (typeof message !== "string" && message.no === no ? [message, ...message.body ? [received[i + 1]] : []] : []))
         assert.deepEqual(at(1), [
-            {time: EPOCH + 1000, no: 1, request: {method: "POST", url: "https://example.com/api?", query: [["id", "7"]], headers: []}, body: true},
+            {time: EPOCH + 1000, no: 1, request: {method: "POST", url: "https://example.com/api?", query: [["id", "7"]], headers: []}, body: true, contentType: "application/json"},
             "[ask]",
-            {time: EPOCH + 2000, no: 1, response: {status: 200, statusText: "OK", protocol: "http/1.1", headers: [["X-Id", "7"], ["X-Id", "8"]]}, body: true},
+            {time: EPOCH + 2000, no: 1, response: {status: 200, statusText: "OK", protocol: "http/1.1", headers: [["X-Id", "7"], ["X-Id", "8"]]}, body: true, contentType: "text/plain; charset=utf-8"},
             "[answer]",
         ])
         assert.deepEqual(at(2), [])

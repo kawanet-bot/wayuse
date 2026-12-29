@@ -1,7 +1,7 @@
 // What the Run button of the API form does: it sends a request, and shows what comes back.
 
 import type {WayuseClient} from "wayuse"
-import {control, setRunButton, setStatus, showImage, showMessages, showResponse} from "./api-controls.ts"
+import {control, hideResponse, setRunButton, setStatus, showImage, showMessages, showResponse} from "./api-controls.ts"
 import {type ApiRequest, type Endpoint, CLICKABLE} from "./api-endpoints.ts"
 import {runSocket} from "./api-socket.ts"
 import {$} from "./console-client.ts"
@@ -38,7 +38,7 @@ export const createRunner = (client: WayuseClient.Client) => {
             const field = CLICKABLE[endpoint.path]?.field
             showImage(blob, endpoint.path, field && control(field).value)
             // The picture is the response, so there is no text until a click on it.
-            $("response").hidden = true
+            hideResponse()
         } else {
             showResponse(await res.text())
         }

@@ -1,15 +1,16 @@
 import assert from "node:assert/strict"
 import {describe, it} from "node:test"
 import {matcherOf} from "../../utils/wildcard.ts"
-import {headersOf, mediaTypeOf, statusTextOf, urlOf} from "./inspect-run.ts"
+import {contentTypeOf, headersOf, mediaTypeOf, statusTextOf, urlOf} from "./inspect-run.ts"
 
 const TITLE = "server/chrome/inspect-run.test.ts"
 
 describe(TITLE, () => {
     it("finds the media type without its charset", () => {
-        assert.equal(mediaTypeOf({"Content-Type": "text/html; charset=utf-8"}), "text/html")
-        assert.equal(mediaTypeOf({"content-type": "text/plain;charset=UTF-8"}), "text/plain")
-        assert.equal(mediaTypeOf({}), "")
+        assert.equal(mediaTypeOf(contentTypeOf({"Content-Type": "text/html; charset=utf-8"})), "text/html")
+        assert.equal(mediaTypeOf(contentTypeOf({"content-type": "text/plain;charset=UTF-8"})), "text/plain")
+        assert.equal(mediaTypeOf(contentTypeOf({})), "")
+        assert.equal(contentTypeOf({"content-type": ""}), undefined)
     })
 
     it("takes the headers asked for, one for each value", () => {
