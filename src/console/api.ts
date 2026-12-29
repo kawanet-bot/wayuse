@@ -2,7 +2,7 @@
 
 import {HTML} from "html-ele"
 import {hasChrome} from "../config/features.ts"
-import {clearImage, control, fill, image, setStatus, showImage, showMessages, showResponse, values} from "./api-controls.ts"
+import {clearImage, control, fill, image, setRunButton, setStatus, showImage, showMessages, showResponse, values} from "./api-controls.ts"
 import {type ApiRequest, type Endpoint, type Field, CLICKABLE, INPUTS, SELECTS, cliOf, endpointGroupsOf, endpointOfHash, endpointsFor, fieldsOf, hashOf, keyOf, requestOf} from "./api-endpoints.ts"
 import {runSocket} from "./api-socket.ts"
 import {$, BASE, copyField, createConsoleClient, showHost} from "./console-client.ts"
@@ -87,7 +87,7 @@ let socket: AbortController | undefined
 const runMessages = async ({path, body}: ApiRequest, elapsed: () => string): Promise<void> => {
     const onMessage = showMessages()
     socket = new AbortController()
-    $("run-label").textContent = "Stop"
+    setRunButton("Stop")
     $<HTMLButtonElement>("run").disabled = false
     try {
         const {code, reason} = await runSocket({client, path, request: body, onMessage, signal: socket.signal})
@@ -95,7 +95,7 @@ const runMessages = async ({path, body}: ApiRequest, elapsed: () => string): Pro
         setStatus(`${code} · ${elapsed()}`, code === 1000)
     } finally {
         socket = undefined
-        $("run-label").textContent = "Run"
+        setRunButton("Run")
     }
 }
 

@@ -15,4 +15,5 @@
   <symbol id="send" viewBox="0 0 24 24"><path d="M3 3l18 9-18 9 3-9-3-9M6 12h15"/></symbol>
   <symbol id="copy" viewBox="0 0 24 24"><path d="M9 9h11v12H9zM15 6V3H4v12h2"/></symbol>
   <symbol id="run" viewBox="0 0 24 24"><path d="M6 4v16l13-8z"/></symbol>
+  <symbol id="stop" viewBox="0 0 24 24"><path d="M6 6h12v12H6z"/></symbol>
 </svg>

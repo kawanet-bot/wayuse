@@ -17,6 +17,13 @@ export const setStatus = (text: string, ok?: boolean, mediaType = ""): void => {
     $("status").className = `status ${ok == null ? "" : ok ? "ok" : "ng"}`
 }
 
+/** Turns the Run button into one that stops what it started, and back. */
+export const setRunButton = (name: "Run" | "Stop"): void => {
+    $("run-label").textContent = name
+    const icon = $("run").querySelector("use")!
+    icon.setAttribute("href", icon.getAttribute("href")!.replace(/#.*$/, `#${name.toLowerCase()}`))
+}
+
 // Replaces a pull-down's choices, and keeps the one chosen when it is still there.
 export const fill = (select: HTMLSelectElement, items: [string, string][]): void => {
     const current = select.value
