@@ -2,7 +2,7 @@
 
 import {HTML} from "html-ele"
 import {hasChrome} from "../config/features.ts"
-import {clearImage, control, fill, image, setStatus, showImage, showNote, showResponse, values} from "./api-controls.ts"
+import {clearImage, control, fill, image, setStatus, showImage, showResponse, values} from "./api-controls.ts"
 import {type Endpoint, type Field, CLICKABLE, INPUTS, SELECTS, cliOf, endpointGroupsOf, endpointOfHash, endpointsFor, fieldsOf, hashOf, keyOf, requestOf} from "./api-endpoints.ts"
 import {$, BASE, copyField, createConsoleClient, showHost} from "./console-client.ts"
 import {imagePixelOf} from "./console-util.ts"
@@ -92,13 +92,15 @@ const run = async ({keepImage = false} = {}): Promise<void> => {
         if (request.refusal) throw new Error(request.refusal)
         const init = request.body ? {method: request.method, headers: {"content-type": "application/json"}, body: JSON.stringify(request.body)} : {method: request.method}
         const res = await client.fetch(request.path, init)
-        setStatus(`${res.status} ${res.statusText} · ${Math.round(performance.now() - started)} ms`, res.ok)
+        const mediaType = res.headers.get("content-type")?.split(";")[0]
+        setStatus(`${res.status} ${res.statusText} · ${Math.round(performance.now() - started)} ms`, res.ok, mediaType)
 
         if (endpoint.shows === "image" && res.ok) {
             const blob = await res.blob()
             const field = CLICKABLE[endpoint.path]?.field
             showImage(blob, endpoint.path, field && control(field).value)
-            showNote(`${blob.type} ${blob.size} bytes`)
+            // The picture is the response, so there is no text until a click on it.
+            $("response").hidden = true
         } else {
             showResponse(await res.text())
         }

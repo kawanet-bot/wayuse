@@ -553,10 +553,19 @@ textarea.api-editable {
   margin-left: auto;
 }
 
+/* Takes the room up to the status */
+#media-type {
+  flex: 1;
+  margin-right: 8px;
+  font: 13px var(--mono);
+  letter-spacing: normal;
+  text-align: right;
+  color: var(--muted);
+}
+
 #image {
   display: block;
   max-width: 100%;
-  margin-bottom: 12px;
   border: 1px solid var(--line);
 }
 
@@ -576,6 +585,7 @@ textarea.api-editable {
 }
 
 .api-main h2 {
+  flex-wrap: wrap;
   color: var(--text);
   font-size: 19px;
   letter-spacing: -0.025em;
@@ -667,11 +677,9 @@ textarea.api-editable {
   counter-reset: line;
 }
 
-/* The line about a picture, which is the response itself */
-#response.note {
-  height: auto;
-  resize: none;
-  color: var(--muted);
+/* The text of a click on the picture above it */
+#image[src] + #response {
+  margin-top: 12px;
 }
 
 #response .line {
