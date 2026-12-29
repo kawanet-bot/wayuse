@@ -88,6 +88,33 @@ describe(TITLE, () => {
         assert.deepEqual(told.filter(line => /200/.test(line)), ["1 1002 200 - cached", "2 1004 200 - cached"])
     })
 
+    it("does not wait for the headers on the wire of a cached response that says they come", () => {
+        const {told, event, request, response} = setup()
+        request("A", 1, "https://example.com/memory.js")
+        event("requestServedFromCache", {requestId: "A"})
+        response("A", 2, 200, true)
+        assert.deepEqual(told, ["1 1001 GET https://example.com/memory.js -", "1 1002 200 - cached"])
+    })
+
+    it("tells a page that a prefetch had ready, and the prefetch itself with its headers", () => {
+        const {told, event, request, sent, received} = setup()
+        const open = (requestId: string, timestamp: number, type: string) => {
+            request(requestId, timestamp, "https://example.com/hop")
+            request(requestId, timestamp + 1, "https://example.com/next", {redirectHasExtraInfo: true, redirectResponse: {status: 302, statusText: "", headers: {}}})
+            event("responseReceived", {requestId, type, timestamp: timestamp + 2, hasExtraInfo: true, response: {status: 200, statusText: "", headers: {}, fromPrefetchCache: true}})
+        }
+        open("A", 1, "Prefetch")
+        assert.deepEqual(told.splice(0), [], "the cookies are not there yet")
+        for (const status of [302, 200]) {
+            sent("A", "a=1")
+            received("A", status, "b=2")
+        }
+        assert.deepEqual(told.splice(0), ["1 1001 GET https://example.com/hop a=1", "1 1002 302 b=2", "2 1002 GET https://example.com/next a=1", "2 1003 200 b=2"])
+
+        open("B", 11, "Document")
+        assert.deepEqual(told, ["3 1011 GET https://example.com/hop -", "3 1012 302 - cached", "4 1012 GET https://example.com/next -", "4 1013 200 - cached"])
+    })
+
     it("tells a failure once, before a response or after it", async () => {
         const {told, exchanges, event, request, sent, received, response} = setup()
         request("A", 1, "https://example.com/refused")
