@@ -201,10 +201,10 @@ describe(TITLE, () => {
             [{tab: TAB.id, res: ["*/*", "json"]}, "Invalid res: json (write it like application/json or image/*)"],
             [{tab: TAB.id, maxTime: 0}, "Invalid maxTime: 0 (1 to 2147483647)"],
             [{tab: TAB.id, maxTime: 2147483648}, "Invalid maxTime: 2147483648 (1 to 2147483647)"],
-            [{tab: TAB.id, maxTime: "10"}, "Invalid maxTime: 10 (1 to 2147483647)"],
+            [{tab: TAB.id, maxTime: "10"}, 'Invalid maxTime: "10" (1 to 2147483647)'],
             [{tab: TAB.id, maxCount: 0}, "Invalid maxCount: 0 (1 to 9007199254740991)"],
             [{tab: TAB.id, maxCount: 1.5}, "Invalid maxCount: 1.5 (1 to 9007199254740991)"],
-            [{tab: TAB.id, maxCount: "1"}, "Invalid maxCount: 1 (1 to 9007199254740991)"],
+            [{tab: TAB.id, maxCount: "1"}, 'Invalid maxCount: "1" (1 to 9007199254740991)'],
         ]
         await Promise.all(refusals.map(async ([first, reason]) => {
             const {closed, sent, received} = await setup(t, first)

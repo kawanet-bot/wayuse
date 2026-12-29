@@ -28,12 +28,18 @@ export const checkTabId = (id: string): string => {
     return id
 }
 
-const checkInteger = (name: string, value: unknown, min: number, max: number): number => {
+export const checkInteger = (name: string, value: unknown, min: number, max: number): number => {
     if (!Number.isInteger(value) || (value as number) < min || (value as number) > max) {
         throw new HttpError(400, `Invalid ${name}: ${JSON.stringify(value)} (${min} to ${max})`)
     }
     return value as number
 }
+
+// setTimeout takes no more.
+const MAX_TIME = 2 ** 31 - 1
+
+/** The milliseconds a WebSocket lasts at the longest. */
+export const checkMaxTime = (maxTime: unknown): number | undefined => (maxTime == null ? undefined : checkInteger("maxTime", maxTime, 1, MAX_TIME))
 
 // Digits are milliseconds. The name of a lifecycle event goes to CDP as it is, so only its shape is checked.
 const eventOrTime = (wait: unknown): string | number => {
