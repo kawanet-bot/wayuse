@@ -68,6 +68,11 @@ const clearResponse = (): HTMLElement => {
 
 export const showResponse = (text: string): void => fillText(clearResponse(), text)
 
+/** Empties the response, and takes it away until there is a text to show. */
+export const hideResponse = (): void => {
+    clearResponse().hidden = true
+}
+
 const bodyLinkOf = (message: WayuseClient.ChromeInspectMessage, bytes: Uint8Array<ArrayBuffer>): ENode => {
     const {type, download} = bodyFileOf(message, bytes)
     const url = URL.createObjectURL(new Blob([bytes], {type}))
