@@ -1,6 +1,7 @@
 import type {WayuseClient} from "wayuse"
 import {webSocketOf} from "./cli-api.ts"
 import type {CLIIO} from "./cli-io.ts"
+import {onNpxExit} from "./npx-exit.ts"
 
 export interface RequestSocket {
     ws: WebSocket
@@ -35,5 +36,7 @@ export const openRequestSocket = (io: CLIIO, client: WayuseClient.Client, path: 
         ws.close()
         end()
     }
+    const stop = onNpxExit(io.env, leave)
+    void ended.then(stop)
     return {ws, ended, leave}
 }
