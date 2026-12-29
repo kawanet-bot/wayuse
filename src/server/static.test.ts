@@ -15,6 +15,7 @@ describe(TITLE, () => {
     const files: Record<string, string> = {
         "htdocs/console/index.html": "<title>wayuse</title>\n",
         "htdocs/console/monitor/index.html": "<title>monitor</title>\n",
+        "htdocs/custom/a:b/index.html": "<title>custom</title>\n",
         "htdocs/custom/my page/index.html": "<title>custom</title>\n",
         "htdocs/custom/日本/index.html": "<title>custom</title>\n",
         "htdocs/console/css/console.css": "body {}\n",
@@ -42,16 +43,14 @@ describe(TITLE, () => {
         assert.equal(await (await get("/console/vendor/novnc.js")).text(), "export default class RFB {}\n")
     })
 
-    it("redirects / and /console with a relative Location to preserve proxy prefixes", async () => {
-        for (const path of ["/", "/console"]) {
-            const res = await get(path)
-            assert.equal(res.status, 302, path)
-            assert.equal(res.headers.get("location"), "console/", path)
-        }
+    it("redirects / with a relative Location to preserve proxy prefixes", async () => {
+        const res = await get("/")
+        assert.equal(res.status, 302)
+        assert.equal(res.headers.get("location"), "console/")
     })
 
     it("redirects a directory that has a page to its URL with the slash", async () => {
-        const locations = {"/console/monitor": "monitor/", "/console/monitor?a=/b&c": "monitor/?a=/b&c", "/console?": "console/", "/custom/my%20page": "my%20page/", "/custom/%E6%97%A5%E6%9C%AC": "%E6%97%A5%E6%9C%AC/"}
+        const locations = {"/console": "./console/", "/console/monitor": "./monitor/", "/console/monitor?a=/b&c": "./monitor/?a=/b&c", "/console?": "./console/", "/custom/a:b": "./a:b/", "/custom/my%20page": "./my%20page/", "/custom/%E6%97%A5%E6%9C%AC": "./%E6%97%A5%E6%9C%AC/"}
         for (const [path, location] of Object.entries(locations)) {
             const res = await get(path)
             assert.equal(res.status, 302, path)

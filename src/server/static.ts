@@ -13,12 +13,12 @@ export const createStaticApp = (htdocsDir: string): Hono => {
     if (!existsSync(htdocsDir)) return app
 
     // A relative link in a page resolves against the directory only when its URL ends with the slash.
-    // The Location is relative, as a reverse proxy may have the server under a prefix.
+    // The Location is relative, as a reverse proxy may have the server under a prefix. Without "./", "a:b/" would be a URL of its own.
     app.get("*", async (c, next) => {
         const {path, url} = c.req
         // A path with ".." in it never leads out of the directory.
         if (path.endsWith("/") || path !== normalize(path) || !existsSync(join(htdocsDir, path, "index.html"))) return next()
-        return c.redirect(`${encodeURI(basename(path))}/${new URL(url).search}`)
+        return c.redirect(`./${encodeURI(basename(path))}/${new URL(url).search}`)
     })
 
     // A file answers before the API does, so the directory has none at a path of the API.
