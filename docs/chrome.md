@@ -57,6 +57,7 @@ The response is the new tab. Its `id` is the targetId of the Chrome DevTools Pro
 A site may send another page to a phone. Open it with the User-Agent and the viewport of a phone:
 
 ```sh
+rm -f tab.json
 npx wayuse chrome open https://example.com/ --hold-window --viewport 393x852x2 \
     --user-agent "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)" --max-time 60000 > tab.json &
 
