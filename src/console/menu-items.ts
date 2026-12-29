@@ -19,7 +19,7 @@ export const menuItems = (config: Pick<WayuseClient.Config, "apps" | "auth" | "c
     if (hasScreen(config)) desktop.push({title: "Screen Monitor", icon: "monitor", path: "monitor/"})
     if (hasScreen(config) && config.auth !== false) {
         for (const {id} of slots) {
-            desktop.push({title: id, icon: "screen", path: "vnc/#!?slot=" + encodeURIComponent(id), target: "vnc:" + base + id})
+            desktop.push({title: id, icon: "screen", path: "desktop/#!?slot=" + encodeURIComponent(id), target: "vnc:" + base + id})
         }
     }
     const terminal = Object.entries(hasRun(config) ? config.terminal.run : {}).map(([id, {description}]) => ({

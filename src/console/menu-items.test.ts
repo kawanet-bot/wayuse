@@ -12,7 +12,7 @@ describe("console/menu-items", () => {
         const run = {bash: {description: "Bash shell"}, test: {}}
         const [desktop, terminal, tools] = menuItems({...config, terminal: {run}}, slots, "/prefix/")
         assert.deepEqual(desktop!.items.map(item => item.title), ["Screen Monitor", "HEADLESS-1", "HEADLESS-2"])
-        assert.equal(desktop!.items[2]!.path, "vnc/#!?slot=HEADLESS-2")
+        assert.equal(desktop!.items[2]!.path, "desktop/#!?slot=HEADLESS-2")
         assert.equal(desktop!.items[2]!.target, "vnc:/prefix/HEADLESS-2")
         assert.deepEqual(terminal!.items.map(item => item.title), ["Bash shell", "test"])
         assert.equal(terminal!.items[0]!.path, "terminal/?run=bash")

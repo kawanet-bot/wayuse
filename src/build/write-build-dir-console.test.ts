@@ -112,7 +112,7 @@ describe(TITLE, () => {
                 await stat(join(console, part.startsWith("js/") ? written.slice(written.indexOf("js/")) : part))
             }
             assert.match(await readFile(join(console, "index.html"), "utf8"), /<script type="module" src="js\/login\.js\?_=preview">/)
-            assert.match(await readFile(join(console, "vnc/index.html"), "utf8"), /<script type="module" src="\.\.\/js\/vnc\.js\?_=preview">/)
+            assert.match(await readFile(join(console, "desktop/index.html"), "utf8"), /<script type="module" src="\.\.\/js\/vnc\.js\?_=preview">/)
             assert.ok((await readFile(join(console, "js/login.js"), "utf8")).includes(`"./console-client.${VERSION}.js"`))
             assert.ok((await readFile(join(console, "js/vnc.js"), "utf8")).includes(`"../vendor/novnc.js?_=${VERSION}"`))
             assert.ok((await readFile(join(console, "js/monitor.js"), "utf8")).includes(`"../vendor/html-ele.js?_=${VERSION}"`))
@@ -161,7 +161,7 @@ describe(TITLE, () => {
             assert.match(vscode, /src="\.\.\/js\/vscode\.js\?_=preview"><\/script>\n +<script type="module" src="\.\.\/\.\.\/custom\/script\.js\?_=preview">/)
             assert.match(apiPage, /<a href="\.\.\/">.*Console Home/)
             assert.ok(apiPage.includes('href="../images/icons.svg?_=preview#menu"'))
-            assert.match(await readFile(join(console, "vnc/index.html"), "utf8"), /<body id="wayuse-vnc">/)
+            assert.match(await readFile(join(console, "desktop/index.html"), "utf8"), /<body id="wayuse-vnc">/)
             const terminal = await readFile(join(console, "terminal/index.html"), "utf8")
             assert.doesNotMatch(terminal, /terminal-choices/)
             assert.match(terminal, /<body id="wayuse-terminal">/)

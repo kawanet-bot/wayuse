@@ -9,7 +9,7 @@ describe(TITLE, () => {
     it("finds the server's root ahead of console/, with a reverse proxy's prefix", () => {
         assert.equal(basePathOf("/console/"), "/")
         assert.equal(basePathOf("/console/monitor/"), "/")
-        assert.equal(basePathOf("/console/vnc/index.html"), "/")
+        assert.equal(basePathOf("/console/desktop/index.html"), "/")
         assert.equal(basePathOf("/some/prefix/console/api/"), "/some/prefix/")
     })
 

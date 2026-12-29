@@ -107,7 +107,7 @@ export const createTile = (slot: WayuseClient.Slot, vnc: boolean): Tile => {
                 <span class="monitor-meta">${width}x${height}</span>
                 <span class="status"></span>
                 <span class="monitor-time"></span>
-                <a title="Open over VNC" href="${BASE}console/vnc/#!?slot=${encodeURIComponent(slot.id)}" target="vnc:${BASE}${slot.id}">↗</a>
+                <a title="Open over VNC" href="${BASE}console/desktop/#!?slot=${encodeURIComponent(slot.id)}" target="vnc:${BASE}${slot.id}">↗</a>
             </div>
             <div class="monitor-frame">
                 <img class="monitor-image" alt="" draggable="true">
