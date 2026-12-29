@@ -5,6 +5,7 @@ import {WebSocket} from "ws"
 import {waitFor} from "../../test-utils/fake-chrome.ts"
 import {EPOCH, TAB, createInspectServer, type Answers} from "../../test-utils/inspect-server.ts"
 import {statusOf} from "../../test-utils/ws-client.ts"
+import {requestOf} from "./inspect-handler.ts"
 
 const TITLE = "server/chrome/inspect-handler.test.ts"
 
@@ -110,6 +111,13 @@ describe(TITLE, () => {
         response("A", 2)
         assert.equal(await closed, "1000")
         assert.deepEqual((received as Message[]).map(({no, body, end}) => [no, body, end?.reason]), [[0, undefined, undefined], [1, undefined, undefined], [1, undefined, undefined], [0, undefined, "time 200"]])
+    })
+
+    it("ends after 10 seconds unless a time is given", () => {
+        const timeOf = (more: object) => requestOf(JSON.stringify({tab: TAB.id, ...more})).time
+        assert.equal(timeOf({}), 10000)
+        assert.equal(timeOf({maxCount: 1}), 10000)
+        assert.equal(timeOf({time: 3600000}), 3600000)
     })
 
     it("ends at the last of the responses asked for, and counts a failure too", async t => {

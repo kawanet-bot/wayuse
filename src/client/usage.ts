@@ -79,7 +79,7 @@ const COMMANDS = {
   chrome inspect [--tab <id>] [--time <msec>] [--max-count <n>] [--url <pattern>]...
                  [--query <name>]... [--header <name>]... [--req <type>]... [--res <type>]...
                                   print the requests of the page and their responses as they come
-                                  --max-count ends it after so many responses, and --time after a while
+                                  ends after --time, by default 10000, or after --max-count responses
                                   --url chooses the requests, --query and --header what to show of them
                                   --req and --res show the bodies of a Content-Type
                                   each takes * as a wildcard, e.g. --url '*/api/*' --res '*'

@@ -311,7 +311,7 @@ export declare namespace WayuseClient {
         req?: string[]
         /** The Content-Types whose response bodies to send. Default: none. */
         res?: string[]
-        /** Ends after these milliseconds. Default: when the tab closes. */
+        /** Ends after these milliseconds. Default: 10000. */
         time?: number
         /** Ends once this many of the requests have a response or have failed. A redirect counts as a response. Default: no limit. */
         maxCount?: number
