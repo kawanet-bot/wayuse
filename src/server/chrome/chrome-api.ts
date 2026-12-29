@@ -10,9 +10,10 @@ import {deleteChromeCookies, getChromeCookie, getChromeCookies} from "./chrome-c
 import {evaluateChromeTab} from "./chrome-evaluate.ts"
 import {clickChromeTab} from "./chrome-input.ts"
 import {type OpenMode, openChromeTab} from "./chrome-open.ts"
-import {checkTabId, checkWait, resolveCaptureSize, resolveClickRequest, resolveOpenRequest} from "./chrome-request.ts"
+import {checkTabId, checkWait, resolveClickRequest, resolveOpenRequest} from "./chrome-request.ts"
 import {findChromeTab, getChromeTabs} from "./chrome-tab.ts"
 import {waitForLoad, withLoad} from "./chrome-wait.ts"
+import {checkHeight} from "./viewport.ts"
 
 // A body that is not JSON is checked as an empty one, which names what is missing.
 const bodyOf = (c: Context): Promise<unknown> => c.req.json().catch(() => undefined)
@@ -50,7 +51,7 @@ export const createChromeApp = (deps: ServerDeps): Hono => {
     })
 
     app.get("/app/chrome/tab/:id/capture.jpg", async c => {
-        const jpeg = await captureChromeTab(cdpOrigin, checkTabId(c.req.param("id")), resolveCaptureSize(c.req.query()), checkWait(c.req.queries("wait")))
+        const jpeg = await captureChromeTab(deps, checkTabId(c.req.param("id")), checkHeight(c.req.query("height")), checkWait(c.req.queries("wait")))
         return c.body(new Uint8Array(jpeg), 200, {"content-type": "image/jpeg", "cache-control": "no-store"})
     })
 

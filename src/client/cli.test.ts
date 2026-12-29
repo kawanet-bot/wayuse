@@ -139,23 +139,18 @@ describe(TITLE, () => {
         const sent: unknown[] = []
         const fetch: CLIIO["fetch"] = async (url, init) => Response.json({sent: sent.push(init?.body ? JSON.parse(String(init.body)).wait : new URL(String(url)).search)})
         const io = {env: {}, stdout: {write: () => 0}, stderr: {write: () => 0}, fetch}
-        for (const args of [["open", "about:blank"], ["click", "1", "2", "--tab", "T"], ["show", "--tab", "T"], ["capture", "--tab", "T", "--size", "1280x960"]]) {
+        for (const args of [["open", "about:blank"], ["click", "1", "2", "--tab", "T"], ["show", "--tab", "T"], ["capture", "--tab", "T", "--height", "960"]]) {
             assert.equal(await runCLI(["chrome", ...args, "--wait", "load", "--wait", "3000"], io), 0, args.join(" "))
         }
-        assert.deepEqual(sent, [["load", "3000"], ["load", "3000"], "?wait=load&wait=3000", "?width=1280&height=960&wait=load&wait=3000"])
+        assert.deepEqual(sent, [["load", "3000"], ["load", "3000"], "?wait=load&wait=3000", "?height=960&wait=load&wait=3000"])
     })
 
-    it("sends the size of chrome capture in the query, ahead of the wait", async () => {
+    it("sends the height of chrome capture in the query, ahead of the wait", async () => {
         const sent: string[] = []
         const fetch: CLIIO["fetch"] = async url => Response.json({sent: sent.push(new URL(String(url)).search)})
         const io = {env: {}, stdout: {write: () => 0}, stderr: {write: () => 0}, fetch}
-        const capture = (size: string) => runCLI(["chrome", "capture", "--tab", "T", "--size", size, "--wait", "500"], io)
-        assert.equal(await capture("1280x960"), 0)
-        assert.equal(await capture("1280x960x2"), 0)
-        assert.equal(await capture("1280x960-1920x2"), 0)
-        assert.deepEqual(sent, ["?width=1280&height=960&wait=500", "?width=1280&height=960&scale=2&wait=500", "?width=1280&height=960-1920&scale=2&wait=500"])
-        for (const size of ["1280", "1280x960x", "1280x960x1.2.3"]) assert.equal(await capture(size), 95, size)
-        assert.equal(sent.length, 3)
+        assert.equal(await runCLI(["chrome", "capture", "--tab", "T", "--height", "960-1920", "--wait", "500"], io), 0)
+        assert.deepEqual(sent, ["?height=960-1920&wait=500"])
     })
 
     it("evaluates what STDIN gives for an expression of -, as it is", async () => {

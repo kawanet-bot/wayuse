@@ -1,11 +1,18 @@
 import type {WebSocket} from "ws"
 import {HttpError} from "../http-error.ts"
-import {connectCDP} from "./cdp.ts"
+import {type CDP, connectCDP} from "./cdp.ts"
 import {closeChromeTab} from "./chrome-close.ts"
 import {openChromeTab} from "./chrome-open.ts"
 import type {OpenRequest} from "./chrome-request.ts"
 import {type ChromeDeps, findChromeTab} from "./chrome-tab.ts"
 import {type Viewport, setViewport} from "./viewport.ts"
+
+/** A viewport, and the connection to Chrome that keeps it. */
+export interface ChromeHold {
+    cdp: CDP
+    sessionId: string
+    viewport: Viewport
+}
 
 export interface HoldRequest extends OpenRequest {
     viewport?: Viewport
@@ -46,7 +53,9 @@ export const runHold = async (ws: WebSocket, deps: ChromeDeps, request: HoldRequ
         const {sessionId} = await cdp.send<{sessionId: string}>("Target.attachToTarget", {targetId, flatten: true})
         cdp.on("Target.detachedFromTarget", params => params.sessionId === sessionId && end())
         if (userAgent) await cdp.send("Emulation.setUserAgentOverride", {userAgent}, sessionId)
-        if (viewport) await setViewport(cdp, sessionId, viewport)
+        if (!viewport) return
+        await setViewport(cdp, sessionId, viewport)
+        deps.holds.set(targetId, {cdp, sessionId, viewport})
     }
 
     const open = async (): Promise<void> => {
@@ -63,6 +72,7 @@ export const runHold = async (ws: WebSocket, deps: ChromeDeps, request: HoldRequ
     } finally {
         clearTimeout(timer)
         if (id) {
+            deps.holds.delete(id)
             await closeChromeTab(deps, id).catch(error => {
                 // Whoever closed the tab first has ended this.
                 if (!(error instanceof HttpError && error.status === 404)) deps.log(`${id} ${error}`)

@@ -168,7 +168,7 @@ describe(TITLE, () => {
         await assert.rejects(client.getChromeTab("nosuch"), refusal(400, /^Invalid tab: nosuch$/))
         await assert.rejects(client.captureChromeTab("nosuch"), refusal(400, /^Invalid tab/))
         await assert.rejects(client.captureChromeHtml("nosuch"), refusal(400, /^Invalid tab/))
-        await assert.rejects(client.captureChromeTab("0123456789ABCDEF0123456789ABCDEF", {width: 1280, height: 20000}), refusal(400, /^Invalid height: 20000/))
+        await assert.rejects(client.captureChromeTab("0123456789ABCDEF0123456789ABCDEF", {height: 20000}), refusal(400, /^Invalid height: 20000/))
         await assert.rejects(client.evaluateChromeTab("0".repeat(32), " "), refusal(400, /^Invalid expression/))
         await assert.rejects(client.clickChromeTab("0".repeat(32), {x: -1, y: 0}), refusal(400, /^Invalid x/))
         await assert.rejects(client.openChromeTab({url: "file:///etc/passwd"}), refusal(400, /^Invalid url/))

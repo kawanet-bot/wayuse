@@ -16,6 +16,7 @@ interface ChromeValues extends InspectValues {
     output?: string
     slot?: string
     size?: string
+    height?: string
     context?: string
     "new-window"?: boolean
     wait?: string[]
@@ -41,13 +42,6 @@ const sizeOf = (size: string | undefined): {width?: number, height?: number} => 
     return {width: Number(width), height: Number(height)}
 }
 
-const captureSizeOf = (size: string | undefined): Pick<WayuseClient.ChromeCaptureOptions, "width" | "height" | "scale"> => {
-    if (size == null) return {}
-    const [, width, height, scale] = /^(\d+)x([\d-]+)(?:x(\d+(?:\.\d+)?))?$/.exec(size) ?? []
-    if (!width || !height) throw new UsageError(`--size takes <width>x<height>[x<scale>]: ${size}`)
-    return {width: Number(width), height, scale: scale == null ? undefined : Number(scale)}
-}
-
 const runChrome = async (client: Client, command: string | undefined, args: string[], values: ChromeValues, io: CLIIO): Promise<number | void> => {
     // A server that knows of no list still takes one alone.
     const wait = values.wait?.length === 1 ? values.wait[0] : values.wait
@@ -65,7 +59,7 @@ const runChrome = async (client: Client, command: string | undefined, args: stri
     if (command === "close") return printJson(io, await client.closeChromeTab(await tabIdOf(client, values.tab)))
 
     if (command === "capture") {
-        return writeOutput(io, values.output, await client.captureChromeTab(await tabIdOf(client, values.tab), {...captureSizeOf(values.size), wait}))
+        return writeOutput(io, values.output, await client.captureChromeTab(await tabIdOf(client, values.tab), {height: values.height, wait}))
     }
 
     if (command === "html") return writeOutput(io, values.output, await client.captureChromeHtml(await tabIdOf(client, values.tab), {wait}))
