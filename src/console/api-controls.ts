@@ -73,8 +73,8 @@ export const hideResponse = (): void => {
     clearResponse().hidden = true
 }
 
-const bodyLinkOf = (message: WayuseClient.ChromeInspectMessage, bytes: Uint8Array<ArrayBuffer>): ENode => {
-    const {type, download} = bodyFileOf(message, bytes)
+const bodyLinkOf = (message: WayuseClient.ChromeInspectMessage, bytes: Uint8Array<ArrayBuffer>, requestUrl: string | undefined): ENode => {
+    const {type, download} = bodyFileOf(message, bytes, requestUrl)
     const url = URL.createObjectURL(new Blob([bytes], {type}))
     bodyUrls.push(url)
     const label = `${message.contentType?.split(";")[0] || "body"} · ${bytes.length.toLocaleString("en")} bytes`
@@ -87,13 +87,15 @@ const bodyLinkOf = (message: WayuseClient.ChromeInspectMessage, bytes: Uint8Arra
 /** Empties the response, and returns what adds a message at its end. A body becomes a link under the message that tells of it. */
 export const showMessages = (): (data: string | Uint8Array<ArrayBuffer>) => void => {
     const response = clearResponse()
-    let last = ""
+    let last: WayuseClient.ChromeInspectMessage
+    const urls = new Map<number, string>()
     return data => {
         if (typeof data !== "string") {
-            response.lastElementChild!.append(HTML`${bodyLinkOf(JSON.parse(last), data)}`)
+            response.lastElementChild!.append(HTML`${bodyLinkOf(last, data, urls.get(last.no))}`)
             return
         }
-        last = data
+        last = JSON.parse(data)
+        if (last.request) urls.set(last.no, last.request.url)
         const el = document.createElement("div")
         el.className = "message"
         fillText(el, data)
