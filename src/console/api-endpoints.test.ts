@@ -24,7 +24,7 @@ const VALUES: Values = {
     "url-pattern": " */api/*  */login ", header: "set-cookie", query: "*", req: "", res: "application/json text/*", "max-count": "2", time: "5000",
 }
 
-const INSPECT = {tab: VALUES.id, url: ["*/api/*", "*/login"], header: ["set-cookie"], res: ["application/json", "text/*"], maxCount: 2, time: 5000}
+const INSPECT = {tab: VALUES.id, url: ["*/api/*", "*/login"], header: ["set-cookie"], query: ["*"], res: ["application/json", "text/*"], maxCount: 2, time: 5000}
 
 describe(TITLE, () => {
     it("puts the values into the path, and into the body as numbers where they are", () => {

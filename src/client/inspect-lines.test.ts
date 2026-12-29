@@ -1,17 +1,14 @@
 import assert from "node:assert/strict"
 import {describe, it} from "node:test"
-import {matcherOf} from "../utils/wildcard.ts"
-import {blockOf, bodyBlockOf, messageBlockOf, queryLinesOf, requestLineOf, statusLineOf} from "./inspect-lines.ts"
+import {blockOf, bodyBlockOf, messageBlockOf, requestLineOf, statusLineOf} from "./inspect-lines.ts"
 
 const TITLE = "client/inspect-lines.test.ts"
 
 describe(TITLE, () => {
-    it("hides the query in the first line, and shows what is asked of it", () => {
-        const url = "https://example.com/collect?en=page_view&dt=%E6%97%A5%E6%9C%AC"
-        assert.equal(requestLineOf("GET", url), "GET https://example.com/collect?...")
-        assert.equal(requestLineOf("GET", "https://example.com/"), "GET https://example.com/")
-        assert.deepEqual(queryLinesOf(url, matcherOf(["*"])), ["? en=page_view", "? dt=日本"])
-        assert.deepEqual(queryLinesOf(url, matcherOf(["en"])), ["? en=page_view"])
+    it("tells in the first line whether there is a query", () => {
+        assert.equal(requestLineOf("GET", {url: "https://example.com/"}), "GET https://example.com/")
+        assert.equal(requestLineOf("GET", {url: "https://example.com/?"}), "GET https://example.com/?")
+        assert.equal(requestLineOf("GET", {url: "https://example.com/?", query: []}), "GET https://example.com/?...")
     })
 
     it("shows the status as curl does", () => {
@@ -30,7 +27,7 @@ describe(TITLE, () => {
     })
 
     it("prints why it has ended as the server tells it", () => {
-        assert.equal(messageBlockOf({time: 0, no: 0, end: {reason: "a later reason"}}, matcherOf([])), "1970-01-01T00:00:00.000Z 0000 (end) a later reason\n")
+        assert.equal(messageBlockOf({time: 0, no: 0, end: {reason: "a later reason"}}), "1970-01-01T00:00:00.000Z 0000 (end) a later reason\n")
     })
 
     it("begins every line with the time and the number, and lets no control character through", () => {
@@ -41,11 +38,11 @@ describe(TITLE, () => {
     it("prints a message with its headers and its body", () => {
         const head = "1970-01-01T00:00:00.000Z 0007"
         const headers: [string, string][] = [["x-id", "1"], ["x-id", "2"]]
-        const query = matcherOf(["a"])
-        const request = {method: "POST", url: "https://example.com/?a=1&b=2", headers}
-        assert.equal(messageBlockOf({time: 0, no: 7, request, body: true}, query, Buffer.from("body")), `${head} POST https://example.com/?...\n${head} ? a=1\n${head} > x-id: 1\n${head} > x-id: 2\nbody\n`)
+        const query: [string, string][] = [["a", "1"], ["b", "日本"]]
+        const request = {method: "POST", url: "https://example.com/?", query, headers}
+        assert.equal(messageBlockOf({time: 0, no: 7, request, body: true}, Buffer.from("body")), `${head} POST https://example.com/?...\n${head} ? a=1\n${head} ? b=日本\n${head} > x-id: 1\n${head} > x-id: 2\nbody\n`)
         const response = {status: 200, statusText: "", protocol: "h2", headers}
-        assert.equal(messageBlockOf({time: 0, no: 7, response, body: false}, query), `${head} < HTTP/2 200\n${head} < x-id: 1\n${head} < x-id: 2\n${head} < (no body)\n`)
-        assert.equal(messageBlockOf({time: 0, no: 7}, query), "", "a message of a later server")
+        assert.equal(messageBlockOf({time: 0, no: 7, response, body: false}), `${head} < HTTP/2 200\n${head} < x-id: 1\n${head} < x-id: 2\n${head} < (no body)\n`)
+        assert.equal(messageBlockOf({time: 0, no: 7}), "", "a message of a later server")
     })
 })

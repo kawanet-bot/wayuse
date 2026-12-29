@@ -27,7 +27,7 @@ describe(TITLE, () => {
         const {started, received, closed, closeTab, sent, connections} = await setup(t, {tab: TAB.id})
         await started()
         const [{time, ...start}] = received as [Message]
-        assert.deepEqual(start, {no: 0, start: {url: TAB.target.url}})
+        assert.deepEqual(start, {no: 0, start: {url: "https://example.com/login?", query: []}})
         assert.ok(Math.abs(Date.now() - time) < 5000)
         assert.deepEqual(sent.filter(line => line.startsWith("page")), ["page Network.enable", "page Target.setAutoAttach"])
         closeTab()
@@ -37,7 +37,7 @@ describe(TITLE, () => {
         assert.equal(connections(), 0)
     })
 
-    it("sends no header and no body that is not asked for", async t => {
+    it("sends no header, no query and no body that is not asked for", async t => {
         const {started, received, closed, closeTab, request, response, event, sent} = await setup(t, {tab: TAB.id})
         await started()
         request("A", 1, "POST", "https://example.com/api?token=1", {hasPostData: true})
@@ -46,17 +46,18 @@ describe(TITLE, () => {
         closeTab()
         assert.equal(await closed, "1000")
         assert.deepEqual(received.slice(1, -1), [
-            {time: EPOCH + 1000, no: 1, request: {method: "POST", url: "https://example.com/api?token=1", headers: []}},
+            {time: EPOCH + 1000, no: 1, request: {method: "POST", url: "https://example.com/api?", query: [], headers: []}},
             {time: EPOCH + 2000, no: 1, response: {status: 200, statusText: "OK", protocol: "http/1.1", headers: []}},
         ])
         assert.ok(!sent.some(line => /getRe/.test(line)))
     })
 
     it("sends what is asked for alone, each body right after its message", async t => {
-        const first = {tab: TAB.id, url: ["*/api*"], header: ["x-*"], req: ["application/json"], res: ["text/*"]}
+        const first = {tab: TAB.id, url: ["*/api?id=*", "*/api/*"], header: ["x-*"], query: ["id", "next"], req: ["application/json"], res: ["text/*"]}
         const {started, received, closed, closeTab, request, response, event} = await setup(t, first, {A: {postData: "ask", body: "answer"}, B: new Error("No resource")})
         await started()
-        request("A", 1, "POST", "https://example.com/api", {hasPostData: true})
+        assert.deepEqual((received[0] as Message).start, {url: "https://example.com/login?", query: [["next", "1"]]})
+        request("A", 1, "POST", "https://example.com/api?id=7&token=1", {hasPostData: true})
         response("A", 2, {"X-Id": "7\n8", "content-type": "text/plain; charset=utf-8", "date": "today"})
         event("Network.loadingFinished", {requestId: "A"})
         request("other", 3, "GET", "https://example.com/other")
@@ -70,7 +71,7 @@ describe(TITLE, () => {
 
         const at = (no: number) => received.flatMap((message, i) => (typeof message !== "string" && message.no === no ? [message, ...message.body ? [received[i + 1]] : []] : []))
         assert.deepEqual(at(1), [
-            {time: EPOCH + 1000, no: 1, request: {method: "POST", url: "https://example.com/api", headers: []}, body: true},
+            {time: EPOCH + 1000, no: 1, request: {method: "POST", url: "https://example.com/api?", query: [["id", "7"]], headers: []}, body: true},
             "[ask]",
             {time: EPOCH + 2000, no: 1, response: {status: 200, statusText: "OK", protocol: "http/1.1", headers: [["X-Id", "7"], ["X-Id", "8"]]}, body: true},
             "[answer]",
@@ -183,6 +184,7 @@ describe(TITLE, () => {
             [{tab: "T"}, "Invalid tab: T"],
             [{tab: "\u3042".repeat(200)}, `Invalid tab: ${"\u3042".repeat(35)}\ufffd`],
             [{tab: TAB.id, url: "*"}, "Invalid url"],
+            [{tab: TAB.id, query: "*"}, "Invalid query"],
             [{tab: TAB.id, res: [1]}, "Invalid res"],
             [{tab: TAB.id, time: 0}, "Invalid time: 0 (1 to 2147483647)"],
             [{tab: TAB.id, time: 2147483648}, "Invalid time: 2147483648 (1 to 2147483647)"],

@@ -1,5 +1,4 @@
 import type {WayuseClient} from "wayuse"
-import {matcherOf} from "../utils/wildcard.ts"
 import {webSocketOf} from "./cli-api.ts"
 import {type CLIIO, EXIT_FAILURE, EXIT_SIGPIPE, UsageError} from "./cli-io.ts"
 import {messageBlockOf} from "./inspect-lines.ts"
@@ -26,11 +25,10 @@ const numberOf = (value: string | undefined, usage: string): number | undefined 
  * Prints the requests of a tab and their responses as they come. The page goes on as it would without it.
  */
 export const runInspect = async (client: WayuseClient.Client, tabIdOf: () => Promise<string>, values: InspectValues, io: CLIIO): Promise<number> => {
-    const {url, header, req, res} = values
-    const query = matcherOf(values.query ?? [])
+    const {url, header, query, req, res} = values
     const time = numberOf(values.time, "--time takes milliseconds")
     const maxCount = numberOf(values["max-count"], "--max-count takes a number")
-    const request: WayuseClient.ChromeInspectRequest = {tab: await tabIdOf(), url, header, req, res, time, maxCount}
+    const request: WayuseClient.ChromeInspectRequest = {tab: await tabIdOf(), url, header, query, req, res, time, maxCount}
 
     let end: (reason?: string) => void
     const ended = new Promise<string | undefined>(resolve => {
@@ -69,9 +67,9 @@ export const runInspect = async (client: WayuseClient.Client, tabIdOf: () => Pro
     ws.addEventListener("message", ({data}) => {
         if (typeof data === "string") {
             head = JSON.parse(data) as WayuseClient.ChromeInspectMessage
-            if (!head.body) write(messageBlockOf(head, query))
+            if (!head.body) write(messageBlockOf(head))
         } else if (head) {
-            write(messageBlockOf(head, query, new Uint8Array(data as ArrayBuffer)))
+            write(messageBlockOf(head, new Uint8Array(data as ArrayBuffer)))
         }
     })
 

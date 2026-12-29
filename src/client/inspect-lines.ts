@@ -2,15 +2,11 @@
 
 import type {WayuseClient} from "wayuse"
 import {isText} from "../api/is-text.ts"
-import type {Matcher} from "../utils/wildcard.ts"
 
 type InspectMessage = WayuseClient.ChromeInspectMessage
 
-/** A query often has a token in it, so the line of a request only tells that there is one. */
-export const requestLineOf = (method: string, url: string): string => `${method} ${url.replace(/\?.*$/s, "?...")}`
-
-export const queryLinesOf = (url: string, matches: Matcher): string[] =>
-    [...new URL(url).searchParams].filter(([name]) => matches(name)).map(([name, value]) => `? ${name}=${value}`)
+/** The URL ends at its "?", and the line tells whether a query comes after it. */
+export const requestLineOf = (method: string, {url, query}: NonNullable<InspectMessage["start"]>): string => `${method} ${url}${query ? "..." : ""}`
 
 /** The first line of a response as curl -v has it: HTTP/1.1 200 OK, or HTTP/2 200. */
 export const statusLineOf = ({status, statusText, protocol, cached}: NonNullable<InspectMessage["response"]>): string => {
@@ -34,13 +30,14 @@ export const bodyBlockOf = (time: number, no: number, mark: "<" | ">", bytes: Ui
     return !text || text.endsWith("\n") ? text : `${text}\n`
 }
 
-/** What a message is printed as, with the bytes of its body. The parameters of the query are chosen here, and the server has chosen the rest. */
-export const messageBlockOf = ({time, no, start, end, request, response, failure, body}: InspectMessage, query: Matcher, bytes?: Uint8Array): string => {
+/** What a message is printed as, with the bytes of its body. */
+export const messageBlockOf = ({time, no, start, end, request, response, failure, body}: InspectMessage, bytes?: Uint8Array): string => {
     const mark = request ? ">" : "<"
     const lines: string[] = []
-    if (start) lines.push(requestLineOf("(start)", start.url))
+    if (start) lines.push(requestLineOf("(start)", start))
     if (end) lines.push(`(end) ${end.reason}`)
-    if (request) lines.push(requestLineOf(request.method, request.url), ...queryLinesOf(request.url, query))
+    if (request) lines.push(requestLineOf(request.method, request))
+    for (const [name, value] of request?.query ?? []) lines.push(`? ${name}=${value}`)
     if (response) lines.push(statusLineOf(response))
     for (const [name, value] of (request ?? response)?.headers ?? []) lines.push(`${mark} ${name}: ${value}`)
     if (failure) lines.push(`< ${failure}`)
