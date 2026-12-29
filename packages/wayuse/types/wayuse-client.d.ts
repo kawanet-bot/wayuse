@@ -278,7 +278,6 @@ export declare namespace WayuseClient {
         wait?: string | number | (string | number)[]
     }
 
-    /** The query of capture.jpg. With a size, the page is laid out at it first, then waited for, and it goes back after the capture. */
     /** The size a page is laid out at. Below a width of 744 it is as on a phone. */
     interface ChromeViewport {
         /** In CSS pixels, from 320. */
@@ -302,6 +301,7 @@ export declare namespace WayuseClient {
         maxTime?: number
     }
 
+    /** The query of capture.jpg. With a height, the page is laid out at it first, then waited for, and it goes back after the capture. */
     interface ChromeCaptureOptions extends ChromeWaitOptions {
         /** The height of the page for the capture, in CSS pixels from 320. A range such as "960-1920" takes the page's own height between the two. Either end may be left out. Default: as the page is. */
         height?: number | string

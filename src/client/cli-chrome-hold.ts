@@ -3,7 +3,7 @@ import {numberOf} from "./cli-chrome-options.ts"
 import {type CLIIO, EXIT_FAILURE, UsageError, printJson} from "./cli-io.ts"
 import {openRequestSocket} from "./request-socket.ts"
 
-/** The options of chrome open that --hold-window alone takes: what they set ends with the command. */
+/** The options of chrome open that --hold-window alone takes. What they set ends with the command. */
 export interface HoldValues {
     viewport?: string
     "user-agent"?: string
