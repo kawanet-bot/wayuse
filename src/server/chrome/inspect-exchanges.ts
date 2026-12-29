@@ -17,6 +17,8 @@ interface NetworkResponse {
     protocol?: string
     headers: HeaderMap
     fromDiskCache?: boolean
+    /** Set for a prefetch itself as well as for the page that uses it. */
+    fromPrefetchCache?: boolean
 }
 
 /** A request and its response. A redirect ends one and begins another. */
@@ -95,6 +97,8 @@ export const createExchanges = ({onRequest, onResponse, onFailure}: ExchangeHand
     // Without force, a request waits for its headers on the wire, and so does a response.
     const settle = (hop: Hop, chain: Chain, force?: boolean) => {
         const {exchange, response, failure} = hop
+        // A cached response may still say that headers on the wire come, but they came with the first one.
+        if (response && hop.cached) response.extra = false
         if (response?.extra !== false) hop.requestExtra ??= chain.requestExtras.shift()
         if (response?.extra) hop.responseExtra ??= chain.responseExtras.shift()
 
@@ -147,9 +151,12 @@ export const createExchanges = ({onRequest, onResponse, onFailure}: ExchangeHand
             const hop = lastOf(requestId)
             if (hop) hop.cached = true
         },
-        responseReceived: ({requestId, response, timestamp, hasExtraInfo}) => {
+        responseReceived: ({requestId, type, response, timestamp, hasExtraInfo}) => {
             const hop = lastOf(requestId)
-            if (hop) hop.response = {...response, time: timestamp + hop.offset, extra: Boolean(hasExtraInfo)}
+            if (!hop) return
+            hop.response = {...response, time: timestamp + hop.offset, extra: Boolean(hasExtraInfo)}
+            // The prefetch went through every redirect, and the page that uses it takes them all from there.
+            if (response.fromPrefetchCache && type !== "Prefetch") for (const step of chains.get(requestId)!.hops) step.cached = true
         },
         loadingFinished: ({requestId}, sessionId) => {
             const hop = lastOf(requestId)
