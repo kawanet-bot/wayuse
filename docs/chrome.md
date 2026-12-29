@@ -155,12 +155,13 @@ A line has the time, the number of the request, and what it is about. The lines 
 | `--header <name>` | These headers, as `> name: value` of the request and `< name: value` of the response. |
 | `--req <type>` | The body of a request of this `Content-Type`, such as `application/json`. |
 | `--res <type>` | The body of a response of this `Content-Type`. |
+| `-o <dir>` | The names of the files that it [saves the bodies](#save-the-bodies) as. |
 | `--time <msec>` | Ends after these milliseconds. The default is `10000`. |
 | `--max-count <n>` | Ends once this many of the requests have a response or have failed. |
 
 - `*` stands for any characters, and case does not matter. Quote it, as in `--url '*/api/*'`. Repeat an option to give another pattern.
 - A URL is compared as a whole with its query, so `--url '*/login*'` finds `/login?next=1` too.
-- A body is printed as UTF-8. Binary data is shown as its size alone.
+- A body is printed as UTF-8. Binary data is shown as its size alone, and `-o` saves it.
 - With `auth: false`, `inspect` is unavailable.
 
 To wait for the response of one request:
@@ -195,6 +196,30 @@ Chrome does not report everything:
 - A beacon that a page sends as it goes away, on `pagehide`, is missing. One sent on a click is there.
 - A response that never ends, such as server-sent events, has no body.
 - A window that the page opens is another tab.
+
+### Save the bodies
+
+`-o` saves the bodies that `--req` and `--res` choose, pictures and fonts too. Make the directory first:
+
+```sh
+mkdir bodies
+npx wayuse chrome inspect --req '*' --res '*' -o bodies
+```
+
+```
+2026-12-28T15:24:39.036Z 0001 POST https://example.com/api/login
+2026-12-28T15:24:39.036Z 0001 > (saved 0001.json)
+2026-12-28T15:24:39.038Z 0001 < HTTP/1.1 200 OK
+2026-12-28T15:24:39.038Z 0001 < (saved 0001-login.json)
+```
+
+| Part of the name | Where it is from |
+|---|---|
+| `0001` | The number of the request. |
+| `login` | The last part of the URL, for a response alone. If it is long, such as a hash, the part before it is used. |
+| `json` | The `Content-Type`. If it tells no extension, text is `txt` and other data is `bin`. |
+
+The numbers begin at 1 every time, and a file of the same name is replaced. Use another directory to keep the earlier files.
 
 ### Messages
 

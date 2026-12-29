@@ -30,8 +30,8 @@ export const bodyBlockOf = (time: number, no: number, mark: "<" | ">", bytes: Ui
     return !text || text.endsWith("\n") ? text : `${text}\n`
 }
 
-/** What a message is printed as, with the bytes of its body. */
-export const messageBlockOf = ({time, no, start, end, request, response, failure, body}: InspectMessage, bytes?: Uint8Array): string => {
+/** What a message is printed as, with the bytes of its body, or with the name of the file they are saved as. */
+export const messageBlockOf = ({time, no, start, end, request, response, failure, body}: InspectMessage, bytes?: Uint8Array, saved?: string): string => {
     const mark = request ? ">" : "<"
     const lines: string[] = []
     if (start) lines.push(requestLineOf("(start)", start))
@@ -41,6 +41,7 @@ export const messageBlockOf = ({time, no, start, end, request, response, failure
     if (response) lines.push(statusLineOf(response))
     for (const [name, value] of (request ?? response)?.headers ?? []) lines.push(`${mark} ${name}: ${value}`)
     if (failure) lines.push(`< ${failure}`)
+    if (saved) lines.push(`${mark} (saved ${saved})`)
     const block = blockOf(time, no, lines)
-    return body == null ? block : block + bodyBlockOf(time, no, mark, bytes)
+    return body == null || saved ? block : block + bodyBlockOf(time, no, mark, bytes)
 }

@@ -78,11 +78,13 @@ const COMMANDS = {
                                   delete every cookie of the page
   chrome inspect [--tab <id>] [--time <msec>] [--max-count <n>] [--url <pattern>]...
                  [--query <name>]... [--header <name>]... [--req <type>]... [--res <type>]...
+                 [-o <dir>]
                                   print the requests of the page and their responses as they come
                                   ends after --time, by default 10000, or after --max-count responses
                                   --url chooses the requests, --query and --header what to show of them
                                   --req and --res show the bodies of a Content-Type
                                   each takes * as a wildcard, e.g. --url '*/api/*' --res '*'
+                                  -o saves the bodies in a directory, and prints their names instead
   --slot defaults to the first screen. Omit --tab when only one tab is open.
   --wait accepts a CDP event such as load or networkAlmostIdle, or milliseconds.
   Repeat it to wait for the first of them, e.g. --wait networkAlmostIdle --wait 3000.

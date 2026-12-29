@@ -1,4 +1,9 @@
+import {writeFileSync} from "node:fs"
+import {join} from "node:path"
 import type {WayuseClient} from "wayuse"
+import {bodyNameOf} from "../api/body-name.ts"
+import {isDirectory} from "../utils/is-directory.ts"
+import {pathFrom} from "../utils/path-from.ts"
 import {webSocketOf} from "./cli-api.ts"
 import {type CLIIO, EXIT_FAILURE, EXIT_SIGPIPE, UsageError} from "./cli-io.ts"
 import {messageBlockOf} from "./inspect-lines.ts"
@@ -12,6 +17,8 @@ export interface InspectValues {
     query?: string[]
     req?: string[]
     res?: string[]
+    /** The directory to save the bodies in. */
+    output?: string
 }
 
 const numberOf = (value: string | undefined, usage: string): number | undefined => {
@@ -25,7 +32,11 @@ const numberOf = (value: string | undefined, usage: string): number | undefined 
  * Prints the requests of a tab and their responses as they come. The page goes on as it would without it.
  */
 export const runInspect = async (client: WayuseClient.Client, tabIdOf: () => Promise<string>, values: InspectValues, io: CLIIO): Promise<number> => {
-    const {url, header, query, req, res} = values
+    const {url, header, query, req, res, output} = values
+    if (output != null) {
+        if (!req && !res) throw new UsageError("-o saves the bodies that --req and --res choose")
+        if (!output || !isDirectory(pathFrom(io.cwd, output))) throw new UsageError(`${output}: no such directory`)
+    }
     const time = numberOf(values.time, "--time takes milliseconds")
     const maxCount = numberOf(values["max-count"], "--max-count takes a number")
     const request: WayuseClient.ChromeInspectRequest = {tab: await tabIdOf(), url, header, query, req, res, time, maxCount}
@@ -64,12 +75,24 @@ export const runInspect = async (client: WayuseClient.Client, tabIdOf: () => Pro
 
     // The body comes in the message after the one that tells of it, and is printed with it.
     let head: WayuseClient.ChromeInspectMessage | undefined
+    const urls = new Map<number, string>()
     ws.addEventListener("message", ({data}) => {
         if (typeof data === "string") {
             head = JSON.parse(data) as WayuseClient.ChromeInspectMessage
+            if (head.request) urls.set(head.no, head.request.url)
             if (!head.body) write(messageBlockOf(head))
         } else if (head) {
-            write(messageBlockOf(head, new Uint8Array(data as ArrayBuffer)))
+            const bytes = new Uint8Array(data as ArrayBuffer)
+            if (output == null) return write(messageBlockOf(head, bytes))
+
+            const name = bodyNameOf(head, bytes, urls.get(head.no))
+            try {
+                // Not in the background, so the file is there once its line is out, and the lines keep their order.
+                writeFileSync(join(pathFrom(io.cwd, output), name), bytes)
+            } catch (error) {
+                return fail(error as Error)
+            }
+            write(messageBlockOf(head, bytes, name))
         }
     })
 
