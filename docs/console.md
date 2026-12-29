@@ -28,7 +28,7 @@ A body that you choose with `req` or `res` is a link below its message:
 |---|---|
 | JSON, or a picture such as JPEG and PNG | Opens in a new tab. |
 | Other text, such as HTML and SVG | Opens in a new tab as plain text, so no script in it runs. |
-| Other binary data | Downloads as a file, such as `0003-response.woff2` for the request `3`. |
+| Other binary data | Downloads as a file, named [as `-o` does](chrome.md#save-the-bodies). |
 
 Text is read as UTF-8. The links work until the next Run.
 
