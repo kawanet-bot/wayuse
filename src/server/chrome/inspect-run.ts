@@ -131,10 +131,11 @@ const watch = (cdp: CDP, sessionId: string): Promise<unknown>[] => [
 
 /**
  * Sends the requests of a tab and their responses as they come, until there are enough, the time is up, the tab closes or the client leaves.
+ * The last message tells which.
  */
-export const runInspect = async (ws: WebSocket, request: InspectRequest, cdpOrigin: string): Promise<void> => {
-    let end: (error?: Error) => void
-    const ended = new Promise<Error | undefined>(resolve => {
+export const runInspect = async (ws: WebSocket, request: InspectRequest & {time: number}, cdpOrigin: string): Promise<void> => {
+    let end: (reason?: string | Error) => void
+    const ended = new Promise<string | Error | undefined>(resolve => {
         end = resolve
     })
     ws.once("close", () => end())
@@ -150,12 +151,12 @@ export const runInspect = async (ws: WebSocket, request: InspectRequest, cdpOrig
     try {
         const targetId = request.tab
         await checkTarget(cdp, targetId)
-        const sender = createSender(cdp, request, send, () => end())
+        const sender = createSender(cdp, request, send, () => end(`max-count ${request.maxCount}`))
         const exchanges = createExchanges(sender)
         const stops = exchanges.names.map(name => cdp.on(`Network.${name}`, (params, sessionId) => exchanges.event(name, params, sessionId)))
 
         const {sessionId: page} = await cdp.send<{sessionId: string}>("Target.attachToTarget", {targetId, flatten: true})
-        cdp.on("Target.detachedFromTarget", ({sessionId}) => sessionId === page && end())
+        cdp.on("Target.detachedFromTarget", ({sessionId}) => sessionId === page && end("detachedFromTarget"))
         // A frame may be gone by now, and a worker has less of the protocol.
         cdp.on("Target.attachedToTarget", ({sessionId}) => void Promise.allSettled([...watch(cdp, sessionId), cdp.send("Runtime.runIfWaitingForDebugger", {}, sessionId)]))
         const {targetInfo} = await cdp.send<{targetInfo: {url: string}}>("Target.getTargetInfo", {targetId})
@@ -163,15 +164,16 @@ export const runInspect = async (ws: WebSocket, request: InspectRequest, cdpOrig
 
         // Whoever waits for this message may go on to open a page or to click. A fragment often has a token in it, and no request has one.
         send({time: Date.now(), no: 0, start: {url: targetInfo.url.replace(/#.*$/s, "")}})
-        if (request.time) timer = setTimeout(() => end(), request.time)
+        timer = setTimeout(() => end(`time ${request.time}`), request.time)
 
-        const error = await ended
+        const reason = await ended
         for (const stop of stops) stop()
         if (ws.readyState === ws.OPEN) {
             exchanges.end()
             await sender.flush()
+            if (typeof reason === "string") send({time: Date.now(), no: 0, end: {reason}})
         }
-        if (error) throw error
+        if (reason instanceof Error) throw reason
     } finally {
         clearTimeout(timer)
         cdp.close()

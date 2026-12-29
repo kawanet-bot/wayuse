@@ -20,7 +20,7 @@ npx wayuse chrome open https://example.com/ --wait load
 npx wayuse chrome eval 'document.title'     # run JavaScript in the page
 npx wayuse chrome capture -o page.jpg       # a JPEG of the page alone
 npx wayuse chrome cookie list               # the cookies of the page
-npx wayuse chrome inspect --time 10000      # the requests of the page for 10 seconds
+npx wayuse chrome inspect                   # the requests of the page for 10 seconds
 ```
 
 [wayuse](../packages/wayuse/README.md) lists every command. `inspect` uses [a WebSocket](#messages). The others use [the HTTP API](api.md#chrome).
@@ -129,7 +129,7 @@ The cookies are those Chrome sends to the URL of the page:
 Queries, headers and bodies often hold passwords and tokens. They are hidden unless you ask for them, as this example does:
 
 ```sh
-npx wayuse chrome inspect --time 10000 --header set-cookie --req '*' > log.txt &
+npx wayuse chrome inspect --header set-cookie --req '*' > log.txt &
 sleep 1
 npx wayuse chrome click 640 480 --wait load
 wait
@@ -143,9 +143,10 @@ user=alice&password=secret
 2026-12-28T15:24:39.038Z 0001 < set-cookie: sid=abc; Path=/; HttpOnly
 2026-12-28T15:24:39.038Z 0002 GET https://example.com/home?...
 2026-12-28T15:24:39.041Z 0002 < HTTP/1.1 200 OK
+2026-12-28T15:24:48.902Z 0000 (end) time 10000
 ```
 
-A line has the time, the number of the request, and what it is about. The line of `0000` tells that the recording has begun.
+A line has the time, the number of the request, and what it is about. The lines of `0000` tell that the recording has begun, and why it has ended.
 
 | Option | Shows |
 |---|---|
@@ -154,7 +155,7 @@ A line has the time, the number of the request, and what it is about. The line o
 | `--header <name>` | These headers, as `> name: value` of the request and `< name: value` of the response. |
 | `--req <type>` | The body of a request of this `Content-Type`, such as `application/json`. |
 | `--res <type>` | The body of a response of this `Content-Type`. |
-| `--time <msec>` | Ends after these milliseconds. |
+| `--time <msec>` | Ends after these milliseconds. The default is `10000`. |
 | `--max-count <n>` | Ends once this many of the requests have a response or have failed. |
 
 - `*` stands for any characters, and case does not matter. Quote it, as in `--url '*/api/*'`. Repeat an option to give another pattern.
@@ -162,7 +163,7 @@ A line has the time, the number of the request, and what it is about. The line o
 - A body is printed as UTF-8. Binary data is shown as its size alone.
 - With `auth: false`, `inspect` is unavailable.
 
-Without `--time` and `--max-count`, press Ctrl-C or close the tab. With both, the first to come ends it. To wait for the response of one request:
+To wait for the response of one request:
 
 ```sh
 npx wayuse chrome inspect --url '*/api/login*' --max-count 1 --time 30000
@@ -170,11 +171,21 @@ npx wayuse chrome inspect --url '*/api/login*' --max-count 1 --time 30000
 
 A redirect counts as a response too.
 
+The first of these to come ends `inspect`. The exit status is 0 every time, so read the last line to tell which it was:
+
+| Last line | Meaning |
+|---|---|
+| `(end) time 10000` | The time is up. To watch for longer, give a longer time, such as `--time 3600000`. |
+| `(end) max-count 1` | There are as many responses as `--max-count`. |
+| `(end) detachedFromTarget` | The tab or Chrome has closed. |
+
+Press Ctrl-C to end it earlier. No last line comes then.
+
 To record a page from its first request, open an empty tab, start `inspect`, and then go to the page:
 
 ```sh
 npx wayuse chrome open about:blank
-npx wayuse chrome inspect --time 10000 > log.txt &
+npx wayuse chrome inspect > log.txt &
 sleep 1
 npx wayuse chrome eval 'void(location.href = "https://example.com/")' --wait load
 ```
@@ -187,19 +198,21 @@ Chrome does not report everything:
 
 ### Messages
 
-A program can have the same from `ws://<host>/app/chrome/inspect`. It sends what it wants in the first message, as text. All but `tab` may be left out:
+A program can have the same from `ws://<host>/app/chrome/inspect`. It sends what it wants in the first message, as text. All but `tab` may be left out, and `time` is then 10000:
 
 ```json
-{"tab": "<id>", "url": ["*/api/*"], "header": ["set-cookie"], "req": ["*"], "res": ["application/json"], "time": 10000, "maxCount": 1}
+{"tab": "<id>", "url": ["*/api/*"], "header": ["set-cookie"], "req": ["*"], "res": ["application/json"], "time": 10000, "maxCount": 2}
 ```
 
 The server then sends what happens, as text. `time` is in milliseconds, and `no` is the number of the request:
 
 ```json
 {"time": 1798471751427, "no": 0, "start": {"url": "https://example.com/login"}}
-{"time": 1798471751530, "no": 1, "request": {"method": "POST", "url": "https://example.com/login", "headers": []}, "body": true}
+{"time": 1798471751530, "no": 1, "request": {"method": "POST", "url": "https://example.com/api/login", "headers": []}, "body": true}
 {"time": 1798471751533, "no": 1, "response": {"status": 302, "statusText": "Found", "protocol": "http/1.1", "headers": [["set-cookie", "sid=abc"]]}}
-{"time": 1798471751600, "no": 2, "failure": "net::ERR_CONNECTION_REFUSED"}
+{"time": 1798471751533, "no": 2, "request": {"method": "GET", "url": "https://example.com/api/home", "headers": []}}
+{"time": 1798471751600, "no": 2, "failure": "net::ERR_CONNECTION_RESET"}
+{"time": 1798471751601, "no": 0, "end": {"reason": "max-count 2"}}
 ```
 
 A `url` has its whole query, which `wayuse chrome inspect` hides. Mind the tokens in it before you save a message.
@@ -210,7 +223,7 @@ The server closes the WebSocket with one of these codes:
 
 | Code | Reason |
 |---|---|
-| `1000` | There are as many responses as `maxCount`, the time is up, or the tab has closed. |
+| `1000` | The recording has ended. The last message tells why. |
 | `1008` | The first message is wrong, or there is no such tab. |
 | `1011` | Chrome is not running, or it has gone away. |
 

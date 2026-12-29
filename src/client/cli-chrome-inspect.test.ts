@@ -39,8 +39,8 @@ describe(TITLE, () => {
         return {
             ...chrome, requests, run,
             started: () => waitFor(() => /0000 \(start\)/.test(text)),
-            // Without the line of the start, whose time is the one of this test.
-            lines: () => text.replace(/^.*\n/, "").trimEnd().split("\n"),
+            // Without the lines of the start and the end, whose times are the ones of this test.
+            lines: () => text.replace(/^\S+ 0000 .*\n/gm, "").trimEnd().split("\n"),
             text: () => text,
             stderr: () => String(err.read() ?? ""),
         }
@@ -53,6 +53,7 @@ describe(TITLE, () => {
         assert.match(text(), /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z 0000 \(start\) https:\/\/example\.com\/login\?\.\.\.\n$/)
         closeTab()
         assert.equal(await code, 0)
+        assert.match(text(), /\n\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z 0000 \(end\) \S+\n$/)
         assert.deepEqual(requests, ["/app/chrome/tab/"])
     })
 

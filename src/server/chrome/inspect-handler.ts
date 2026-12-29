@@ -20,6 +20,9 @@ export interface InspectHandlerOptions {
     keepAliveMsec?: number
 }
 
+// As long as the other commands of Chrome wait, so that one left alone comes to its end too.
+const TIME_DEFAULT_MSEC = 10000
+
 // setTimeout takes no more.
 const TIME_MAX_MSEC = 2 ** 31 - 1
 
@@ -35,7 +38,7 @@ const checkInteger = (name: string, value: unknown, max: number): number | undef
     return value as number
 }
 
-const requestOf = (text: string): InspectRequest => {
+export const requestOf = (text: string): InspectRequest & {time: number} => {
     let body: Partial<Record<keyof InspectRequest, unknown>>
     try {
         body = {...JSON.parse(text)}
@@ -49,7 +52,7 @@ const requestOf = (text: string): InspectRequest => {
         header: checkPatterns("header", header),
         req: checkPatterns("req", req),
         res: checkPatterns("res", res),
-        time: checkInteger("time", time, TIME_MAX_MSEC),
+        time: checkInteger("time", time, TIME_MAX_MSEC) ?? TIME_DEFAULT_MSEC,
         maxCount: checkInteger("maxCount", maxCount, Number.MAX_SAFE_INTEGER),
     }
 }
