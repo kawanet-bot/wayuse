@@ -143,7 +143,7 @@ user=alice&password=secret
 2026-12-28T15:24:39.038Z 0001 < set-cookie: sid=abc; Path=/; HttpOnly
 2026-12-28T15:24:39.038Z 0002 GET https://example.com/home?...
 2026-12-28T15:24:39.041Z 0002 < HTTP/1.1 200 OK
-2026-12-28T15:24:48.902Z 0000 (end) time 10000
+2026-12-28T15:24:48.902Z 0000 (end) time 10000, 2/2 requests
 ```
 
 A line has the time, the number of the request, and what it is about. The lines of `0000` tell that the recording has begun, and why it has ended.
@@ -177,9 +177,11 @@ The first of these to come ends `inspect`. The exit status is 0 every time, so r
 
 | Last line | Meaning |
 |---|---|
-| `(end) time 10000` | The time is up. To watch for longer, give a longer time, such as `--time 3600000`. |
-| `(end) max-count 1` | There are as many responses as `--max-count`. |
-| `(end) detachedFromTarget` | The tab or Chrome has closed. |
+| `(end) time 10000, 3/40 requests` | The time is up. To watch for longer, give a longer time, such as `--time 3600000`. |
+| `(end) max-count 1, 1/12 requests` | There are as many responses as `--max-count`. |
+| `(end) detachedFromTarget, 3/40 requests` | The tab or Chrome has closed. |
+
+`3/40 requests` means that `--url` chose 3 of the 40 requests of the page. With `0/40`, look at the pattern. With `0/0`, the page sent nothing.
 
 Press Ctrl-C to end it earlier. No last line comes then.
 
@@ -238,7 +240,7 @@ The server then sends what happens, as text. `time` is in milliseconds, and `no`
 {"time": 1798471751533, "no": 1, "response": {"status": 302, "statusText": "Found", "protocol": "http/1.1", "headers": [["set-cookie", "sid=abc"]]}}
 {"time": 1798471751533, "no": 2, "request": {"method": "GET", "url": "https://example.com/api/home?", "query": [["lang", "ja"]], "headers": []}}
 {"time": 1798471751600, "no": 2, "failure": "net::ERR_CONNECTION_RESET"}
-{"time": 1798471751601, "no": 0, "end": {"reason": "max-count 2"}}
+{"time": 1798471751601, "no": 0, "end": {"reason": "max-count 2, 2/2 requests"}}
 ```
 
 A `url` ends at its `?`, because a query often has a token in it. The parameters that you choose come in `query`, decoded:

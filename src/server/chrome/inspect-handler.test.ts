@@ -32,7 +32,7 @@ describe(TITLE, () => {
         assert.deepEqual(sent.filter(line => line.startsWith("page")), ["page Network.enable", "page Target.setAutoAttach"])
         closeTab()
         assert.equal(await closed, "1000")
-        assert.deepEqual((received.at(-1) as Message).end, {reason: "detachedFromTarget"})
+        assert.deepEqual((received.at(-1) as Message).end, {reason: "detachedFromTarget, 0/0 requests"})
         await waitFor(() => connections() === 0)
         assert.equal(connections(), 0)
     })
@@ -111,7 +111,18 @@ describe(TITLE, () => {
         request("A", 1, "GET", "https://example.com/events")
         response("A", 2)
         assert.equal(await closed, "1000")
-        assert.deepEqual((received as Message[]).map(({no, body, end}) => [no, body, end?.reason]), [[0, undefined, undefined], [1, undefined, undefined], [1, undefined, undefined], [0, undefined, "time 200"]])
+        assert.deepEqual((received as Message[]).map(({no, body, end}) => [no, body, end?.reason]), [[0, undefined, undefined], [1, undefined, undefined], [1, undefined, undefined], [0, undefined, "time 200, 1/1 requests"]])
+    })
+
+    it("counts the requests that no pattern chose", async t => {
+        const {started, received, closed, closeTab, request, response} = await setup(t, {tab: TAB.id, url: ["*id=7*"]})
+        await started()
+        request("A", 1, "GET", "https://example.com/?id=7")
+        response("A", 2)
+        request("B", 3, "GET", "https://example.com/late")
+        closeTab()
+        assert.equal(await closed, "1000")
+        assert.deepEqual((received.slice(1) as Message[]).map(({end}) => end), [{reason: "detachedFromTarget, 0/2 requests"}])
     })
 
     it("ends after 10 seconds unless a time is given", () => {
@@ -137,7 +148,8 @@ describe(TITLE, () => {
         assert.equal(await closed, "1000")
         const answers = (received as Message[]).filter(({response, failure}) => response || failure)
         assert.deepEqual(answers.map(({no, failure}) => [no, failure]), [[3, undefined], [3, "net::ERR_ABORTED"], [2, "net::ERR_FAILED"], [5, undefined]])
-        assert.deepEqual((received.at(-1) as Message).end, {reason: "max-count 3"})
+        // C and E are not among them, as neither was printed before the last response.
+        assert.deepEqual((received.at(-1) as Message).end, {reason: "max-count 3, 3/4 requests"})
         await waitFor(() => connections() === 0)
         assert.equal(connections(), 0)
     })

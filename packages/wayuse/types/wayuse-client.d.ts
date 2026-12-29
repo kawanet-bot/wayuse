@@ -335,7 +335,7 @@ export declare namespace WayuseClient {
             /** The parameters that the client chose. It is there when something comes after the "?" of the URL. */
             query?: [name: string, value: string][]
         }
-        /** The recording has ended, and why: "time 5000", "max-count 1", or "detachedFromTarget" as the tab closes. It is a text to show, and more may be added. */
+        /** The recording has ended, and why: "time 5000", "max-count 1", or "detachedFromTarget" as the tab closes. ", 3/40 requests" follows: the url chose 3 of the 40 that the page sent. It is a text to show, and more may be added. */
         end?: {reason: string}
         request?: {
             method: string

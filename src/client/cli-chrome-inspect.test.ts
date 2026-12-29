@@ -16,7 +16,7 @@ describe(TITLE, () => {
         assert.match(text(), /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z 0000 \(start\) https:\/\/example\.com\/login\?\.\.\.\n$/)
         closeTab()
         assert.equal(await code, 0)
-        assert.match(text(), /\n\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z 0000 \(end\) \S+\n$/)
+        assert.match(text(), /\n\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z 0000 \(end\) .+\n$/)
         assert.deepEqual(requests, ["/app/chrome/tab/"])
     })
 

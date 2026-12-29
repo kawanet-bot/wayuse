@@ -108,6 +108,7 @@ Chrome:
                                   print the requests of the page and their responses as they come
                                   ends after --time, by default 10000, or after --max-count responses
                                   --url chooses the requests, --query and --header what to show of them
+                                  --url leaves out the query, unless it has a ?, e.g. --url '*/search?*q=*'
                                   --req and --res show the bodies of a Content-Type
                                   each takes * as a wildcard, e.g. --url '*/api/*' --res '*'
                                   -o saves the bodies in a directory, and prints their names instead
