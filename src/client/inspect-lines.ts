@@ -1,6 +1,7 @@
 // What chrome inspect prints of a request and its response, as text.
 
 import type {WayuseClient} from "wayuse"
+import {isText} from "../api/is-text.ts"
 import type {Matcher} from "../utils/wildcard.ts"
 
 type InspectMessage = WayuseClient.ChromeInspectMessage
@@ -17,12 +18,6 @@ export const statusLineOf = ({status, statusText, protocol, cached}: NonNullable
     const version = protocol?.toUpperCase().replace(/^H(?=\d)/, "HTTP/")
     return ["<", version, status, statusText, cached && "(cache)"].filter(Boolean).join(" ")
 }
-
-/**
- * Whether bytes are safe to print. It takes a byte that UTF-8 text never has for a sign of binary data, and does not check the rest.
- */
-export const isText = (bytes: Uint8Array): boolean => !bytes.some(byte =>
-    (byte < 0x20 && byte !== 0x09 && byte !== 0x0a && byte !== 0x0d) || byte === 0x7f || byte === 0xc0 || byte === 0xc1 || byte >= 0xf5)
 
 /** The lines of one event. The digits are fixed, so the columns stay in place. */
 export const blockOf = (time: number, no: number, lines: string[]): string => {

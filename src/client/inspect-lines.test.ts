@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import {describe, it} from "node:test"
 import {matcherOf} from "../utils/wildcard.ts"
-import {blockOf, bodyBlockOf, isText, messageBlockOf, queryLinesOf, requestLineOf, statusLineOf} from "./inspect-lines.ts"
+import {blockOf, bodyBlockOf, messageBlockOf, queryLinesOf, requestLineOf, statusLineOf} from "./inspect-lines.ts"
 
 const TITLE = "client/inspect-lines.test.ts"
 
@@ -19,12 +19,6 @@ describe(TITLE, () => {
         assert.equal(statusLineOf(response), "< HTTP/1.1 200 OK")
         assert.equal(statusLineOf({...response, cached: true}), "< HTTP/1.1 200 OK (cache)")
         assert.equal(statusLineOf({...response, statusText: "", protocol: "h2"}), "< HTTP/2 200")
-    })
-
-    it("tells text from binary data", () => {
-        assert.ok(isText(Buffer.from("日本語\r\n\ttext 😀")))
-        assert.ok(isText(Buffer.alloc(0)))
-        for (const byte of [0x00, 0x1b, 0x7f, 0xc0, 0xc1, 0xf5, 0xff]) assert.ok(!isText(Buffer.from([0x61, byte])), String(byte))
     })
 
     it("prints a text body on lines of its own, and tells the size of binary data", () => {
