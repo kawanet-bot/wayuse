@@ -9,6 +9,9 @@ export const CHROME_OPTIONS = {
     height: {type: "string"},
     context: {type: "string"},
     "new-window": {type: "boolean"},
+    "hold-window": {type: "boolean"},
+    viewport: {type: "string"},
+    "user-agent": {type: "string"},
     wait: {type: "string", multiple: true},
     tab: {type: "string"},
     button: {type: "string"},
@@ -26,7 +29,7 @@ type Option = keyof typeof CHROME_OPTIONS
 // The options of each command, besides those of every command.
 const TAKES = new Map<string | undefined, Option[]>(Object.entries({
     list: [],
-    open: ["slot", "size", "context", "new-window", "wait"],
+    open: ["slot", "size", "context", "new-window", "hold-window", "viewport", "user-agent", "max-time", "wait"],
     show: ["tab", "wait"],
     close: ["tab"],
     capture: ["tab", "output", "height", "wait"],
@@ -45,4 +48,11 @@ export const checkChromeOptions = (command: string | undefined, values: Partial<
     const known: Option[] = ["env-file", "format", ...takes]
     const other = (Object.keys(values) as Option[]).find(name => !known.includes(name))
     if (other) throw new UsageError(`chrome ${command} takes no --${other}`)
+}
+
+export const numberOf = (value: string | undefined, usage: string): number | undefined => {
+    if (value == null) return
+    // Of more digits, a number may be Infinity, which JSON does not have.
+    if (!/^\d{1,15}$/.test(value)) throw new UsageError(`${usage}: ${value}`)
+    return Number(value)
 }

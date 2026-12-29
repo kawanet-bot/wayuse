@@ -3,6 +3,7 @@ import {parseArgs} from "node:util"
 import type {WayuseClient} from "wayuse"
 import {clientOf} from "./cli-api.ts"
 import {runCookie} from "./cli-chrome-cookie.ts"
+import {type HoldValues, checkNotHeld, runHold} from "./cli-chrome-hold.ts"
 import {type InspectValues, runInspect} from "./cli-chrome-inspect.ts"
 import {CHROME_OPTIONS, checkChromeOptions} from "./cli-chrome-options.ts"
 import {type Format, formatOf} from "./cli-format.ts"
@@ -11,7 +12,7 @@ import {withEnvFiles} from "./cli-profile.ts"
 
 type Client = WayuseClient.Client
 
-interface ChromeValues extends InspectValues {
+interface ChromeValues extends InspectValues, HoldValues {
     format?: Format
     output?: string
     slot?: string
@@ -19,6 +20,7 @@ interface ChromeValues extends InspectValues {
     height?: string
     context?: string
     "new-window"?: boolean
+    "hold-window"?: boolean
     wait?: string[]
     tab?: string
     button?: string
@@ -51,6 +53,11 @@ const runChrome = async (client: Client, command: string | undefined, args: stri
         const [url] = args
         if (!url) throw new UsageError("chrome open takes a URL")
         const request = {url, slot: values.slot, ...sizeOf(values.size), context: values.context as WayuseClient.ChromeOpenRequest["context"], wait}
+        if (values["hold-window"]) {
+            if (values["new-window"]) throw new UsageError("--hold-window opens a new window without --new-window")
+            return runHold(client, request, values, io)
+        }
+        checkNotHeld(values)
         return printJson(io, await (values["new-window"] ? client.addChromeTab(request) : client.openChromeTab(request)))
     }
 

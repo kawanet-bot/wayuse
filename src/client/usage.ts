@@ -55,6 +55,12 @@ const COMMANDS = {
                     [--new-window] [--wait <event|msec>]...
                                   open the URL full screen, replacing all windows on the slot
                                   --new-window keeps existing windows and applies --size to the new one
+  chrome open <url> --hold-window [--viewport <width>x<height>[x<scale>]] [--user-agent <text>]
+                    [--max-time <msec>] [--slot <slot>] [--size <width>x<height>]
+                    [--context temporary] [--wait <event|msec>]...
+                                  open a new window, print its tab and keep running
+                                  the window closes as the command ends, at --max-time at the latest
+                                  --viewport and --user-agent are those of the tab until then
   chrome show [--tab <id>] [--wait <event|msec>]...
                                   show tab details
   chrome close [--tab <id>]       close a tab

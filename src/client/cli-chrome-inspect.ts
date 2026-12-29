@@ -4,6 +4,7 @@ import type {WayuseClient} from "wayuse"
 import {bodyNameOf} from "../api/body-name.ts"
 import {isDirectory} from "../utils/is-directory.ts"
 import {pathFrom} from "../utils/path-from.ts"
+import {numberOf} from "./cli-chrome-options.ts"
 import {type CLIIO, EXIT_FAILURE, EXIT_SIGPIPE, UsageError} from "./cli-io.ts"
 import {messageBlockOf} from "./inspect-lines.ts"
 import {openRequestSocket} from "./request-socket.ts"
@@ -19,13 +20,6 @@ export interface InspectValues {
     res?: string[]
     /** The directory to save the bodies in. */
     output?: string
-}
-
-const numberOf = (value: string | undefined, usage: string): number | undefined => {
-    if (value == null) return
-    // Of more digits, a number may be Infinity, which JSON does not have.
-    if (!/^\d{1,15}$/.test(value)) throw new UsageError(`${usage}: ${value}`)
-    return Number(value)
 }
 
 /**
