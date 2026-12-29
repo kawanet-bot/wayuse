@@ -14,7 +14,7 @@ const TYPE: Rule = {valid: /^(?=.*[*/])[*a-z]([^;]*[^/;])?$/is, like: "applicati
 // A pattern that can match nothing is a mistake, and a recording with no lines would not tell so.
 const RULES: Record<"url" | "header" | "query" | "req" | "res", Rule | undefined> = {
     url: {valid: /^[*a-z]/i, like: "*/login or https://example.com/*"},
-    header: {valid: /^[*a-z][^:]*$/i, like: "set-cookie or x-*"},
+    header: {valid: /^[*a-z\d][^:]*$/i, like: "set-cookie or x-*"},
     // The name of a parameter may be any text.
     query: undefined,
     req: TYPE,

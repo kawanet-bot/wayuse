@@ -33,7 +33,7 @@ describe(TITLE, () => {
     it("takes the patterns that can match", () => {
         const check = (name: Parameters<typeof checkPatterns>[0], patterns: string[]) => assert.equal(checkPatterns(name, patterns), patterns)
         check("url", ["*", "*.js", "*?next=1", "https://example.com/", "HTTP*"])
-        check("header", ["*", "x-*", "Set-Cookie", "*-id"])
+        check("header", ["*", "x-*", "Set-Cookie", "*-id", "3gpp-Sbi-*"])
         check("query", ["*", "", "?a", "a:b", "/"])
         check("req", ["*", "*/*", "image/*", "*json", "application/x-www-form-urlencoded"])
         check("res", ["*/json", "image*", "Text/HTML", "image/svg+xml"])
