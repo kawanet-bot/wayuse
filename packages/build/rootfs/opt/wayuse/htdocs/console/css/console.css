@@ -556,7 +556,7 @@ textarea.api-editable {
 #image {
   display: block;
   max-width: 100%;
-  margin-top: 12px;
+  margin-bottom: 12px;
   border: 1px solid var(--line);
 }
 
@@ -665,6 +665,13 @@ textarea.api-editable {
   height: max(480px, 100vh - 264px);
   resize: vertical;
   counter-reset: line;
+}
+
+/* The line about a picture, which is the response itself */
+#response.note {
+  height: auto;
+  resize: none;
+  color: var(--muted);
 }
 
 #response .line {

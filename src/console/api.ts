@@ -2,7 +2,7 @@
 
 import {HTML} from "html-ele"
 import {hasChrome} from "../config/features.ts"
-import {clearImage, control, fill, image, setStatus, showImage, showResponse, values} from "./api-controls.ts"
+import {clearImage, control, fill, image, setStatus, showImage, showNote, showResponse, values} from "./api-controls.ts"
 import {type Endpoint, type Field, CLICKABLE, INPUTS, SELECTS, cliOf, endpointGroupsOf, endpointOfHash, endpointsFor, fieldsOf, hashOf, keyOf, requestOf} from "./api-endpoints.ts"
 import {$, BASE, copyField, createConsoleClient, showHost} from "./console-client.ts"
 import {imagePixelOf} from "./console-util.ts"
@@ -98,13 +98,13 @@ const run = async ({keepImage = false} = {}): Promise<void> => {
             const blob = await res.blob()
             const field = CLICKABLE[endpoint.path]?.field
             showImage(blob, endpoint.path, field && control(field).value)
-            $("response").textContent = `${blob.type} ${blob.size} bytes`
+            showNote(`${blob.type} ${blob.size} bytes`)
         } else {
             showResponse(await res.text())
         }
     } catch (error) {
         setStatus("ERROR", false)
-        $("response").textContent = String(error)
+        showResponse(String(error))
     } finally {
         button.disabled = false
     }
