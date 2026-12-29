@@ -29,8 +29,6 @@ export interface Endpoint {
     cli?: string[]
     /** The field the command reads on its STDIN, and takes as no argument. */
     stdin?: Field
-    /** The fields that the command alone takes. */
-    cliOnly?: Field[]
     /** Offered only by an image that has this application. */
     app?: "chrome" | "opencode" | "vscode"
     note: string
@@ -113,8 +111,8 @@ export const endpointGroupsOf = (endpoints: Endpoint[], base: string): ENode[] =
     return [...groups].map(([name, options]) => EN`<optgroup label="${name}">${options}</optgroup>`)
 }
 
-/** Every field the endpoint takes, in its path, in its body or in its command. */
-export const fieldsOf = (endpoint: Endpoint): Field[] => [...(endpoint.path.match(/:\w+/g) ?? []).map(name => name.slice(1) as Field), ...(endpoint.body ?? []), ...(endpoint.cliOnly ?? [])]
+/** Every field the endpoint takes, in its path or in its body. */
+export const fieldsOf = (endpoint: Endpoint): Field[] => [...(endpoint.path.match(/:\w+/g) ?? []).map(name => name.slice(1) as Field), ...(endpoint.body ?? [])]
 
 export interface ApiRequest {
     method: Endpoint["method"]

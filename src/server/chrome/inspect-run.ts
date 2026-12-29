@@ -32,6 +32,13 @@ export const headersOf = (headers: HeaderMap, matches: Matcher): [name: string, 
         .filter(([name]) => !name.startsWith(":") && matches(name))
         .flatMap(([name, value]) => value.split("\n").map((line): [string, string] => [name, line]))
 
+/** The URL up to its "?", and the parameters asked for. A query often has a token in it, so the rest is only told to be there. */
+export const urlOf = (url: string, matches: Matcher): {url: string; query?: [name: string, value: string][]} => {
+    const at = url.indexOf("?") + 1
+    if (!at || at === url.length) return {url}
+    return {url: url.slice(0, at), query: [...new URLSearchParams(url.slice(at - 1))].filter(([name]) => matches(name))}
+}
+
 /** Chrome tells the text of the response in its cache for a 304, and that of the 304 is in the head alone. */
 export const statusTextOf = ({statusText, headersText}: Pick<ExchangeResponse, "statusText" | "headersText">): string =>
     /^HTTP\/\S+ \d+ ?(.*)/.exec(headersText ?? "")?.[1] ?? statusText
@@ -65,6 +72,7 @@ const responseBodyOf = async (cdp: CDP, {requestId, finished}: Exchange): Promis
 const createSender = (cdp: CDP, request: InspectRequest, send: (message: InspectMessage, bytes?: Buffer) => void, onFull: () => void): ExchangeHandlers & {flush(): Promise<void>} => {
     const url = matcherOf(request.url ?? ["*"])
     const header = matcherOf(request.header ?? [])
+    const query = matcherOf(request.query ?? [])
     const req = matcherOf(request.req ?? [])
     const res = matcherOf(request.res ?? [])
 
@@ -103,7 +111,7 @@ const createSender = (cdp: CDP, request: InspectRequest, send: (message: Inspect
             const {no, time, request} = exchange
             if (!url(request.url)) return
             const body = req(mediaTypeOf(headers)) ? requestBodyOf(cdp, exchange) : undefined
-            queue(exchange, {time: msecOf(time), no, request: {method: request.method, url: request.url, headers: headersOf(headers, header)}}, body)
+            queue(exchange, {time: msecOf(time), no, request: {method: request.method, ...urlOf(request.url, query), headers: headersOf(headers, header)}}, body)
         },
         onResponse: (exchange, response) => {
             if (!url(exchange.request.url)) return
@@ -163,7 +171,7 @@ export const runInspect = async (ws: WebSocket, request: InspectRequest & {time:
         await Promise.all(watch(cdp, page))
 
         // Whoever waits for this message may go on to open a page or to click. A fragment often has a token in it, and no request has one.
-        send({time: Date.now(), no: 0, start: {url: targetInfo.url.replace(/#.*$/s, "")}})
+        send({time: Date.now(), no: 0, start: urlOf(targetInfo.url.replace(/#.*$/s, ""), matcherOf(request.query ?? []))})
         timer = setTimeout(() => end(`time ${request.time}`), request.time)
 
         const reason = await ended

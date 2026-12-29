@@ -307,6 +307,8 @@ export declare namespace WayuseClient {
         url?: string[]
         /** The names of the headers to send. Default: none. */
         header?: string[]
+        /** The names of the parameters of a URL to send. Default: none. */
+        query?: string[]
         /** The Content-Types whose request bodies to send. Default: none. */
         req?: string[]
         /** The Content-Types whose response bodies to send. Default: none. */
@@ -324,12 +326,20 @@ export declare namespace WayuseClient {
         /** The number of the request, from 1. The start and the end have 0. */
         no: number
         /** The recording has begun, on the page of this URL. The fragment is left out. */
-        start?: {url: string}
+        start?: {
+            /** It ends at the "?", if there is one. */
+            url: string
+            /** The parameters that the client chose. It is there when something comes after the "?" of the URL. */
+            query?: [name: string, value: string][]
+        }
         /** The recording has ended, and why: "time 5000", "max-count 1", or "detachedFromTarget" as the tab closes. It is a text to show, and more may be added. */
         end?: {reason: string}
         request?: {
             method: string
+            /** It ends at the "?", if there is one. */
             url: string
+            /** The parameters that the client chose. It is there when something comes after the "?" of the URL. */
+            query?: [name: string, value: string][]
             headers: [name: string, value: string][]
         }
         response?: {

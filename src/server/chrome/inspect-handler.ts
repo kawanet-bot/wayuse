@@ -45,11 +45,12 @@ export const requestOf = (text: string): InspectRequest & {time: number} => {
     } catch {
         throw new HttpError(400, "Invalid request")
     }
-    const {tab, url, header, req, res, time, maxCount} = body
+    const {tab, url, header, query, req, res, time, maxCount} = body
     return {
         tab: checkTabId(String(tab)),
         url: checkPatterns("url", url),
         header: checkPatterns("header", header),
+        query: checkPatterns("query", query),
         req: checkPatterns("req", req),
         res: checkPatterns("res", res),
         time: checkInteger("time", time, TIME_MAX_MSEC) ?? TIME_DEFAULT_MSEC,
