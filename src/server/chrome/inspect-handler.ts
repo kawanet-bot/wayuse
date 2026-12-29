@@ -7,6 +7,7 @@ import {createWss, refusalOf, refuse} from "../auth/auth-upgrade.ts"
 import {HttpError} from "../http-error.ts"
 import {keepAlive} from "../utils/keep-alive.ts"
 import {checkTabId} from "./chrome-request.ts"
+import {checkPatterns} from "./inspect-patterns.ts"
 import {runInspect} from "./inspect-run.ts"
 
 type InspectRequest = WayuseClient.ChromeInspectRequest
@@ -25,12 +26,6 @@ const TIME_DEFAULT_MSEC = 10000
 
 // setTimeout takes no more.
 const TIME_MAX_MSEC = 2 ** 31 - 1
-
-const checkPatterns = (name: string, value: unknown): string[] | undefined => {
-    if (value == null) return
-    if (!Array.isArray(value) || !value.every(pattern => typeof pattern === "string")) throw new HttpError(400, `Invalid ${name}`)
-    return value
-}
 
 const checkInteger = (name: string, value: unknown, max: number): number | undefined => {
     if (value == null) return

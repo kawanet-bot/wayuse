@@ -4,6 +4,7 @@ import {type Matcher, matcherOf} from "../../utils/wildcard.ts"
 import {HttpError} from "../http-error.ts"
 import {type CDP, checkTarget, connectCDP} from "./cdp.ts"
 import {type Exchange, type ExchangeHandlers, type ExchangeResponse, type HeaderMap, createExchanges} from "./inspect-exchanges.ts"
+import {urlMatcherOf} from "./inspect-patterns.ts"
 
 type InspectRequest = WayuseClient.ChromeInspectRequest
 type InspectMessage = WayuseClient.ChromeInspectMessage
@@ -72,7 +73,7 @@ const responseBodyOf = async (cdp: CDP, {requestId, finished}: Exchange): Promis
 
 /** Sends the exchanges that the request chooses, and no more once it has called onFull. */
 const createSender = (cdp: CDP, request: InspectRequest, send: (message: InspectMessage, bytes?: Buffer) => void, onFull: () => void): ExchangeHandlers & {flush(): Promise<void>} => {
-    const url = matcherOf(request.url ?? ["*"])
+    const url = urlMatcherOf(request.url ?? ["*"])
     const header = matcherOf(request.header ?? [])
     const query = matcherOf(request.query ?? [])
     const req = matcherOf(request.req ?? [])
