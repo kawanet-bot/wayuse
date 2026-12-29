@@ -14,8 +14,8 @@ import {type Exec, exec as realExec} from "./exec.ts"
 import {HttpError} from "./http-error.ts"
 import {type Writer, logger} from "./logger.ts"
 import {createSlotApp} from "./slot/slot-api.ts"
+import {type ServerState, createServerState} from "./state.ts"
 import {createStaticApp} from "./static.ts"
-import {createSwayLocks} from "./sway/sway-lock.ts"
 import {createSshApp} from "./terminal/ssh-api.ts"
 import {createWayuseApp} from "./wayuse/wayuse-api.ts"
 
@@ -40,6 +40,8 @@ export interface AppOptions {
     vncPort?: (n: number) => number
     /** The tickets the WebSocket relay takes. Default: ones no relay shares. */
     tickets?: AuthTickets
+    /** What the WebSockets of the same server share. Default: a state of its own. */
+    state?: ServerState
     /** Where the image has what a browser loads without a token. Default: where @wayuse/build puts it. */
     htdocsDir?: string
 }
@@ -52,10 +54,11 @@ export const defaultVncPort = (n: number): number => 5900 + n
 /**
  * The application apart from the socket it listens on, so a test reaches it without one.
  */
-export const createApp = async ({config, stderr, auth, runtimeDir, homeDir = homedir(), exec = realExec, cdpOrigin = DEFAULT_CDP_ORIGIN, opencodeOrigin = DEFAULT_OPENCODE_ORIGIN, vncPort = defaultVncPort, tickets = createAuthTickets(), htdocsDir = HTDOCS_DIR}: AppOptions): Promise<Hono<AuthEnv>> => {
+export const createApp = async ({config, stderr, auth, runtimeDir, homeDir = homedir(), exec = realExec, cdpOrigin = DEFAULT_CDP_ORIGIN, opencodeOrigin = DEFAULT_OPENCODE_ORIGIN, vncPort = defaultVncPort, tickets = createAuthTickets(), state, htdocsDir = HTDOCS_DIR}: AppOptions): Promise<Hono<AuthEnv>> => {
     const app = new Hono<AuthEnv>()
 
-    const deps: ServerDeps = {config, exec, runtimeDir, homeDir, cdpOrigin, opencodeOrigin, vncPort, tickets, locks: createSwayLocks(), log: message => stderr.write(`${message}\n`)}
+    const log = (message: string) => void stderr.write(`${message}\n`)
+    const deps: ServerDeps = {config, exec, runtimeDir, homeDir, cdpOrigin, opencodeOrigin, vncPort, tickets, log, ...(state ?? createServerState(log))}
 
     app.use(logger({stderr}))
 
