@@ -45,4 +45,12 @@ describe(TITLE, () => {
         assert.equal(messageBlockOf({time: 0, no: 7, response, body: false}), `${head} < HTTP/2 200\n${head} < x-id: 1\n${head} < x-id: 2\n${head} < (no body)\n`)
         assert.equal(messageBlockOf({time: 0, no: 7}), "", "a message of a later server")
     })
+
+    it("prints the name of the file instead of the body", () => {
+        const head = "1970-01-01T00:00:00.000Z 0007"
+        const request = {method: "POST", url: "https://example.com/", headers: []}
+        assert.equal(messageBlockOf({time: 0, no: 7, request, body: true}, Buffer.from("body"), "0007.txt"), `${head} POST https://example.com/\n${head} > (saved 0007.txt)\n`)
+        const response = {status: 200, statusText: "", protocol: "h2", headers: []}
+        assert.equal(messageBlockOf({time: 0, no: 7, response, body: true}, Buffer.from("body"), "0007-a.txt"), `${head} < HTTP/2 200\n${head} < (saved 0007-a.txt)\n`)
+    })
 })
