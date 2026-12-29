@@ -1,0 +1,82 @@
+// A server of /app/chrome/hold for the tests, with stand-ins for sway and Chrome behind it. Chrome has one window at the most.
+
+import type {TestContext} from "node:test"
+import {resolveConfig} from "../build/config.ts"
+import {generateKeyPair, signJwt} from "../jwt/jwt-sign.ts"
+import {parsePublicKey} from "../jwt/jwt-verify.ts"
+import {createAuthTickets} from "../server/auth/auth-ticket.ts"
+import type {Exec} from "../server/exec.ts"
+import {createUpgradeHandler} from "../server/upgrade.ts"
+import {type Answers, TAB_ID, createCDPServer} from "./cdp-server.ts"
+import {listen} from "./exec-server.ts"
+import {fakeExec} from "./fake-server.ts"
+
+export const createHoldServer = async (t: TestContext, answers: Answers = {}) => {
+    // The window's title and marks, as sway has them.
+    let title: string | undefined
+    let marks: string[] = []
+    const chrome = await createCDPServer(t, {
+        "Target.getBrowserContexts": {defaultBrowserContextId: "default"},
+        "Browser.getWindowForTarget": {windowId: 1, bounds: {width: 1000, height: 900, windowState: "normal"}},
+        "Runtime.evaluate": {result: {value: {visibilityState: "visible", readyState: "complete"}}},
+        "Page.getNavigationHistory": {entries: [{}, {}]},
+        "Target.createTarget": ({url}) => {
+            title = /<title>(.*)<\/title>/.exec(url)![1]
+            return {targetId: TAB_ID}
+        },
+        "Page.navigate": ({url}) => {
+            title = url
+            return {}
+        },
+        "Target.getTargets": () => ({targetInfos: title == null ? [] : [{targetId: TAB_ID, type: "page", url: title, title, browserContextId: "default"}]}),
+        "Target.closeTarget": () => {
+            closeTab()
+            return {}
+        },
+        ...answers,
+    })
+    // Another command, or a person, closes the window.
+    const closeTab = () => {
+        title = undefined
+        chrome.closeTab()
+    }
+
+    const exec: Exec = async (file, args) => {
+        const command = args.at(-1)!
+        const mark = /mark --add (\S+),/.exec(command)
+        if (mark) marks = [mark[1]!]
+        if (command === "get_tree") {
+            const nodes = title == null ? [] : [{id: 7, type: "con", name: title, marks, pid: 12, focused: true, rect: {}}]
+            return Buffer.from(JSON.stringify({type: "root", nodes: [{type: "output", name: "HEADLESS-1", nodes}]}))
+        }
+        return mark ? Buffer.from(`[{"success": true}]`) : fakeExec(file, args)
+    }
+
+    const pair = generateKeyPair()
+    const lines: string[] = []
+    const {server, origin} = await listen(await createUpgradeHandler({
+        auth: {publicKey: parsePublicKey(pair.publicKey), audience: "wayuse"},
+        config: resolveConfig({apps: {chrome: {}}}, "wayuse.config.ts"),
+        tickets: createAuthTickets(),
+        vncPort: () => 9,
+        cdpOrigin: chrome.cdpOrigin,
+        runtimeDir: "/run/test",
+        exec,
+        log: line => lines.push(line),
+    }))
+    t.after(() => {
+        server.closeAllConnections()
+        server.close()
+    })
+
+    return {
+        ...chrome,
+        closeTab,
+        origin,
+        token: signJwt({aud: "wayuse", sub: "alice"}, pair.privateKey),
+        /** The log of the server. */
+        lines,
+        /** Whether Chrome has its window. */
+        opened: () => title != null,
+    }
+}

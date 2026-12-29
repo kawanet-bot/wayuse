@@ -279,6 +279,29 @@ export declare namespace WayuseClient {
     }
 
     /** The query of capture.jpg. With a size, the page is laid out at it first, then waited for, and it goes back after the capture. */
+    /** The size a page is laid out at. Below a width of 744 it is as on a phone. */
+    interface ChromeViewport {
+        /** In CSS pixels, from 320. */
+        width: number
+        /** In CSS pixels, from 320. */
+        height: number
+        /** The page's devicePixelRatio, from 1 to 4. No side of a picture may exceed 16384 device pixels. Default: 1. */
+        scale?: number
+    }
+
+    /**
+     * The first message to the WebSocket at /app/chrome/hold, as JSON. It opens a new window, as POST /app/chrome/tab/ does.
+     * The server answers with the ChromeTab, and closes the window as the WebSocket closes. As the tab closes, so does the WebSocket.
+     */
+    interface ChromeHoldRequest extends ChromeOpenRequest {
+        /** The viewport of the tab while the WebSocket is open. Default: the window's. */
+        viewport?: ChromeViewport
+        /** The User-Agent of the tab while the WebSocket is open. Default: Chrome's. */
+        userAgent?: string
+        /** Closes the window after these milliseconds. Default: no limit. */
+        maxTime?: number
+    }
+
     interface ChromeCaptureOptions extends ChromeWaitOptions {
         /** In CSS pixels, from 320. Give it with height. Below 744 the page is laid out as on a phone. */
         width?: number

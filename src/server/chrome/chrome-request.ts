@@ -91,12 +91,12 @@ export const resolveOpenRequest = (body: unknown, config: Config, slotIds: strin
 }
 
 // The longest side Safari shows of a picture, in device pixels.
-const MAX_SIDE = 16384
+export const MAX_SIDE = 16384
 
 // The shorter side of the first iPhone, in CSS pixels.
-const MIN_SIDE = 320
+export const MIN_SIDE = 320
 
-const MAX_SCALE = 4
+export const MAX_SCALE = 4
 
 /** The page's size for a capture, in CSS pixels. Between the two heights, the page's own is taken. */
 export interface CaptureSize {
