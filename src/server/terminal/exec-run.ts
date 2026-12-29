@@ -1,7 +1,7 @@
 // What a command run for /exec or /run does alike, with pipes or in a terminal.
 
-import {statSync} from "node:fs"
 import type {WayuseClient} from "wayuse"
+import {isDirectory} from "../../utils/is-directory.ts"
 
 type ExecExit = WayuseClient.ExecExit
 
@@ -17,14 +17,6 @@ export const controlOf = (text: string): {pause?: unknown, eof?: unknown, tty?: 
         return {...JSON.parse(text)}
     } catch {
         return {}
-    }
-}
-
-const isDirectory = (path: string): boolean => {
-    try {
-        return statSync(path).isDirectory()
-    } catch {
-        return false
     }
 }
 
