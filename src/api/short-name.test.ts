@@ -25,6 +25,7 @@ describe(TITLE, () => {
     }))
 
     it("takes the host for a URL without a path", () => check({
+        "https://example.com": "example.com",
         "https://example.com/": "example.com",
         "https://example.com/?q=1": "example.com",
         "http://localhost:9580/": "localhost_9580",
@@ -43,6 +44,14 @@ describe(TITLE, () => {
         "https://example.com/%E5%A0%B1%E5%91%8A_2026.pdf": "2026",
         "https://example.com/wiki/%E6%97%A5%E6%9C%AC": "wiki",
         "https://example.com/wiki/日本": "wiki",
+        "https://example.com/a/..": "a",
+        "https://example.com/a/-": "a",
+    }))
+
+    it("cuts a long host, as there is nothing before it", () => check({
+        "https://my-bucket.s3.ap-northeast-1.amazonaws.com/": "my-bucket.s3.ap-northeast-1.amazona",
+        "https://my-bucket.s3.ap-northeast-1.amazonaws.com/fff1090c-f8c6-47cc-99d8-6f5ad1010506": "my-bucket.s3.ap-northeast-1.amazona",
+        "https://my-bucket.s3.ap-northeast-1.amazonaws.com/a.json": "a",
     }))
 
     it("passes over a long part", () => {
