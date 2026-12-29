@@ -114,10 +114,10 @@ describe(TITLE, () => {
             assert.match(await readFile(join(console, "index.html"), "utf8"), /<script type="module" src="js\/login\.js\?_=preview">/)
             assert.match(await readFile(join(console, "vnc/index.html"), "utf8"), /<script type="module" src="\.\.\/js\/vnc\.js\?_=preview">/)
             assert.ok((await readFile(join(console, "js/login.js"), "utf8")).includes(`"./console-client.${VERSION}.js"`))
-            assert.match(await readFile(join(console, "js/vnc.js"), "utf8"), /from\s*"\.\.\/vendor\/novnc\.js"/)
-            assert.match(await readFile(join(console, "js/monitor.js"), "utf8"), /from\s*"\.\.\/vendor\/html-ele\.js"/)
-            assert.match(await readFile(join(console, "js/terminal.js"), "utf8"), /from\s*"\.\.\/vendor\/xterm\.js"/)
-            assert.match(await readFile(join(console, "js/terminal.js"), "utf8"), /from\s*"\.\.\/vendor\/xterm-addon-fit\.js"/)
+            assert.ok((await readFile(join(console, "js/vnc.js"), "utf8")).includes(`"../vendor/novnc.js?_=${VERSION}"`))
+            assert.ok((await readFile(join(console, "js/monitor.js"), "utf8")).includes(`"../vendor/html-ele.js?_=${VERSION}"`))
+            assert.ok((await readFile(join(console, "js/terminal.js"), "utf8")).includes(`"../vendor/xterm.js?_=${VERSION}"`))
+            assert.ok((await readFile(join(console, "js/terminal.js"), "utf8")).includes(`"../vendor/xterm-addon-fit.js?_=${VERSION}"`))
 
             // The values of console.vars, written into the pages as text.
             const api = await readFile(join(console, "api/index.html"), "utf8")

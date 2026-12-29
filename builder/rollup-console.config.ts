@@ -28,11 +28,12 @@ const rollupConfig: RollupOptions = {
         chunkFileNames: `[name].${pkg.version}.js`,
 
         // Neither is bundled here. @wayuse/build puts them beside these scripts when it writes the build directory.
+        // The names stay, so each import adds the version to the URL, as the pages do.
         paths: {
-            "@novnc/novnc": "../vendor/novnc.js",
-            "html-ele": "../vendor/html-ele.js",
-            "@xterm/xterm": "../vendor/xterm.js",
-            "@xterm/addon-fit": "../vendor/xterm-addon-fit.js",
+            "@novnc/novnc": `../vendor/novnc.js?_=${pkg.version}`,
+            "html-ele": `../vendor/html-ele.js?_=${pkg.version}`,
+            "@xterm/xterm": `../vendor/xterm.js?_=${pkg.version}`,
+            "@xterm/addon-fit": `../vendor/xterm-addon-fit.js?_=${pkg.version}`,
         },
     },
 
