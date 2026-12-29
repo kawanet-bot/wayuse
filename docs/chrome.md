@@ -160,7 +160,8 @@ A line has the time, the number of the request, and what it is about. The lines 
 | `--max-count <n>` | Ends once this many of the requests have a response or have failed. |
 
 - `*` stands for any characters, and case does not matter. Quote it, as in `--url '*/api/*'`. Repeat an option to give another pattern.
-- `--url` leaves out the query of a URL, so `*.js` finds `/app.js?v=1` too. Write a `?` in the pattern to compare the query as well, as in `--url '*/api?*id=7*'`.
+- `--url` is compared from the `https://` to the end of the path, so `*.js` finds `/app.js?v=1` too. Write a `?` in the pattern to compare the query as well, as in `--url '*/api?*id=7*'`. `--query` does not choose requests, only what to show of them.
+- A pattern that can match nothing is an error. A URL, a header and a type begin with a letter or `*`, so write `*/login`, not `/login`. A header has no `:`. A type is like `image/*` or `*json`, without its `; charset=utf-8`.
 - A body is printed as UTF-8. Binary data is shown as its size alone, and `-o` saves it.
 - With `auth: false`, `inspect` is unavailable.
 

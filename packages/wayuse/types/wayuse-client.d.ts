@@ -305,7 +305,7 @@ export declare namespace WayuseClient {
         tab: string
         /**
          * Only the requests to these URLs. The query of a URL is left out, unless the pattern has a "?". Default: every request.
-         * In this and in the other patterns, * stands for any characters and case does not matter.
+         * In this and in the other patterns, * stands for any characters and case does not matter. A pattern that can match nothing is refused.
          */
         url?: string[]
         /** The names of the headers to send. Default: none. */

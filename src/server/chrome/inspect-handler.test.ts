@@ -186,6 +186,7 @@ describe(TITLE, () => {
             [{tab: TAB.id, url: "*"}, "Invalid url"],
             [{tab: TAB.id, query: "*"}, "Invalid query"],
             [{tab: TAB.id, res: [1]}, "Invalid res"],
+            [{tab: TAB.id, res: ["*/*", "json"]}, "Invalid res: json (write it like application/json or image/*)"],
             [{tab: TAB.id, time: 0}, "Invalid time: 0 (1 to 2147483647)"],
             [{tab: TAB.id, time: 2147483648}, "Invalid time: 2147483648 (1 to 2147483647)"],
             [{tab: TAB.id, time: "10"}, "Invalid time: 10 (1 to 2147483647)"],
