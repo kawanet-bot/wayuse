@@ -14,8 +14,8 @@ describe(TITLE, () => {
         const {run, stderr, origin} = await createInspectRun(t)
         assert.equal(await run(["--tab", "T"]), 95)
         assert.equal(stderr(), `ws://${origin}/app/chrome/inspect closed: 1008 Invalid tab: T\n`)
-        assert.equal(await run(["--time", "0"]), 95)
-        assert.match(stderr(), / closed: 1008 Invalid time: 0 \(1 to 2147483647\)\n/)
+        assert.equal(await run(["--max-time", "0"]), 95)
+        assert.match(stderr(), / closed: 1008 Invalid maxTime: 0 \(1 to 2147483647\)\n/)
     })
 
     it("fails as Chrome goes away, and prints what it has", async t => {
@@ -93,7 +93,7 @@ describe(TITLE, () => {
     it("ends as SIGPIPE does when the reader leaves before the last lines are out", async t => {
         const {run, request, response} = await createInspectRun(t)
         const {stdout, written} = brokenAfter(2)
-        const code = run(["--time", "200", "--res", "*"], stdout)
+        const code = run(["--max-time", "200", "--res", "*"], stdout)
         await waitFor(() => written.length === 1)
         request("A", 1, "GET", "https://example.com/")
         response("A", 2)

@@ -37,15 +37,15 @@ describe(TITLE, () => {
 
     it("tells why the server refuses the request", async t => {
         const {run, messages} = await setup(t)
-        const {code, reason} = await run({tab: TAB.id, time: 0})
+        const {code, reason} = await run({tab: TAB.id, maxTime: 0})
         assert.equal(code, 1008)
-        assert.match(reason, /time/)
+        assert.match(reason, /maxTime/)
         assert.deepEqual(messages, [])
     })
 
     it("closes as it is told to", async t => {
         const {run, started, stop} = await setup(t)
-        const closed = run({tab: TAB.id, time: 60000})
+        const closed = run({tab: TAB.id, maxTime: 60000})
         await started()
         stop.abort()
         assert.equal((await closed).code, 1000)

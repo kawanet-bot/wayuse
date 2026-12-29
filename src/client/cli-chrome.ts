@@ -3,44 +3,28 @@ import {parseArgs} from "node:util"
 import type {WayuseClient} from "wayuse"
 import {clientOf} from "./cli-api.ts"
 import {runCookie} from "./cli-chrome-cookie.ts"
+import {type HoldValues, checkNotHeld, runHold} from "./cli-chrome-hold.ts"
 import {type InspectValues, runInspect} from "./cli-chrome-inspect.ts"
+import {CHROME_OPTIONS, checkChromeOptions} from "./cli-chrome-options.ts"
 import {type Format, formatOf} from "./cli-format.ts"
-import {type CLIIO, type CommandHandler, ENV_FILE_OPTION, UsageError, pointOf, printJson, soleOf, unknownCommand, writeOutput} from "./cli-io.ts"
+import {type CLIIO, type CommandHandler, UsageError, pointOf, printJson, soleOf, unknownCommand, writeOutput} from "./cli-io.ts"
 import {withEnvFiles} from "./cli-profile.ts"
 
 type Client = WayuseClient.Client
 
-interface ChromeValues extends InspectValues {
+interface ChromeValues extends InspectValues, HoldValues {
     format?: Format
     output?: string
     slot?: string
     size?: string
+    height?: string
     context?: string
     "new-window"?: boolean
+    "hold-window"?: boolean
     wait?: string[]
     tab?: string
     button?: string
 }
-
-const OPTIONS = {
-    ...ENV_FILE_OPTION,
-    format: {type: "string"},
-    output: {type: "string", short: "o"},
-    slot: {type: "string"},
-    size: {type: "string"},
-    context: {type: "string"},
-    "new-window": {type: "boolean"},
-    wait: {type: "string", multiple: true},
-    tab: {type: "string"},
-    button: {type: "string"},
-    time: {type: "string"},
-    "max-count": {type: "string"},
-    url: {type: "string", multiple: true},
-    header: {type: "string", multiple: true},
-    query: {type: "string", multiple: true},
-    req: {type: "string", multiple: true},
-    res: {type: "string", multiple: true},
-} as const
 
 // Tabs have no order to pick a first by, so only a single one goes unnamed.
 const tabIdOf = async (client: Client, id: string | undefined): Promise<string> => {
@@ -60,13 +44,6 @@ const sizeOf = (size: string | undefined): {width?: number, height?: number} => 
     return {width: Number(width), height: Number(height)}
 }
 
-const captureSizeOf = (size: string | undefined): Pick<WayuseClient.ChromeCaptureOptions, "width" | "height" | "scale"> => {
-    if (size == null) return {}
-    const [, width, height, scale] = /^(\d+)x([\d-]+)(?:x(\d+(?:\.\d+)?))?$/.exec(size) ?? []
-    if (!width || !height) throw new UsageError(`--size takes <width>x<height>[x<scale>]: ${size}`)
-    return {width: Number(width), height, scale: scale == null ? undefined : Number(scale)}
-}
-
 const runChrome = async (client: Client, command: string | undefined, args: string[], values: ChromeValues, io: CLIIO): Promise<number | void> => {
     // A server that knows of no list still takes one alone.
     const wait = values.wait?.length === 1 ? values.wait[0] : values.wait
@@ -76,6 +53,11 @@ const runChrome = async (client: Client, command: string | undefined, args: stri
         const [url] = args
         if (!url) throw new UsageError("chrome open takes a URL")
         const request = {url, slot: values.slot, ...sizeOf(values.size), context: values.context as WayuseClient.ChromeOpenRequest["context"], wait}
+        if (values["hold-window"]) {
+            if (values["new-window"]) throw new UsageError("--hold-window opens a new window without --new-window")
+            return runHold(client, request, values, io)
+        }
+        checkNotHeld(values)
         return printJson(io, await (values["new-window"] ? client.addChromeTab(request) : client.openChromeTab(request)))
     }
 
@@ -84,7 +66,7 @@ const runChrome = async (client: Client, command: string | undefined, args: stri
     if (command === "close") return printJson(io, await client.closeChromeTab(await tabIdOf(client, values.tab)))
 
     if (command === "capture") {
-        return writeOutput(io, values.output, await client.captureChromeTab(await tabIdOf(client, values.tab), {...captureSizeOf(values.size), wait}))
+        return writeOutput(io, values.output, await client.captureChromeTab(await tabIdOf(client, values.tab), {height: values.height, wait}))
     }
 
     if (command === "html") return writeOutput(io, values.output, await client.captureChromeHtml(await tabIdOf(client, values.tab), {wait}))
@@ -114,7 +96,8 @@ const runChrome = async (client: Client, command: string | undefined, args: stri
 
 /** The chrome commands, for an image that has Chrome. */
 export const chromeCommand: CommandHandler = async (args, io) => {
-    const {positionals: [command, ...rest], values} = parseArgs({args, allowPositionals: true, options: OPTIONS})
+    const {positionals: [command, ...rest], values} = parseArgs({args, allowPositionals: true, options: CHROME_OPTIONS})
+    checkChromeOptions(command, values)
     io = withEnvFiles(io, values["env-file"])
     const client = clientOf(io)
     // The formats of chrome cookie differ by what follows it.

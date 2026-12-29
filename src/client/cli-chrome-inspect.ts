@@ -4,13 +4,14 @@ import type {WayuseClient} from "wayuse"
 import {bodyNameOf} from "../api/body-name.ts"
 import {isDirectory} from "../utils/is-directory.ts"
 import {pathFrom} from "../utils/path-from.ts"
-import {webSocketOf} from "./cli-api.ts"
+import {numberOf} from "./cli-chrome-options.ts"
 import {type CLIIO, EXIT_FAILURE, EXIT_SIGPIPE, UsageError} from "./cli-io.ts"
 import {messageBlockOf} from "./inspect-lines.ts"
+import {openRequestSocket} from "./request-socket.ts"
 
 /** The options of chrome inspect besides --tab. */
 export interface InspectValues {
-    time?: string
+    "max-time"?: string
     "max-count"?: string
     url?: string[]
     header?: string[]
@@ -19,13 +20,6 @@ export interface InspectValues {
     res?: string[]
     /** The directory to save the bodies in. */
     output?: string
-}
-
-const numberOf = (value: string | undefined, usage: string): number | undefined => {
-    if (value == null) return
-    // Of more digits, a number may be Infinity, which JSON does not have.
-    if (!/^\d{1,15}$/.test(value)) throw new UsageError(`${usage}: ${value}`)
-    return Number(value)
 }
 
 /**
@@ -37,35 +31,17 @@ export const runInspect = async (client: WayuseClient.Client, tabIdOf: () => Pro
         if (!req && !res) throw new UsageError("-o saves the bodies that --req and --res choose")
         if (!output || !isDirectory(pathFrom(io.cwd, output))) throw new UsageError(`${output}: no such directory`)
     }
-    const time = numberOf(values.time, "--time takes milliseconds")
+    const maxTime = numberOf(values["max-time"], "--max-time takes milliseconds")
     const maxCount = numberOf(values["max-count"], "--max-count takes a number")
-    const request: WayuseClient.ChromeInspectRequest = {tab: await tabIdOf(), url, header, query, req, res, time, maxCount}
+    const request: WayuseClient.ChromeInspectRequest = {tab: await tabIdOf(), url, header, query, req, res, maxTime, maxCount}
 
-    let end: (reason?: string) => void
-    const ended = new Promise<string | undefined>(resolve => {
-        end = resolve
-    })
-
-    const wsUrl = client.wsUrlOf("app/chrome/inspect")
-    const ws = webSocketOf(io, wsUrl)
-    ws.binaryType = "arraybuffer"
-    let opened = false
-    // Node.js's WebSocket tells no status of a refusal. An error after the open has a close event to tell of it.
-    ws.addEventListener("error", () => {
-        if (!opened) end(`${wsUrl} refused the WebSocket`)
-    })
-    ws.addEventListener("close", ({code, reason}) => end(code === 1000 ? undefined : `${wsUrl} closed: ${code} ${reason}`.trimEnd()))
-    ws.addEventListener("open", () => {
-        opened = true
-        ws.send(JSON.stringify(request))
-    })
+    const {ws, ended, leave} = openRequestSocket(io, client, "app/chrome/inspect", request)
 
     // A pipe tells its error for every write that was on its way, and the first one tells why.
     let broken: Error | undefined
     const fail = (error: Error) => {
         broken ??= error
-        ws.close()
-        end()
+        leave()
     }
     const write = (block: string, done?: () => void) => void io.stdout.write(block, error => {
         if (error) fail(error)

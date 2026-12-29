@@ -23,7 +23,7 @@ npx wayuse chrome cookie list               # the cookies of the page
 npx wayuse chrome inspect                   # the requests of the page for 10 seconds
 ```
 
-[wayuse](../packages/wayuse/README.md) lists every command. `inspect` uses [a WebSocket](#messages). The others use [the HTTP API](api.md#chrome).
+[wayuse](../packages/wayuse/README.md) lists every command. `inspect` and `open --hold-window` use [WebSockets](api.md#websockets). The others use [the HTTP API](api.md#chrome).
 
 ## OPEN A TAB
 
@@ -52,29 +52,57 @@ Use `PUT` to show one page full screen. It closes the other windows on the scree
 
 The response is the new tab. Its `id` is the targetId of the Chrome DevTools Protocol, and the other requests take it in their path.
 
-## CAPTURE AT ANOTHER SIZE
+## HOLD A WINDOW
 
-`capture.jpg` takes the page as it is on the screen. Give a size to capture it at another resolution or width:
+A site may send another page to a phone. Open it with the User-Agent and the viewport of a phone:
 
 ```sh
-npx wayuse chrome capture --size 1280x960x2 --wait 1000 -o page.jpg
+rm -f tab.json
+npx wayuse chrome open https://example.com/ --hold-window --viewport 393x852x2 \
+    --user-agent "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)" --max-time 60000 > tab.json &
+
+until [ -s tab.json ]; do kill -0 $! || exit 1; sleep 0.1; done
+npx wayuse chrome capture --tab "$(jq -r .id tab.json)" -o page.jpg
+kill $!
 ```
 
-`GET /app/chrome/tab/:id/capture.jpg?width=1280&height=960&scale=2&wait=1000` is the same request.
+`--hold-window` opens a new window, prints its tab and keeps running. The window closes as the command ends, so none stays behind. The command also ends as the tab closes.
 
-| Item | Default | Meaning |
+| Option | Default | Meaning |
 |---|---|---|
-| `width`, `height` | none | The size of the page in CSS pixels. Give both. With a width below 744, the page is laid out as on a phone. `height` may be a range. |
-| `scale` | `1` | The `devicePixelRatio` of the page. With `2`, the picture has twice the pixels on each side. |
+| `--viewport` | the window's | The size of the page in CSS pixels, and its `devicePixelRatio`. A capture at `393x852x2` has 786x1704 pixels. With a width below 744, the page is laid out as on a phone. |
+| `--user-agent` | Chrome's | The User-Agent, as it is sent to a site. |
+| `--max-time` | none | Closes the window after these milliseconds. |
 
-Give a range of heights to capture a long page as a whole. `960-4000` takes the height of the page, but at least 960 and at most 4000. Either end may be left out, as in `960-`.
+- The viewport and the User-Agent are those of this tab alone. A tab that the page opens has Chrome's own.
+- The width and the height start at 320, and the scale is from 1 to 4. No side of a capture may exceed 16384 pixels.
+- To open another page on the same screen meanwhile, use `--new-window`. Without it, `open` closes this window too.
 
-- `width` and `height` start at 320, and `scale` is from 1 to 4. No side of the picture may exceed 16384 pixels.
-- The page is resized first, then `wait` applies, and then it is captured. The page goes back to its own size after that.
-- A page often loads other images at another size. Give `wait` in milliseconds, because Chrome sends no event for them once the page has loaded. `1000` is a good start.
+A program can have the same from `ws://<host>/app/chrome/hold`. The first message is the body of `POST /app/chrome/tab/`, and may have these too:
+
+```json
+{"url": "https://example.com/", "viewport": {"width": 393, "height": 852, "scale": 2}, "userAgent": "Mozilla/5.0 ...", "maxTime": 60000}
+```
+
+The server answers with the new tab. The window closes as the WebSocket closes.
+
+## CAPTURE A LONG PAGE
+
+`capture.jpg` takes the page as it is on the screen. Give a height to capture a long page as a whole:
+
+```sh
+npx wayuse chrome capture --height 960-4000 --wait 1000 -o page.jpg
+```
+
+`GET /app/chrome/tab/:id/capture.jpg?height=960-4000&wait=1000` is the same request.
+
+`960-4000` takes the height of the page, but at least 960 and at most 4000 CSS pixels. Either end may be left out, as in `960-`. One number, such as `960`, is the height itself.
+
+- The page is resized first, then `wait` applies, and then it is captured. The page goes back to its own height after that.
+- A page often loads more images as it grows. Give `wait` in milliseconds, because Chrome sends no event for them once the page has loaded. `1000` is a good start.
 - With a range, a section of `100vh` grows with the picture, and pushes out what is below it. Give a single height to capture the first screen of such a page.
-- Images of the CSS function `image-set()` stay as they were loaded.
-- `click` takes the pixels of a capture without a size.
+- `click` takes the pixels of a capture without a height.
+- For another width, [hold a window](#hold-a-window) with a viewport.
 
 ## WAIT
 
@@ -143,7 +171,7 @@ user=alice&password=secret
 2026-12-28T15:24:39.038Z 0001 < set-cookie: sid=abc; Path=/; HttpOnly
 2026-12-28T15:24:39.038Z 0002 GET https://example.com/home?...
 2026-12-28T15:24:39.041Z 0002 < HTTP/1.1 200 OK
-2026-12-28T15:24:48.902Z 0000 (end) time 10000
+2026-12-28T15:24:48.902Z 0000 (end) max-time 10000, 2/2 requests
 ```
 
 A line has the time, the number of the request, and what it is about. The lines of `0000` tell that the recording has begun, and why it has ended.
@@ -156,7 +184,7 @@ A line has the time, the number of the request, and what it is about. The lines 
 | `--req <type>` | The body of a request of this `Content-Type`, such as `application/json`. |
 | `--res <type>` | The body of a response of this `Content-Type`. |
 | `-o <dir>` | The names of the files that it [saves the bodies](#save-the-bodies) as. |
-| `--time <msec>` | Ends after these milliseconds. The default is `10000`. |
+| `--max-time <msec>` | Ends after these milliseconds. The default is `10000`. |
 | `--max-count <n>` | Ends once this many of the requests have a response or have failed. |
 
 - `*` stands for any characters, and case does not matter. Quote it, as in `--url '*/api/*'`. Repeat an option to give another pattern.
@@ -168,7 +196,7 @@ A line has the time, the number of the request, and what it is about. The lines 
 To wait for the response of one request:
 
 ```sh
-npx wayuse chrome inspect --url '*/api/login*' --max-count 1 --time 30000
+npx wayuse chrome inspect --url '*/api/login*' --max-count 1 --max-time 30000
 ```
 
 A redirect counts as a response too.
@@ -177,9 +205,11 @@ The first of these to come ends `inspect`. The exit status is 0 every time, so r
 
 | Last line | Meaning |
 |---|---|
-| `(end) time 10000` | The time is up. To watch for longer, give a longer time, such as `--time 3600000`. |
-| `(end) max-count 1` | There are as many responses as `--max-count`. |
-| `(end) detachedFromTarget` | The tab or Chrome has closed. |
+| `(end) max-time 10000, 3/40 requests` | The time is up. To watch for longer, give a longer time, such as `--max-time 3600000`. |
+| `(end) max-count 1, 1/12 requests` | There are as many responses as `--max-count`. |
+| `(end) detachedFromTarget, 3/40 requests` | The tab or Chrome has closed. |
+
+`3/40 requests` means that `--url` chose 3 of the 40 requests of the page. With `0/40`, look at the pattern. With `0/0`, the page sent nothing.
 
 Press Ctrl-C to end it earlier. No last line comes then.
 
@@ -224,10 +254,10 @@ The numbers begin at 1 every time, and a file of the same name is replaced. Use 
 
 ### Messages
 
-A program can have the same from `ws://<host>/app/chrome/inspect`. It sends what it wants in the first message, as text. All but `tab` may be left out, and `time` is then 10000:
+A program can have the same from `ws://<host>/app/chrome/inspect`. It sends what it wants in the first message, as text. All but `tab` may be left out, and `maxTime` is then 10000:
 
 ```json
-{"tab": "<id>", "url": ["*/api/*"], "header": ["set-cookie"], "query": ["lang"], "req": ["*"], "res": ["application/json"], "time": 10000, "maxCount": 2}
+{"tab": "<id>", "url": ["*/api/*"], "header": ["set-cookie"], "query": ["lang"], "req": ["*"], "res": ["application/json"], "maxTime": 10000, "maxCount": 2}
 ```
 
 The server then sends what happens, as text. `time` is in milliseconds, and `no` is the number of the request:
@@ -238,7 +268,7 @@ The server then sends what happens, as text. `time` is in milliseconds, and `no`
 {"time": 1798471751533, "no": 1, "response": {"status": 302, "statusText": "Found", "protocol": "http/1.1", "headers": [["set-cookie", "sid=abc"]]}}
 {"time": 1798471751533, "no": 2, "request": {"method": "GET", "url": "https://example.com/api/home?", "query": [["lang", "ja"]], "headers": []}}
 {"time": 1798471751600, "no": 2, "failure": "net::ERR_CONNECTION_RESET"}
-{"time": 1798471751601, "no": 0, "end": {"reason": "max-count 2"}}
+{"time": 1798471751601, "no": 0, "end": {"reason": "max-count 2, 2/2 requests"}}
 ```
 
 A `url` ends at its `?`, because a query often has a token in it. The parameters that you choose come in `query`, decoded:

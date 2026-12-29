@@ -2,20 +2,18 @@ import {type Context, Hono} from "hono"
 import type {WayuseClient} from "wayuse"
 import type {ServerDeps} from "../deps.ts"
 import {HttpError} from "../http-error.ts"
-import {getSwayOutputs, getSwayWindows} from "../sway/swaymsg.ts"
-import {waitFor} from "../utils/wait-for.ts"
-import {createBrowserContexts} from "./browser-context.ts"
+import {getSwayOutputs} from "../sway/swaymsg.ts"
 import {type CDP, withCDP} from "./cdp.ts"
 import {captureChromeHtml, captureChromeTab} from "./chrome-capture.ts"
+import {closeChromeTab} from "./chrome-close.ts"
 import {deleteChromeCookies, getChromeCookie, getChromeCookies} from "./chrome-cookie.ts"
 import {evaluateChromeTab} from "./chrome-evaluate.ts"
 import {clickChromeTab} from "./chrome-input.ts"
 import {type OpenMode, openChromeTab} from "./chrome-open.ts"
-import {checkTabId, checkWait, resolveCaptureSize, resolveClickRequest, resolveOpenRequest} from "./chrome-request.ts"
-import {getChromeTabs} from "./chrome-tab.ts"
+import {checkTabId, checkWait, resolveClickRequest, resolveOpenRequest} from "./chrome-request.ts"
+import {findChromeTab, getChromeTabs} from "./chrome-tab.ts"
 import {waitForLoad, withLoad} from "./chrome-wait.ts"
-
-type Tab = WayuseClient.ChromeTab
+import {checkHeight} from "./viewport.ts"
 
 // A body that is not JSON is checked as an empty one, which names what is missing.
 const bodyOf = (c: Context): Promise<unknown> => c.req.json().catch(() => undefined)
@@ -26,26 +24,14 @@ const bodyOf = (c: Context): Promise<unknown> => c.req.json().catch(() => undefi
 export const createChromeApp = (deps: ServerDeps): Hono => {
     const app = new Hono()
     const {cdpOrigin, exec, log} = deps
-    const contexts = createBrowserContexts(log)
-
-    const getTabs = async (): Promise<Tab[]> => {
-        const windows = await getSwayWindows(exec)
-        return withCDP(cdpOrigin, cdp => getChromeTabs(cdp, contexts, windows, log))
-    }
-
-    const getTab = async (id: string): Promise<Tab> => {
-        const tab = (await getTabs()).find(tab => tab.id === id)
-        if (!tab) throw new HttpError(404, `Tab not found: ${id}`)
-        return tab
-    }
 
     const open = (mode: OpenMode) => async (c: Context) => {
         const slotIds = (await getSwayOutputs(exec)).map(output => output.name)
         const request = resolveOpenRequest(await bodyOf(c), deps.config, slotIds)
-        return c.json(await getTab(await openChromeTab(deps, contexts, request, mode)))
+        return c.json(await findChromeTab(deps, await openChromeTab(deps, request, mode)))
     }
 
-    app.get("/app/chrome/tab/", async c => c.json({data: await getTabs()} satisfies WayuseClient.ChromeTabList))
+    app.get("/app/chrome/tab/", async c => c.json({data: await getChromeTabs(deps)} satisfies WayuseClient.ChromeTabList))
 
     app.put("/app/chrome/tab/", open("replace"))
 
@@ -58,31 +44,14 @@ export const createChromeApp = (deps: ServerDeps): Hono => {
         return id
     }
 
-    app.get("/app/chrome/tab/:id", async c => c.json(await getTab(await settled(c.req.param("id"), c.req.queries("wait")))))
+    app.get("/app/chrome/tab/:id", async c => c.json(await findChromeTab(deps, await settled(c.req.param("id"), c.req.queries("wait")))))
 
     app.delete("/app/chrome/tab/:id", async c => {
-        const id = checkTabId(c.req.param("id"))
-
-        const close = async (): Promise<Tab> => {
-            const tab = await getTab(id)
-            log(`close ${tab.id} ${tab.target.url}`)
-            await withCDP(cdpOrigin, async cdp => {
-                await cdp.send("Target.closeTarget", {targetId: tab.id})
-                // closeTarget answers before the tab is gone, and the sweep must see the list without it.
-                const closed = async () => !(await cdp.send<{targetInfos: {targetId: string}[]}>("Target.getTargets")).targetInfos.some(t => t.targetId === tab.id)
-                await waitFor(closed, `Tab not closed: ${tab.id}`).catch(error => log(String(error)))
-                await contexts.sweep(cdp)
-            })
-            return tab
-        }
-
-        // Closing the last tab closes its window, so it waits in that window's slot. A window opened by hand has no known slot.
-        const slot = (await getTab(id)).sway?.output
-        return c.json(await (slot ? deps.locks.withSlot(slot, close) : close()))
+        return c.json(await closeChromeTab(deps, checkTabId(c.req.param("id"))))
     })
 
     app.get("/app/chrome/tab/:id/capture.jpg", async c => {
-        const jpeg = await captureChromeTab(cdpOrigin, checkTabId(c.req.param("id")), resolveCaptureSize(c.req.query()), checkWait(c.req.queries("wait")))
+        const jpeg = await captureChromeTab(deps, checkTabId(c.req.param("id")), checkHeight(c.req.query("height")), checkWait(c.req.queries("wait")))
         return c.body(new Uint8Array(jpeg), 200, {"content-type": "image/jpeg", "cache-control": "no-store"})
     })
 
@@ -114,7 +83,7 @@ export const createChromeApp = (deps: ServerDeps): Hono => {
         const request = resolveClickRequest(await bodyOf(c))
         await withLoad(cdpOrigin, id, request.wait, () => clickChromeTab(cdpOrigin, id, request))
         log(`${id} click ${request.x} ${request.y} ${request.button}`)
-        return c.json(await getTab(id))
+        return c.json(await findChromeTab(deps, id))
     })
 
     app.post("/app/chrome/tab/:id/evaluate", async c => {

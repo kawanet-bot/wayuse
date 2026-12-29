@@ -18,7 +18,7 @@ export const CHROME_ENDPOINTS: Endpoint[] = [
     {method: "GET", path: "app/chrome/tab/:id/cookie/:cookie", app: "chrome", cli: ["chrome", "cookie", "get", ":cookie", "--format", "json", "--tab", ":id"], note: "Every cookie of the name, with its value."},
     {method: "DELETE", path: "app/chrome/tab/:id/cookie/:cookie", app: "chrome", cli: ["chrome", "cookie", "delete", ":cookie", "--tab", ":id"], note: "Deletes every cookie of the name, and returns them."},
     {method: "DELETE", path: "app/chrome/tab/:id/cookie/", app: "chrome", cli: ["chrome", "cookie", "clear", "--tab", ":id"], note: "Deletes every cookie of the tab's page, and returns them."},
-    {method: "WS", path: "app/chrome/inspect", app: "chrome", body: ["id", "url-pattern", "header", "query", "req", "res", "max-count", "time"], cli: ["chrome", "inspect", "--tab", ":id", "--url", ":url-pattern", "--header", ":header", "--query", ":query", "--req", ":req", "--res", ":res", "--max-count", ":max-count", "--time", ":time"], note: "The requests of the tab and their responses, as they come. * stands for any characters, and a space separates two patterns."},
+    {method: "WS", path: "app/chrome/inspect", app: "chrome", body: ["id", "url-pattern", "header", "query", "req", "res", "max-count", "max-time"], cli: ["chrome", "inspect", "--tab", ":id", "--url", ":url-pattern", "--header", ":header", "--query", ":query", "--req", ":req", "--res", ":res", "--max-count", ":max-count", "--max-time", ":max-time"], note: "The requests of the tab and their responses, as they come. * stands for any characters, and a space separates two patterns."},
 ]
 
 /** The capture of a tab, and the endpoint a click on its picture is sent to. */

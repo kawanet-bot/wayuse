@@ -5,10 +5,9 @@ import {clearSlot, getSlot} from "../slot/slot.ts"
 import {getSwayWindows, swayCommand} from "../sway/swaymsg.ts"
 import {waitFor} from "../utils/wait-for.ts"
 import {withTimeout} from "../utils/with-timeout.ts"
-import type {BrowserContexts} from "./browser-context.ts"
 import {connectCDP} from "./cdp.ts"
 import type {OpenRequest} from "./chrome-request.ts"
-import {chromeWindowMark} from "./chrome-tab.ts"
+import {type ChromeDeps, chromeWindowMark} from "./chrome-tab.ts"
 import {firstOf} from "./chrome-wait.ts"
 import {watchLifecycle} from "./page-lifecycle.ts"
 
@@ -44,11 +43,11 @@ export const prepareSlot = async (deps: Pick<ServerDeps, "exec" | "runtimeDir" |
 }
 
 /**
- * Opens a new Chrome window on the slot and navigates it, and returns the id of its tab. With request.wait it returns after the first of the events, or after the time from when the page has begun to come.
+ * Opens a new Chrome window on the slot and navigates it, and returns the id of its tab. With request.wait it returns after the first of the events, or after the time from when the page has begun to come. prepare() has the tab before the URL does.
  */
-export const openChromeTab = async (deps: ServerDeps, contexts: BrowserContexts, request: OpenRequest, mode: OpenMode): Promise<string> => {
+export const openChromeTab = async (deps: ChromeDeps, request: OpenRequest, mode: OpenMode, prepare?: (targetId: string) => Promise<void>): Promise<string> => {
     const {slot, url, wait} = request
-    const {exec, locks, log} = deps
+    const {exec, contexts, locks, log} = deps
 
     // sway tells this window from any other by a title no other has. A title set later reaches sway too late.
     const title = `wayuse-${randomUUID()}`
@@ -81,6 +80,7 @@ export const openChromeTab = async (deps: ServerDeps, contexts: BrowserContexts,
                 log(`${slot} open ${found.w!.id} ${url} appeared on ${found.output}`)
             })
 
+            await prepare?.(targetId!)
             const {sessionId} = await cdp.send("Target.attachToTarget", {targetId, flatten: true})
             const lifecycle = wait?.events.length ? await watchLifecycle(cdp, sessionId) : undefined
             const navigated = cdp.send("Page.navigate", {url}, sessionId).catch(error => log(`${slot} ${error}`))

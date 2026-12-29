@@ -81,14 +81,19 @@ Chrome:
                     [--new-window] [--wait <event|msec>]...
                                   open the URL full screen, replacing all windows on the slot
                                   --new-window keeps existing windows and applies --size to the new one
+  chrome open <url> --hold-window [--viewport <width>x<height>[x<scale>]] [--user-agent <text>]
+                    [--max-time <msec>] [--slot <slot>] [--size <width>x<height>]
+                    [--context temporary] [--wait <event|msec>]...
+                                  open a new window, print its tab and keep running
+                                  the window closes as the command ends, at --max-time at the latest
+                                  --viewport and --user-agent are those of the tab until then
   chrome show [--tab <id>] [--wait <event|msec>]...
                                   show tab details
   chrome close [--tab <id>]       close a tab
-  chrome capture [--tab <id>] [-o <file>] [--size <width>x<height>[x<scale>]]
-                 [--wait <event|msec>]...
+  chrome capture [--tab <id>] [-o <file>] [--height <height>] [--wait <event|msec>]...
                                   capture the page as JPEG
-                                  --size lays the page out at that size for the capture
-                                  <height> may be a range to fit the page, e.g. 960-1920
+                                  --height lays the page out at that height for the capture
+                                  it may be a range to fit the page, e.g. 960-1920
   chrome html [--tab <id>] [-o <file>] [--wait <event|msec>]...
                                   export the page DOM as simplified HTML
   chrome click <x> <y> [--tab <id>] [--button <button>] [--wait <event|msec>]...
@@ -102,12 +107,13 @@ Chrome:
                                   delete a cookie of the page
   chrome cookie clear [--tab <id>]
                                   delete every cookie of the page
-  chrome inspect [--tab <id>] [--time <msec>] [--max-count <n>] [--url <pattern>]...
+  chrome inspect [--tab <id>] [--max-time <msec>] [--max-count <n>] [--url <pattern>]...
                  [--query <name>]... [--header <name>]... [--req <type>]... [--res <type>]...
                  [-o <dir>]
                                   print the requests of the page and their responses as they come
-                                  ends after --time, by default 10000, or after --max-count responses
+                                  ends after --max-time, by default 10000, or after --max-count responses
                                   --url chooses the requests, --query and --header what to show of them
+                                  --url leaves out the query, unless it has a ?, e.g. --url '*/search?*q=*'
                                   --req and --res show the bodies of a Content-Type
                                   each takes * as a wildcard, e.g. --url '*/api/*' --res '*'
                                   -o saves the bodies in a directory, and prints their names instead

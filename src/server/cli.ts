@@ -14,6 +14,7 @@ import {soleOptionOf} from "../utils/sole-option.ts"
 import {createApp, defaultVncPort} from "./app.ts"
 import {createAuthTickets} from "./auth/auth-ticket.ts"
 import {DEFAULT_CONFIG, DEFAULT_HTDOCS, DEFAULT_PORT} from "./defaults.ts"
+import {createServerState} from "./state.ts"
 import {createUnavailableApp} from "./unavailable.ts"
 import {createUpgradeHandler} from "./upgrade.ts"
 import {SERVER_USAGE} from "./usage.ts"
@@ -119,10 +120,13 @@ export const CLI: typeof declared.CLI = async ({args}) => {
     // auth false has no audience, nor does the configuration of an earlier build.
     const auth = {publicKey, audience: (config.auth && config.auth.audience) || DEFAULT_AUDIENCE}
     const tickets = createAuthTickets()
-    const app = await createApp({config, stderr: process.stderr, auth, runtimeDir: process.env.XDG_RUNTIME_DIR ?? "", tickets, htdocsDir: options.htdocs})
+    const log = (message: string) => void process.stderr.write(`${message}\n`)
+    const state = createServerState(log)
+    const runtimeDir = process.env.XDG_RUNTIME_DIR ?? ""
+    const app = await createApp({config, stderr: process.stderr, auth, runtimeDir, tickets, state, htdocsDir: options.htdocs})
 
     // Made before the port opens, so a client that finds /ok answered finds the WebSockets too.
-    const upgrade = await createUpgradeHandler({config, auth, tickets, vncPort: defaultVncPort, log: message => process.stderr.write(`${message}\n`)})
+    const upgrade = await createUpgradeHandler({config, auth, tickets, vncPort: defaultVncPort, runtimeDir, state, log})
 
     // Any other upgrade goes to the application, as a request like the rest.
     const server = listen(app.fetch, {shouldUpgradeCallback: isWebSocket})

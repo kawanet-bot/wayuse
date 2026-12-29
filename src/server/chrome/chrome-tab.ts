@@ -1,9 +1,14 @@
 import type {WayuseClient} from "wayuse"
+import type {ServerDeps} from "../deps.ts"
+import {HttpError} from "../http-error.ts"
+import {getSwayWindows} from "../sway/swaymsg.ts"
 import {withTimeout} from "../utils/with-timeout.ts"
-import type {BrowserContexts} from "./browser-context.ts"
-import type {CDP} from "./cdp.ts"
+import {type CDP, withCDP} from "./cdp.ts"
 
 type Tab = WayuseClient.ChromeTab
+/** What it takes to open, to find and to close a window of Chrome. */
+export type ChromeDeps = Pick<ServerDeps, "exec" | "runtimeDir" | "cdpOrigin" | "locks" | "contexts" | "holds" | "withTab" | "log">
+
 type TabState = Pick<Tab, "crashed" | "document">
 
 // A frozen page never answers Runtime.evaluate.
@@ -37,7 +42,7 @@ export const getTabState = async (cdp: CDP, targetId: string): Promise<TabState>
     }
 }
 
-export const getChromeTabs = async (cdp: CDP, contexts: BrowserContexts, windows: Map<string, WayuseClient.SwayWindow[]>, log: (message: string) => void): Promise<Tab[]> => {
+const listTabs = async (cdp: CDP, {contexts, log}: ChromeDeps, windows: Map<string, WayuseClient.SwayWindow[]>): Promise<Tab[]> => {
     const {targetInfos} = await cdp.send<{targetInfos: {targetId: string, type: string, url: string, title: string, browserContextId: string}[]}>("Target.getTargets")
     const kindOf = await contexts.kindOf(cdp)
 
@@ -62,4 +67,15 @@ export const getChromeTabs = async (cdp: CDP, contexts: BrowserContexts, windows
             sway: marked.get(chromeWindowMark(windowId)),
         }
     }))
+}
+
+export const getChromeTabs = async (deps: ChromeDeps): Promise<Tab[]> => {
+    const windows = await getSwayWindows(deps.exec)
+    return withCDP(deps.cdpOrigin, cdp => listTabs(cdp, deps, windows))
+}
+
+export const findChromeTab = async (deps: ChromeDeps, id: string): Promise<Tab> => {
+    const tab = (await getChromeTabs(deps)).find(tab => tab.id === id)
+    if (!tab) throw new HttpError(404, `Tab not found: ${id}`)
+    return tab
 }

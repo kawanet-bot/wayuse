@@ -28,12 +28,18 @@ export const checkTabId = (id: string): string => {
     return id
 }
 
-const checkInteger = (name: string, value: unknown, min: number, max: number): number => {
+export const checkInteger = (name: string, value: unknown, min: number, max: number): number => {
     if (!Number.isInteger(value) || (value as number) < min || (value as number) > max) {
         throw new HttpError(400, `Invalid ${name}: ${JSON.stringify(value)} (${min} to ${max})`)
     }
     return value as number
 }
+
+// setTimeout takes no more.
+const MAX_TIME = 2 ** 31 - 1
+
+/** The milliseconds a WebSocket lasts at the longest. */
+export const checkMaxTime = (maxTime: unknown): number | undefined => (maxTime == null ? undefined : checkInteger("maxTime", maxTime, 1, MAX_TIME))
 
 // Digits are milliseconds. The name of a lifecycle event goes to CDP as it is, so only its shape is checked.
 const eventOrTime = (wait: unknown): string | number => {
@@ -81,53 +87,6 @@ export const resolveOpenRequest = (body: unknown, config: Config, slotIds: strin
         }),
         context: context as OpenRequest["context"],
         ...(wait != null && {wait: checkWait(wait)}),
-    }
-}
-
-// The longest side Safari shows of a picture, in device pixels.
-const MAX_SIDE = 16384
-
-// The shorter side of the first iPhone, in CSS pixels.
-const MIN_SIDE = 320
-
-const MAX_SCALE = 4
-
-/** The page's size for a capture, in CSS pixels. Between the two heights, the page's own is taken. */
-export interface CaptureSize {
-    width: number
-    minHeight: number
-    maxHeight: number
-    /** The page's devicePixelRatio. */
-    scale: number
-}
-
-// What is no number is kept, for the message of its check.
-const numberOf = (value: string): string | number => (/^\d+(\.\d+)?$/.test(value) ? Number(value) : value)
-
-// "960" is a height, and "960-1920" is a range. An end left out is open.
-const rangeOf = (height: string, max: number): Pick<CaptureSize, "minHeight" | "maxHeight"> => {
-    const [, from, dash, to] = /^(\d*)(-?)(\d*)$/.exec(height) ?? []
-    if (!from && !dash) throw new HttpError(400, `Invalid height: ${JSON.stringify(height)}`)
-
-    const minHeight = checkInteger("height", Number(from || MIN_SIDE), MIN_SIDE, max)
-    return {minHeight, maxHeight: dash ? checkInteger("height", Number(to || max), minHeight, max) : minHeight}
-}
-
-/**
- * Checks the query of capture.jpg. Without a size, the tab is captured as it is.
- */
-export const resolveCaptureSize = ({width, height, scale}: {width?: string, height?: string, scale?: string}): CaptureSize | undefined => {
-    if (width == null && height == null && scale == null) return undefined
-    if (width == null || height == null) throw new HttpError(400, "Specify both width and height")
-
-    const ratio = numberOf(scale ?? "1")
-    if (typeof ratio !== "number" || ratio < 1 || ratio > MAX_SCALE) throw new HttpError(400, `Invalid scale: ${JSON.stringify(scale)} (1 to ${MAX_SCALE})`)
-
-    const max = Math.floor(MAX_SIDE / ratio)
-    return {
-        width: checkInteger("width", numberOf(width), MIN_SIDE, max),
-        ...rangeOf(height, max),
-        scale: ratio,
     }
 }
 

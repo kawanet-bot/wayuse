@@ -278,19 +278,38 @@ export declare namespace WayuseClient {
         wait?: string | number | (string | number)[]
     }
 
-    /** The query of capture.jpg. With a size, the page is laid out at it first, then waited for, and it goes back after the capture. */
-    interface ChromeCaptureOptions extends ChromeWaitOptions {
-        /** In CSS pixels, from 320. Give it with height. Below 744 the page is laid out as on a phone. */
-        width?: number
-        /** In CSS pixels, from 320. A range such as "960-1920" takes the page's own height between the two. Either end may be left out. */
-        height?: number | string
-        /** The page's devicePixelRatio, and the pixels of the picture for each CSS pixel: 1 to 4. No side of the picture may exceed 16384. Default: 1. */
+    /** The size a page is laid out at. Below a width of 744 it is as on a phone. */
+    interface ChromeViewport {
+        /** In CSS pixels, from 320. */
+        width: number
+        /** In CSS pixels, from 320. */
+        height: number
+        /** The page's devicePixelRatio, from 1 to 4. No side of a picture may exceed 16384 device pixels. Default: 1. */
         scale?: number
+    }
+
+    /**
+     * The first message to the WebSocket at /app/chrome/hold, as JSON. It opens a new window, as POST /app/chrome/tab/ does.
+     * The server answers with the ChromeTab, and closes the window as the WebSocket closes. As the tab closes, so does the WebSocket.
+     */
+    interface ChromeHoldRequest extends ChromeOpenRequest {
+        /** The viewport of the tab while the WebSocket is open. Default: the window's. */
+        viewport?: ChromeViewport
+        /** The User-Agent of the tab while the WebSocket is open. Default: Chrome's. */
+        userAgent?: string
+        /** Closes the window after these milliseconds. Default: no limit. */
+        maxTime?: number
+    }
+
+    /** The query of capture.jpg. With a height, the page is laid out at it first, then waited for, and it goes back after the capture. */
+    interface ChromeCaptureOptions extends ChromeWaitOptions {
+        /** The height of the page for the capture, in CSS pixels from 320. A range such as "960-1920" takes the page's own height between the two. Either end may be left out. Default: as the page is. */
+        height?: number | string
     }
 
     /** The body of POST /app/chrome/tab/:id/click. */
     interface ChromeClickRequest {
-        /** A pixel of the tab's capture.jpg, taken without a size. */
+        /** A pixel of the tab's capture.jpg, taken without a height. */
         x: number
         y: number
         /** In the notation of sway's bindsym: "button1" to "button3", with "shift+", "ctrl+", "mod1+" or "mod4+". Default: "button1". */
@@ -317,7 +336,7 @@ export declare namespace WayuseClient {
         /** The Content-Types whose response bodies to send. Default: none. */
         res?: string[]
         /** Ends after these milliseconds. Default: 10000. */
-        time?: number
+        maxTime?: number
         /** Ends once this many of the requests have a response or have failed. A redirect counts as a response. Default: no limit. */
         maxCount?: number
     }
@@ -335,7 +354,7 @@ export declare namespace WayuseClient {
             /** The parameters that the client chose. It is there when something comes after the "?" of the URL. */
             query?: [name: string, value: string][]
         }
-        /** The recording has ended, and why: "time 5000", "max-count 1", or "detachedFromTarget" as the tab closes. It is a text to show, and more may be added. */
+        /** The recording has ended, and why: "max-time 5000", "max-count 1", or "detachedFromTarget" as the tab closes. ", 3/40 requests" follows: the url chose 3 of the 40 that the page sent. It is a text to show, and more may be added. */
         end?: {reason: string}
         request?: {
             method: string

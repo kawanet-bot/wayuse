@@ -72,7 +72,7 @@ const responseBodyOf = async (cdp: CDP, {requestId, finished}: Exchange): Promis
 }
 
 /** Sends the exchanges that the request chooses, and no more once it has called onFull. */
-const createSender = (cdp: CDP, request: InspectRequest, send: (message: InspectMessage, bytes?: Buffer) => void, onFull: () => void): ExchangeHandlers & {flush(): Promise<void>} => {
+const createSender = (cdp: CDP, request: InspectRequest, send: (message: InspectMessage, bytes?: Buffer) => void, onFull: () => void): ExchangeHandlers & {counts(): string, flush(): Promise<void>} => {
     const url = urlMatcherOf(request.url ?? ["*"])
     const header = matcherOf(request.header ?? [])
     const query = matcherOf(request.query ?? [])
@@ -80,9 +80,13 @@ const createSender = (cdp: CDP, request: InspectRequest, send: (message: Inspect
     const res = matcherOf(request.res ?? [])
 
     let left = request.maxCount ?? Infinity
+    let seen = 0
+    let sent = 0
     const counted = new WeakSet<Exchange>()
     const sendLeft = (message: InspectMessage, bytes?: Buffer) => {
-        if (left) send(message, bytes)
+        if (!left) return
+        if (message.request) sent++
+        send(message, bytes)
     }
     // An exchange may fail after its response, and counts once all the same.
     const count = (exchange: Exchange, message: InspectMessage) => {
@@ -112,6 +116,7 @@ const createSender = (cdp: CDP, request: InspectRequest, send: (message: Inspect
     return {
         onRequest: (exchange, headers) => {
             const {no, time, request} = exchange
+            if (left) seen++
             if (!url(request.url)) return
             const contentType = contentTypeOf(headers)
             const body = req(mediaTypeOf(contentType)) ? requestBodyOf(cdp, exchange) : undefined
@@ -131,6 +136,8 @@ const createSender = (cdp: CDP, request: InspectRequest, send: (message: Inspect
         onFailure: (exchange, time, failure) => {
             if (url(exchange.request.url)) queue(exchange, {time: msecOf(time), no: exchange.no, failure})
         },
+        // Tells a pattern that chose nothing from a page that sent nothing.
+        counts: () => `${sent}/${seen} requests`,
         flush: async () => void await Promise.all(tasks.values()),
     }
 }
@@ -146,7 +153,7 @@ const watch = (cdp: CDP, sessionId: string): Promise<unknown>[] => [
  * Sends the requests of a tab and their responses as they come, until there are enough, the time is up, the tab closes or the client leaves.
  * The last message tells which.
  */
-export const runInspect = async (ws: WebSocket, request: InspectRequest & {time: number}, cdpOrigin: string): Promise<void> => {
+export const runInspect = async (ws: WebSocket, request: InspectRequest & {maxTime: number}, cdpOrigin: string): Promise<void> => {
     let end: (reason?: string | Error) => void
     const ended = new Promise<string | Error | undefined>(resolve => {
         end = resolve
@@ -177,14 +184,14 @@ export const runInspect = async (ws: WebSocket, request: InspectRequest & {time:
 
         // Whoever waits for this message may go on to open a page or to click. A fragment often has a token in it, and no request has one.
         send({time: Date.now(), no: 0, start: urlOf(targetInfo.url.replace(/#.*$/s, ""), matcherOf(request.query ?? []))})
-        timer = setTimeout(() => end(`time ${request.time}`), request.time)
+        timer = setTimeout(() => end(`max-time ${request.maxTime}`), request.maxTime)
 
         const reason = await ended
         for (const stop of stops) stop()
         if (ws.readyState === ws.OPEN) {
             exchanges.end()
             await sender.flush()
-            if (typeof reason === "string") send({time: Date.now(), no: 0, end: {reason}})
+            if (typeof reason === "string") send({time: Date.now(), no: 0, end: {reason: `${reason}, ${sender.counts()}`}})
         }
         if (reason instanceof Error) throw reason
     } finally {
