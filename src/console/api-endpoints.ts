@@ -5,6 +5,7 @@ import type {WayuseClient} from "wayuse"
 import {isCookieName} from "../api/cookie-name.ts"
 import {hasScreen, hasSsh} from "../config/features.ts"
 import {CHROME_CLICKABLE, CHROME_ENDPOINTS} from "./api-endpoints-chrome.ts"
+import {hashParams} from "./console-util.ts"
 
 /** The form's fields. A path takes them as `:name`, a body as its items, a command as its arguments. */
 export type Field = "slot" | "id" | "cookie" | "url" | "width" | "height" | "context" | "x" | "y" | "button" | "keys" | "text" | "key" | "expression"
@@ -55,6 +56,16 @@ export const ENDPOINTS: Endpoint[] = [
 
 /** What tells one endpoint from another, for the form to remember the choice by. */
 export const keyOf = (endpoint: Endpoint): string => `${endpoint.method} ${endpoint.path}`
+
+/** The hash that names an endpoint: "#!?method=PUT&endpoint=/app/chrome/tab/". The path has no reverse proxy's prefix, so it is the same on every server. */
+export const hashOf = ({method, path}: Endpoint): string => `#!?method=${method}&endpoint=/${path}`
+
+/** The endpoint a hash names. Without a method, it is the first one of the path. */
+export const endpointOfHash = (endpoints: Endpoint[], hash: string): Endpoint | undefined => {
+    const params = hashParams(hash)
+    const method = params.get("method")
+    return endpoints.find(endpoint => `/${endpoint.path}` === params.get("endpoint") && (!method || method === endpoint.method))
+}
 
 /** The endpoints the server exposes under this image's configuration. */
 export const endpointsFor = (config: WayuseClient.Config): Endpoint[] => ENDPOINTS.filter(endpoint => {

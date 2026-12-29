@@ -10,7 +10,8 @@ export const control = (id: string): Control => $<Control>(id)
 
 export const values = (): Values => Object.fromEntries([...SELECTS, ...INPUTS].map(field => [field, control(field).value]))
 
-export const setStatus = (text: string, ok?: boolean): void => {
+export const setStatus = (text: string, ok?: boolean, mediaType = ""): void => {
+    $("media-type").textContent = mediaType
     $("status").textContent = text
     $("status").className = `status ${ok == null ? "" : ok ? "ok" : "ng"}`
 }
@@ -24,6 +25,7 @@ export const fill = (select: HTMLSelectElement, items: [string, string][]): void
 
 export const showResponse = (text: string): void => {
     const response = $("response")
+    response.hidden = false
     response.scrollTo(0, 0)
     let json: string
     try {

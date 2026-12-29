@@ -5,7 +5,7 @@ import {describe, it} from "node:test"
 import {resolveConfig} from "../build/config.ts"
 import {runCLI} from "../client/cli.ts"
 import {createFakeServer} from "../test-utils/fake-server.ts"
-import {type Values, CLICKABLE, ENDPOINTS, INPUTS, SELECTS, cliOf, endpointGroupsOf, endpointsFor, fieldsOf, keyOf, optionsOf, requestOf} from "./api-endpoints.ts"
+import {type Values, CLICKABLE, ENDPOINTS, INPUTS, SELECTS, cliOf, endpointGroupsOf, endpointOfHash, endpointsFor, fieldsOf, hashOf, keyOf, optionsOf, requestOf} from "./api-endpoints.ts"
 
 const TITLE = "console/api-endpoints.test.ts"
 
@@ -44,6 +44,25 @@ describe(TITLE, () => {
     it("drops an option whose value is empty, and keeps an empty argument", () => {
         assert.equal(cliOf(find("PUT app/chrome/tab/"), {url: "about:blank", width: "1024"}), "npx wayuse chrome open about:blank")
         assert.equal(cliOf(find("PUT clipboard"), {text: ""}), "printf %s '' | npx wayuse clipboard set")
+    })
+
+    it("names each endpoint in a hash that a browser leaves as it is", () => {
+        assert.equal(hashOf(find("PUT app/chrome/tab/")), "#!?method=PUT&endpoint=/app/chrome/tab/")
+        for (const endpoint of ENDPOINTS) {
+            const {hash} = new URL(hashOf(endpoint), "http://127.0.0.1:9580/console/api/")
+            assert.equal(hash, hashOf(endpoint))
+            assert.equal(endpointOfHash(ENDPOINTS, hash), endpoint)
+        }
+    })
+
+    it("takes the first endpoint of the path without a method, and none it does not have", () => {
+        assert.equal(endpointOfHash(ENDPOINTS, "#!?endpoint=/app/chrome/tab/"), find("GET app/chrome/tab/"))
+        assert.equal(endpointOfHash(ENDPOINTS, "#!?endpoint=%2Fslot%2F%3Aslot%2Fkey"), find("POST slot/:slot/key"))
+        for (const hash of ["", "#!?endpoint=", "#!?method=GET", "#!?endpoint=/nosuch", "#!?method=PUT&endpoint=/slot/", "#endpoint=/slot/"]) {
+            assert.equal(endpointOfHash(ENDPOINTS, hash), undefined, hash)
+        }
+        const withoutChrome = endpointsFor(resolveConfig({}, "wayuse.config.ts"))
+        assert.equal(endpointOfHash(withoutChrome, "#!?endpoint=/app/chrome/tab/"), undefined)
     })
 
     it("lists each endpoint once, and takes only fields the form has", () => {

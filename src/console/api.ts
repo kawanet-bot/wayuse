@@ -3,7 +3,7 @@
 import {HTML} from "html-ele"
 import {hasChrome} from "../config/features.ts"
 import {clearImage, control, fill, image, setStatus, showImage, showResponse, values} from "./api-controls.ts"
-import {type Endpoint, type Field, CLICKABLE, INPUTS, SELECTS, cliOf, endpointGroupsOf, endpointsFor, fieldsOf, keyOf, requestOf} from "./api-endpoints.ts"
+import {type Endpoint, type Field, CLICKABLE, INPUTS, SELECTS, cliOf, endpointGroupsOf, endpointOfHash, endpointsFor, fieldsOf, hashOf, keyOf, requestOf} from "./api-endpoints.ts"
 import {$, BASE, copyField, createConsoleClient, showHost} from "./console-client.ts"
 import {imagePixelOf} from "./console-util.ts"
 import {loadMenu} from "./menu.ts"
@@ -19,6 +19,12 @@ const RECAPTURE_DELAY = 500
 let endpoints: Endpoint[] = []
 
 const chosen = (): Endpoint => endpoints[Number(control("endpoint").value)] ?? endpoints[0]!
+
+const choose = (endpoint: Endpoint | undefined): void => {
+    if (endpoint) control("endpoint").value = String(endpoints.indexOf(endpoint))
+}
+
+const findByKey = (key: string | undefined): Endpoint | undefined => endpoints.find(endpoint => keyOf(endpoint) === key)
 
 // The choice and the inputs worth keeping are remembered in this browser. Storage that refuses is not an error.
 const save = (): void => {
@@ -56,6 +62,10 @@ const update = (): void => {
     control("request").value = lines.join("\n")
     control("cli").value = cliOf(endpoint, values()) ?? "(no command)"
     save()
+
+    // The address follows the choice, and adds nothing to the history. A browser limits how often it may change, and every key typed comes here.
+    const hash = hashOf(endpoint)
+    if (location.hash !== hash) history.replaceState(null, "", hash)
 }
 
 const loadOptions = async (withChrome: boolean, screens = client.getSlots()): Promise<void> => {
@@ -82,19 +92,21 @@ const run = async ({keepImage = false} = {}): Promise<void> => {
         if (request.refusal) throw new Error(request.refusal)
         const init = request.body ? {method: request.method, headers: {"content-type": "application/json"}, body: JSON.stringify(request.body)} : {method: request.method}
         const res = await client.fetch(request.path, init)
-        setStatus(`${res.status} ${res.statusText} · ${Math.round(performance.now() - started)} ms`, res.ok)
+        const mediaType = res.headers.get("content-type")?.split(";")[0]
+        setStatus(`${res.status} ${res.statusText} · ${Math.round(performance.now() - started)} ms`, res.ok, mediaType)
 
         if (endpoint.shows === "image" && res.ok) {
             const blob = await res.blob()
             const field = CLICKABLE[endpoint.path]?.field
             showImage(blob, endpoint.path, field && control(field).value)
-            $("response").textContent = `${blob.type} ${blob.size} bytes`
+            // The picture is the response, so there is no text until a click on it.
+            $("response").hidden = true
         } else {
             showResponse(await res.text())
         }
     } catch (error) {
         setStatus("ERROR", false)
-        $("response").textContent = String(error)
+        showResponse(String(error))
     } finally {
         button.disabled = false
     }
@@ -111,7 +123,7 @@ const clickImage = async (event: MouseEvent): Promise<void> => {
     if (!clickable || !target || $<HTMLButtonElement>("run").disabled) return
 
     const {x, y} = imagePixelOf(image(), event.offsetX, event.offsetY)
-    control("endpoint").value = String(endpoints.findIndex(endpoint => keyOf(endpoint) === clickable.click))
+    choose(findByKey(clickable.click))
     control(clickable.field).value = target
     control("x").value = String(x)
     control("y").value = String(y)
@@ -144,8 +156,7 @@ const init = async (): Promise<void> => {
     control("endpoint").append(HTML`${endpointGroupsOf(endpoints, BASE)}`)
 
     const saved = restore()
-    const index = endpoints.findIndex(endpoint => keyOf(endpoint) === saved.endpoint)
-    if (index >= 0) control("endpoint").value = String(index)
+    choose(endpointOfHash(endpoints, location.hash) ?? findByKey(saved.endpoint))
     if (saved.url) control("url").value = saved.url
 
     await loadOptions(withChrome, menu.slots).catch(error => {
@@ -157,6 +168,10 @@ const init = async (): Promise<void> => {
 
     for (const id of ["endpoint", ...SELECTS]) control(id).addEventListener("change", update)
     for (const id of INPUTS) control(id).addEventListener("input", update)
+    addEventListener("hashchange", () => {
+        choose(endpointOfHash(endpoints, location.hash))
+        update()
+    })
     $("reload").addEventListener("click", () => void loadOptions(withChrome).then(update))
     $("copy").addEventListener("click", () => void copyField($<HTMLTextAreaElement>("cli"), $("copy-label")))
     $("run").addEventListener("click", () => void run())
