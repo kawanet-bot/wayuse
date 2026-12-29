@@ -2,14 +2,15 @@
 
 import {HTML} from "html-ele"
 import {hasChrome} from "../config/features.ts"
-import {clearImage, control, fill, image, setRunButton, setStatus, showImage, showMessages, showResponse, values} from "./api-controls.ts"
-import {type ApiRequest, type Endpoint, type Field, CLICKABLE, INPUTS, SELECTS, cliOf, endpointGroupsOf, endpointOfHash, endpointsFor, fieldsOf, hashOf, keyOf, requestOf} from "./api-endpoints.ts"
-import {runSocket} from "./api-socket.ts"
+import {clearImage, control, fill, image, setStatus, showImage, values} from "./api-controls.ts"
+import {type Endpoint, type Field, CLICKABLE, INPUTS, SELECTS, cliOf, endpointGroupsOf, endpointOfHash, endpointsFor, fieldsOf, hashOf, keyOf, requestOf} from "./api-endpoints.ts"
+import {createRunner} from "./api-run.ts"
 import {$, BASE, copyField, createConsoleClient, showHost} from "./console-client.ts"
 import {imagePixelOf} from "./console-util.ts"
 import {loadMenu} from "./menu.ts"
 
 const client = createConsoleClient()
+const runner = createRunner(client)
 
 const STORAGE_KEY = "wayuse:api"
 
@@ -81,60 +82,9 @@ const loadOptions = async (withChrome: boolean, screens = client.getSlots()): Pr
 
 let withChrome = false
 
-// Set while a WebSocket is open, as the Run button closes it then.
-let socket: AbortController | undefined
-
-const runMessages = async ({path, body}: ApiRequest, elapsed: () => string): Promise<void> => {
-    const onMessage = showMessages()
-    socket = new AbortController()
-    setRunButton("Stop")
-    $<HTMLButtonElement>("run").disabled = false
-    try {
-        const {code, reason} = await runSocket({client, path, request: body, onMessage, signal: socket.signal})
-        if (reason) onMessage(reason)
-        setStatus(`${code} · ${elapsed()}`, code === 1000)
-    } finally {
-        socket = undefined
-        setRunButton("Run")
-    }
-}
-
-const runFetch = async (endpoint: Endpoint, {method, path, body}: ApiRequest, elapsed: () => string): Promise<void> => {
-    const init = body ? {method, headers: {"content-type": "application/json"}, body: JSON.stringify(body)} : {method}
-    const res = await client.fetch(path, init)
-    const mediaType = res.headers.get("content-type")?.split(";")[0]
-    setStatus(`${res.status} ${res.statusText} · ${elapsed()}`, res.ok, mediaType)
-
-    if (endpoint.shows === "image" && res.ok) {
-        const blob = await res.blob()
-        const field = CLICKABLE[endpoint.path]?.field
-        showImage(blob, endpoint.path, field && control(field).value)
-        // The picture is the response, so there is no text until a click on it.
-        $("response").hidden = true
-    } else {
-        showResponse(await res.text())
-    }
-}
-
 const run = async ({keepImage = false} = {}): Promise<void> => {
-    const endpoint = chosen()
-    const request = requestOf(endpoint, values())
-    const button = $<HTMLButtonElement>("run")
-    button.disabled = true
-    setStatus("...")
     if (!keepImage) clearImage()
-
-    const started = performance.now()
-    const elapsed = () => `${Math.round(performance.now() - started)} ms`
-    try {
-        if (request.refusal) throw new Error(request.refusal)
-        await (request.method === "WS" ? runMessages(request, elapsed) : runFetch(endpoint, request, elapsed))
-    } catch (error) {
-        setStatus("ERROR", false)
-        showResponse(String(error))
-    } finally {
-        button.disabled = false
-    }
+    await runner.run(chosen(), requestOf(chosen(), values()))
 
     // A request may have opened or closed a tab, and the pull-downs follow.
     await loadOptions(withChrome).catch(error => console.warn(error))
@@ -199,7 +149,7 @@ const init = async (): Promise<void> => {
     })
     $("reload").addEventListener("click", () => void loadOptions(withChrome).then(update))
     $("copy").addEventListener("click", () => void copyField($<HTMLTextAreaElement>("cli"), $("copy-label")))
-    $("run").addEventListener("click", () => socket ? socket.abort() : void run())
+    $("run").addEventListener("click", () => runner.stop() || void run())
     image().addEventListener("click", event => void clickImage(event))
 }
 
