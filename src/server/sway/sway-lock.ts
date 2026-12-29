@@ -1,3 +1,4 @@
+import {createSerializerByKey} from "../utils/serialize-by-key.ts"
 import {createSerializer} from "../utils/serialize.ts"
 
 export interface SwayLocks {
@@ -10,15 +11,7 @@ export interface SwayLocks {
 /**
  * The queues of one server. The order is always slot, then seat, and never two slots at once, so they cannot deadlock.
  */
-export const createSwayLocks = (): SwayLocks => {
-    const slots = new Map<string, ReturnType<typeof createSerializer>>()
-
-    return {
-        withSlot: (id, fn) => {
-            const serialize = slots.get(id) ?? createSerializer()
-            slots.set(id, serialize)
-            return serialize(fn)
-        },
-        withSeat: createSerializer(),
-    }
-}
+export const createSwayLocks = (): SwayLocks => ({
+    withSlot: createSerializerByKey(),
+    withSeat: createSerializer(),
+})
