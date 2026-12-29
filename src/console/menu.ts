@@ -1,9 +1,8 @@
 import {EN, HTML} from "html-ele"
 import type {WayuseClient} from "wayuse"
 import {$, BASE} from "./console-client.ts"
+import {icon} from "./icon.ts"
 import {type Item, menuItems} from "./menu-items.ts"
-
-const icon = (name: string) => EN`<svg aria-hidden="true"><use href="${BASE}console/images/icons.svg#${name}"/></svg>`
 
 const link = ({title, icon: mark, id, path, target}: Item, home: boolean) => {
     const href = BASE + "console/" + path
