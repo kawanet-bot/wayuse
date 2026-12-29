@@ -1,6 +1,7 @@
 import {serve} from "@hono/node-server"
 import type * as declared from "@wayuse/server"
 import {readFileSync} from "node:fs"
+import type {ServerOptions} from "node:http"
 import {parseArgs} from "node:util"
 import {hasScreen} from "../config/features.ts"
 import {DEFAULT_AUDIENCE} from "../jwt/jwt-format.ts"
@@ -16,6 +17,7 @@ import {DEFAULT_CONFIG, DEFAULT_HTDOCS, DEFAULT_PORT} from "./defaults.ts"
 import {createUnavailableApp} from "./unavailable.ts"
 import {createUpgradeHandler} from "./upgrade.ts"
 import {SERVER_USAGE} from "./usage.ts"
+import {isWebSocket} from "./utils/is-websocket.ts"
 import {VERSION} from "./version.ts"
 
 const EXIT_USAGE = 2
@@ -100,7 +102,7 @@ export const CLI: typeof declared.CLI = async ({args}) => {
     const config = JSON.parse(readFileSync(options.config, "utf8")) as ImageConfig
     const {WAYUSE_JWT_PUBLIC_KEY, WAYUSE_SCREEN_OUTPUTS} = process.env
 
-    const listen = (fetch: Parameters<typeof serve>[0]["fetch"]) => serve({fetch, port: options.port}, ({port}) => {
+    const listen = (fetch: Parameters<typeof serve>[0]["fetch"], serverOptions?: ServerOptions) => serve({fetch, port: options.port, serverOptions}, ({port}) => {
         process.stderr.write(`@wayuse/server ${VERSION} http://localhost:${port}/ok\n`)
     })
 
@@ -122,7 +124,8 @@ export const CLI: typeof declared.CLI = async ({args}) => {
     // Made before the port opens, so a client that finds /ok answered finds the WebSockets too.
     const upgrade = await createUpgradeHandler({config, auth, tickets, vncPort: defaultVncPort, log: message => process.stderr.write(`${message}\n`)})
 
-    const server = listen(app.fetch)
+    // Any other upgrade goes to the application, as a request like the rest.
+    const server = listen(app.fetch, {shouldUpgradeCallback: isWebSocket})
 
     server.on("upgrade", upgrade)
 
