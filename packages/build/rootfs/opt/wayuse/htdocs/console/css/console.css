@@ -676,11 +676,7 @@ textarea.api-editable {
   font: 14px/1.4 var(--mono);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  overflow: auto;
   margin: 0;
-  /* What is above and below it takes about 264px, so it fills the rest of the window. */
-  height: max(480px, 100vh - 264px);
-  resize: vertical;
   counter-reset: line;
 }
 

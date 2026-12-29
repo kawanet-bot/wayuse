@@ -61,7 +61,6 @@ const clearResponse = (): HTMLElement => {
     bodyUrls = []
     const response = $("response")
     response.hidden = false
-    response.scrollTo(0, 0)
     response.replaceChildren()
     return response
 }
