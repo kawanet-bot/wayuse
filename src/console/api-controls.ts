@@ -84,23 +84,37 @@ const bodyLinkOf = (message: WayuseClient.ChromeInspectMessage, bytes: Uint8Arra
         : EN`<a class="body" href="${url}" target="_blank" rel="noopener" title="Open in new tab" aria-label="Open in new tab, ${label}">${content}</a>`
 }
 
-/** Empties the response, and returns what adds a message at its end. A body becomes a link under the message that tells of it. */
-export const showMessages = (): (data: string | Uint8Array<ArrayBuffer>) => void => {
+interface Messages {
+    /** Adds any text at the end, such as why the server closed the WebSocket. */
+    addText(text: string): void
+    /** Adds a message of inspect at the end. A body becomes a link under the message that tells of it. */
+    addMessage(data: string | Uint8Array<ArrayBuffer>): void
+}
+
+/** Empties the response, and returns what adds to it. */
+export const showMessages = (): Messages => {
     const response = clearResponse()
     let last: WayuseClient.ChromeInspectMessage
     const urls = new Map<number, string>()
-    return data => {
+
+    const addText = (text: string): void => {
+        const el = document.createElement("div")
+        el.className = "message"
+        fillText(el, text)
+        response.append(el)
+    }
+
+    const addMessage = (data: string | Uint8Array<ArrayBuffer>): void => {
         if (typeof data !== "string") {
             response.lastElementChild!.append(HTML`${bodyLinkOf(last, data, urls.get(last.no))}`)
             return
         }
         last = JSON.parse(data)
         if (last.request) urls.set(last.no, last.request.url)
-        const el = document.createElement("div")
-        el.className = "message"
-        fillText(el, data)
-        response.append(el)
+        addText(data)
     }
+
+    return {addText, addMessage}
 }
 
 export const image = (): HTMLImageElement => $<HTMLImageElement>("image")

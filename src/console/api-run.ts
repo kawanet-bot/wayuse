@@ -13,13 +13,13 @@ export const createRunner = (client: WayuseClient.Client) => {
     let opened: AbortController | undefined
 
     const runMessages = async ({path, body}: ApiRequest, elapsed: () => string): Promise<void> => {
-        const onMessage = showMessages()
+        const {addText, addMessage} = showMessages()
         opened = new AbortController()
         setRunButton("Stop")
         button.disabled = false
         try {
-            const {code, reason} = await runSocket({client, path, request: body, onMessage, signal: opened.signal})
-            if (reason) onMessage(reason)
+            const {code, reason} = await runSocket({client, path, request: body, onMessage: addMessage, signal: opened.signal})
+            if (reason) addText(reason)
             setStatus(`${code} · ${elapsed()}`, code === 1000)
         } finally {
             opened = undefined
