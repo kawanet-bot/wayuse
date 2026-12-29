@@ -58,6 +58,16 @@ describe(TITLE, () => {
         await gone()
     })
 
+    it("gives the User-Agent to a frame of another site before the frame goes on", async t => {
+        const {started, sent, event, ws, gone} = await setup(t, {url: URL, userAgent: "Mozilla/5.0 (iPhone)"})
+        await started()
+        event("Target.attachedToTarget", {sessionId: "frame"})
+        await waitFor(() => sent.includes("frame Runtime.runIfWaitingForDebugger"))
+        assert.deepEqual(sent.filter(line => line.startsWith("frame")), ["frame Emulation.setUserAgentOverride", "frame Target.setAutoAttach", "frame Runtime.runIfWaitingForDebugger"])
+        ws.close()
+        await gone()
+    })
+
     it("sets neither of them unless asked", async t => {
         const {started, sent, ws, gone} = await setup(t, {url: URL})
         await started()

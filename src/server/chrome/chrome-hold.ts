@@ -20,6 +20,18 @@ export interface HoldRequest extends OpenRequest {
     maxTime?: number
 }
 
+const setUserAgent = async (cdp: CDP, page: string, userAgent: string): Promise<void> => {
+    const set = (sessionId: string) => [
+        cdp.send("Emulation.setUserAgentOverride", {userAgent}, sessionId),
+        cdp.send("Target.setAutoAttach", {autoAttach: true, waitForDebuggerOnStart: true, flatten: true}, sessionId),
+    ]
+    // A frame of another site has a session of its own, and is held until it has the User-Agent too. A session without a parent is a capture's.
+    cdp.on("Target.attachedToTarget", ({sessionId}, parent) => {
+        if (parent) void Promise.allSettled([...set(sessionId), cdp.send("Runtime.runIfWaitingForDebugger", {}, sessionId)])
+    })
+    await Promise.all(set(page))
+}
+
 /**
  * Opens a window and sends its tab, and closes the window as the client leaves, the time is up or the tab closes.
  * The viewport and the User-Agent last as long as the connection to Chrome that has set them.
@@ -52,7 +64,7 @@ export const runHold = async (ws: WebSocket, deps: ChromeDeps, request: HoldRequ
         id = targetId
         const {sessionId} = await cdp.send<{sessionId: string}>("Target.attachToTarget", {targetId, flatten: true})
         cdp.on("Target.detachedFromTarget", params => params.sessionId === sessionId && end())
-        if (userAgent) await cdp.send("Emulation.setUserAgentOverride", {userAgent}, sessionId)
+        if (userAgent) await setUserAgent(cdp, sessionId, userAgent)
         if (!viewport) return
         await setViewport(cdp, sessionId, viewport)
         deps.holds.set(targetId, {cdp, sessionId, viewport})
