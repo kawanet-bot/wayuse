@@ -58,7 +58,7 @@ An image built with `apps.chrome` also has these. See [Chrome](chrome.md) for th
 | `POST /app/chrome/tab/` | Opens the URL in a new window, and keeps the others on the slot. With a size, the window opens at it. Returns the new tab. |
 | `GET /app/chrome/tab/:id` | The state of one tab: its URL and title, its window, and `document.readyState`. |
 | `DELETE /app/chrome/tab/:id` | Closes the tab, and returns it as it was. |
-| `GET /app/chrome/tab/:id/capture.jpg` | A JPEG of what the tab shows, or of the page [at another size](chrome.md#capture-at-another-size). |
+| `GET /app/chrome/tab/:id/capture.jpg` | A JPEG of what the tab shows, or of [a long page](chrome.md#capture-a-long-page) as a whole. |
 | `GET /app/chrome/tab/:id/capture.html` | The tab's DOM as it is now, as HTML lightened by [html-slim](https://github.com/kawanet/html-slim): no scripts, styles or comments. Structured data (`application/ld+json`) stays. |
 | `POST /app/chrome/tab/:id/click` | Clicks a pixel of the capture: `{"x": 100, "y": 200, "button": "ctrl+button1"}`. |
 | `POST /app/chrome/tab/:id/evaluate` | Evaluates `{"expression": "document.title"}` in the page, and returns `{"result": {"type": "string", "value": "..."}}`. |
@@ -86,6 +86,7 @@ An image built with `apps.opencode` or `apps.vscode` runs the application on a p
 | `/ssh` | `terminal.ssh` | OpenSSH with public key authentication. |
 | `/app/chrome/devtools/browser` | `apps.chrome` | The Chrome DevTools Protocol, for Puppeteer and Playwright. |
 | `/app/chrome/inspect` | `apps.chrome` | The requests of a tab and their responses. |
+| `/app/chrome/hold` | `apps.chrome` | A new window with [a viewport and a User-Agent](chrome.md#hold-a-window) of its own. It closes with the WebSocket. |
 
 All but `/ssh` take `Authorization: Bearer <JWT>` or a one-time ticket. `/ssh` takes no token, as OpenSSH checks the key of its user.
 With `auth: false`, only `/ssh` is open.
