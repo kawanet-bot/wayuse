@@ -5,6 +5,7 @@ import type {WayuseClient} from "wayuse"
 import {bodyFileOf} from "./api-body.ts"
 import {type Values, CLICKABLE, INPUTS, SELECTS, optionsOf} from "./api-endpoints.ts"
 import {$} from "./console-client.ts"
+import {icon} from "./icon.ts"
 
 type Control = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
 
@@ -61,7 +62,6 @@ const clearResponse = (): HTMLElement => {
     bodyUrls = []
     const response = $("response")
     response.hidden = false
-    response.scrollTo(0, 0)
     response.replaceChildren()
     return response
 }
@@ -78,9 +78,10 @@ const bodyLinkOf = (message: WayuseClient.ChromeInspectMessage, bytes: Uint8Arra
     const url = URL.createObjectURL(new Blob([bytes], {type}))
     bodyUrls.push(url)
     const label = `${message.contentType?.split(";")[0] || "body"} · ${bytes.length.toLocaleString("en")} bytes`
+    const content = EN`${icon("file")}<span>${label}</span>${icon(download ? "download" : "ext")}`
     return download
-        ? EN`<a class="body" href="${url}" download="${download}">Download ${label}</a>`
-        : EN`<a class="body" href="${url}" target="_blank" rel="noopener">Open ${label}</a>`
+        ? EN`<a class="body" href="${url}" download="${download}" title="Download" aria-label="Download, ${label}">${content}</a>`
+        : EN`<a class="body" href="${url}" target="_blank" rel="noopener" title="Open in new tab" aria-label="Open in new tab, ${label}">${content}</a>`
 }
 
 /** Empties the response, and returns what adds a message at its end. A body becomes a link under the message that tells of it. */
