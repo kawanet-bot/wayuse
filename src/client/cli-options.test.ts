@@ -43,6 +43,24 @@ describe(TITLE, () => {
         }
     })
 
+    it("rejects an option of another chrome command before calling the server", async () => {
+        const cases: [string[], string][] = [
+            [["list", "--tab", "T"], "tab"],
+            [["open", "https://example.test", "--button", "button3"], "button"],
+            [["capture", "--slot", "HEADLESS-2"], "slot"],
+            [["html", "--size", "800x600"], "size"],
+            [["cookie", "get", "sid", "-o", "sid.txt"], "output"],
+            [["inspect", "--wait", "load"], "wait"],
+        ]
+        for (const [args, option] of cases) {
+            const {code, stdout, stderr} = await run(["chrome", ...args])
+            assert.equal(code, 95, args.join(" "))
+            assert.equal(stdout, "", args.join(" "))
+            assert.match(stderr, new RegExp(`^chrome ${args[0]} takes no --${option}\\n`), args.join(" "))
+        }
+        assert.match((await run(["chrome", "toString", "--tab", "T"])).stderr, /^unknown command: chrome toString\n/)
+    })
+
     it("rejects Object.prototype property names as unknown commands", async () => {
         const {code, stdout, stderr} = await run(["toString"])
         assert.equal(code, 95)
