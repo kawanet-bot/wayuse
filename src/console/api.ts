@@ -58,6 +58,7 @@ const update = (): void => {
     $("method").dataset.method = endpoint.method
     $("path").textContent = BASE + endpoint.path
     $("note").textContent = endpoint.note
+    $("request-label").textContent = endpoint.method === "WS" ? "WebSocket" : "HTTP"
     // The full URL, to copy for another tool or another person: a pull-down's text cannot be selected.
     const url = request.method === "WS" ? client.wsUrlOf(request.path) : `${location.origin}${BASE}${request.path}`
     const lines = [`${request.method} ${url}`]
