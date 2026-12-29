@@ -19,10 +19,12 @@ describe(TITLE, () => {
         }
     })
 
-    it("opens a picture, but for an SVG and a type that names two", () => {
+    it("opens a picture that a browser shows, and downloads any other", () => {
         assert.deepEqual(fileOf("image/png", BINARY), {type: "image/png"})
         assert.deepEqual(fileOf("image/jpeg; q=1", BINARY), {type: "image/jpeg"})
-        for (const type of ["image/svg+xml", "image/png, text/html", "image/png\ntext/html"]) {
+        assert.equal(fileOf("image/tiff", BINARY).download, "0003-response.tiff")
+        // One in UTF-16 is not text.
+        for (const type of ["image/svg+xml", "image/x+xml", "image/png, text/html", "image/png\ntext/html"]) {
             assert.equal(fileOf(type, BINARY).type, "application/octet-stream", type)
         }
     })

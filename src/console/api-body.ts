@@ -10,6 +10,9 @@ export interface BodyFile {
     download?: string
 }
 
+// What a browser shows in a tab. An SVG is none of them, as a script in it would run.
+const PICTURE = /^image\/(png|jpe?g|gif|webp|avif|bmp|x-icon|vnd\.microsoft\.icon)$/
+
 /**
  * What a body is opened as, from the message that tells of it.
  * A Blob is of the console's own origin, where a script could read the token. So HTML and SVG never open as what they are.
@@ -18,8 +21,7 @@ export const bodyFileOf = ({no, request, contentType = ""}: WayuseClient.ChromeI
     const mediaType = contentType.split(";")[0]!.trim().toLowerCase()
     // Chrome formats JSON on demand.
     if (isText(bytes)) return {type: /[/+]json$/.test(mediaType) ? "application/json" : "text/plain; charset=utf-8"}
-    // An SVG in UTF-16 is no text here.
-    if (/^image\/(?!svg)[\w.+-]+$/.test(mediaType)) return {type: mediaType}
+    if (PICTURE.test(mediaType)) return {type: mediaType}
     const extension = /\/([a-z\d]{1,5})$/.exec(mediaType)?.[1] ?? "bin"
     return {type: "application/octet-stream", download: `${String(no).padStart(4, "0")}-${request ? "request" : "response"}.${extension}`}
 }
