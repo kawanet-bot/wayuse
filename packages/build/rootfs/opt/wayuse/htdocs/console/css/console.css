@@ -714,8 +714,35 @@ textarea.api-editable {
 
 /* The body that a message tells of, in line with the text of the message */
 #response .body {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 9px;
   margin: 6px 0 0 50px;
+  padding: 6px 10px 6px 0;
+  border-radius: 6px;
+  color: var(--text);
+  text-decoration: none;
+}
+
+#response .body svg {
+  /* In line with the letters, which sit above the middle of the line. */
+  transform: translateY(-2px);
+  width: 18px;
+  height: 18px;
+  color: var(--muted);
+}
+
+#response .body svg:last-child {
+  margin-left: auto;
+}
+
+#response .body:is(:hover, :focus-visible) {
+  color: var(--accent);
+  background: #edf2ff;
+}
+
+#response .body:is(:hover, :focus-visible) svg {
+  color: inherit;
 }
 
 #response .key { color: #4152b0; }

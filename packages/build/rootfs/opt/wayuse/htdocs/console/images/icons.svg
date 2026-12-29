@@ -10,6 +10,8 @@
   <symbol id="open" viewBox="0 0 24 24"><path d="M5 4h14v16H5zM9 9h6v7H9z"/></symbol>
   <symbol id="next" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
   <symbol id="ext" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></symbol>
+  <symbol id="download" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 19h14"/></symbol>
+  <symbol id="file" viewBox="0 0 24 24"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8zM14 3v5h5"/></symbol>
   <symbol id="check" viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></symbol>
   <symbol id="server" viewBox="0 0 24 24"><path d="M3 4h18v6H3zM3 14h18v6H3zM7 7h1m-1 10h1"/></symbol>
   <symbol id="send" viewBox="0 0 24 24"><path d="M3 3l18 9-18 9 3-9-3-9M6 12h15"/></symbol>
