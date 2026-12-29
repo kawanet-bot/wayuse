@@ -126,5 +126,10 @@ export const createChromeApp = (deps: ServerDeps): Hono => {
         return c.json({result} satisfies WayuseClient.ChromeEvaluateResponse)
     })
 
+    // No route takes an empty id, and "Not Found" would not tell what is missing. It matches the list too, so it comes last.
+    app.all("/app/chrome/tab//*", () => {
+        throw new HttpError(400, "Invalid tab: (empty)")
+    })
+
     return app
 }
