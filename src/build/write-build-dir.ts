@@ -9,6 +9,7 @@ import {DEFAULT_VARS} from "./config/config-console.ts"
 import {CONSOLE, HTDOCS, OWNED, generatedFilesOf} from "./generated-files.ts"
 import {CONSOLE_PARTS, ROOT_PARTS, hasPart} from "./image-parts.ts"
 import {TERSER, bundleVendor} from "./vendor.ts"
+import {VERSION} from "./version.ts"
 
 type Resolved = ImageConfig
 
@@ -59,7 +60,8 @@ const writeConsole = async (config: Resolved, outdir: string, options: BuildOpti
     // The pages are already there, written by hand in rootfs/. Their scripts join them.
     await mkdir(join(outdir, CONSOLE, "js"), {recursive: true})
     for (const name of (await readdir(consoleScripts())).sort()) {
-        if (!hasPart(config, CONSOLE_PARTS, `js/${name}`)) continue
+        // A shared script has the version in its name, which the table of parts leaves out.
+        if (!hasPart(config, CONSOLE_PARTS, `js/${name.replace(`.${VERSION}.js`, ".js")}`)) continue
         const script = `${CONSOLE}/js/${name}`
         const code = await readFile(join(consoleScripts(), name), "utf8")
         await writeFile(join(outdir, script), small ? await minifyScript(code) : code)

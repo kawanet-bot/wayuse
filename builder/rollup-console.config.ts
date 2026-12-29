@@ -1,6 +1,7 @@
 import json from "@rollup/plugin-json"
 import sucrase from "@rollup/plugin-sucrase"
 import type {RollupOptions} from "rollup"
+import pkg from "../packages/build/package.json" with {type: "json"}
 import {showFiles} from "./show-files.ts"
 
 const rollupConfig: RollupOptions = {
@@ -23,7 +24,8 @@ const rollupConfig: RollupOptions = {
         dir: "../packages/build/dist/console",
         format: "esm",
         entryFileNames: "[name].js",
-        chunkFileNames: "[name].js",
+        // The pages add the version to the URL of their own script. An import has none, so the name of a shared one has it.
+        chunkFileNames: `[name].${pkg.version}.js`,
 
         // Neither is bundled here. @wayuse/build puts them beside these scripts when it writes the build directory.
         paths: {
