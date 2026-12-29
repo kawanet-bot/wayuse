@@ -41,7 +41,7 @@ The `package.json` that the sample's build writes:
 
 `html-slim` is there for `apps.chrome` alone. `node-pty` is installed for `terminal.exec` or `terminal.run`.
 
-@wayuse/build bundles [noVNC](https://github.com/novnc/noVNC) into the console, as `console/vendor/novnc.js`, for the console's vnc page.
+@wayuse/build bundles [noVNC](https://github.com/novnc/noVNC) into the console, as `console/vendor/novnc.js`, for the console's desktop page.
 noVNC is under the MPL 2.0. It comes from its own package and is in none of wayuse's, and its notices stay in the bundle.
 [xterm.js](https://github.com/xtermjs/xterm.js) goes there the same way, as `console/vendor/xterm.js`, for the console's terminal page. It is under the MIT license.
 

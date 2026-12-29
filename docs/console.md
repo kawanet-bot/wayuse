@@ -9,7 +9,7 @@ An image has a page only if it has what the page needs.
 | `/console/` | | Prompts for a token if needed, then shows the console home. |
 | `/console/monitor/` | [A screen](container.md#without-a-screen) | View the host load and click a screenshot to interact with that screen. |
 | `/console/clipboard/` | A screen | Read from or send to the container's clipboard beside VNC, and copy to the local clipboard. |
-| `/console/vnc/#!?slot=HEADLESS-1` | A screen | View and control one screen over VNC. Unavailable with `auth: false`. |
+| `/console/desktop/#!?slot=HEADLESS-1` | A screen | View and control one screen over VNC. Unavailable with `auth: false`. |
 | `/console/terminal/` | `terminal.run` | Redirects to the console home. Choose a [named command](terminal.md#wayuse-run) there. |
 | `/console/opencode/` | `apps.opencode` | Opens [opencode](opencode.md) at its own URL, signed in. |
 | `/console/vscode/` | `apps.vscode` | Opens [VS Code](vscode.md) at its own URL, signed in. |
@@ -108,7 +108,7 @@ The `<body>` of each page has an id, which tells the pages apart for both:
 | `/console/monitor/` | `wayuse-monitor` |
 | `/console/clipboard/` | `wayuse-clipboard` |
 | `/console/api/` | `wayuse-api` |
-| `/console/vnc/` | `wayuse-vnc` |
+| `/console/desktop/` | `wayuse-vnc` |
 | `/console/terminal/` | `wayuse-terminal` |
 | `/console/opencode/` | `wayuse-opencode` |
 | `/console/vscode/` | `wayuse-vscode` |

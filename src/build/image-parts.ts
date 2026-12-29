@@ -30,7 +30,7 @@ export const CONSOLE_PARTS: Parts = {
     "js/monitor.js": hasScreen,
     "clipboard": hasScreen,
     "js/clipboard.js": hasScreen,
-    "vnc": hasScreen,
+    "desktop": hasScreen,
     "js/vnc.js": hasScreen,
     "css/vnc.css": hasScreen,
     "vendor/novnc.js": hasScreen,

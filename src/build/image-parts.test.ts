@@ -16,7 +16,7 @@ describe(TITLE, () => {
     })
 
     it("has the pages of the screens only with one", () => {
-        for (const path of ["monitor/index.html", "js/monitor.js", "clipboard/index.html", "vnc/index.html", "vendor/novnc.js"]) {
+        for (const path of ["monitor/index.html", "js/monitor.js", "clipboard/index.html", "desktop/index.html", "vendor/novnc.js"]) {
             assert.equal(hasPart(resolveConfig({}, FILE), CONSOLE_PARTS, path), true, path)
             assert.equal(hasPart(resolveConfig({screen: {outputs: 0}}, FILE), CONSOLE_PARTS, path), false, path)
         }

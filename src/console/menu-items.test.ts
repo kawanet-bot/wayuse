@@ -10,10 +10,10 @@ describe("console/menu-items", () => {
 
     it("lists each screen and command and keeps the VNC target of the monitor", () => {
         const run = {bash: {description: "Bash shell"}, test: {}}
-        const [screens, terminal, tools] = menuItems({...config, terminal: {run}}, slots, "/prefix/")
-        assert.deepEqual(screens!.items.map(item => item.title), ["Screen Monitor", "HEADLESS-1", "HEADLESS-2"])
-        assert.equal(screens!.items[2]!.path, "vnc/#!?slot=HEADLESS-2")
-        assert.equal(screens!.items[2]!.target, "vnc:/prefix/HEADLESS-2")
+        const [desktop, terminal, tools] = menuItems({...config, terminal: {run}}, slots, "/prefix/")
+        assert.deepEqual(desktop!.items.map(item => item.title), ["Screen Monitor", "HEADLESS-1", "HEADLESS-2"])
+        assert.equal(desktop!.items[2]!.path, "desktop/#!?slot=HEADLESS-2")
+        assert.equal(desktop!.items[2]!.target, "vnc:/prefix/HEADLESS-2")
         assert.deepEqual(terminal!.items.map(item => item.title), ["Bash shell", "test"])
         assert.equal(terminal!.items[0]!.path, "terminal/?run=bash")
         assert.deepEqual(tools!.items.map(item => item.title), ["API Tools"])
@@ -21,17 +21,17 @@ describe("console/menu-items", () => {
 
     it("omits empty groups and unavailable VNC sessions", () => {
         const two = menuItems({...config, terminal: {run: {}}}, slots, "/")
-        assert.deepEqual(two.map(group => group.name), ["Screens", "Tools"])
+        assert.deepEqual(two.map(group => group.name), ["Desktop", "Tools"])
         const terminal = menuItems({...config, console: {apiTools: false}, terminal: {run: {bash: {}}}}, slots, "/")
-        assert.deepEqual(terminal.map(group => group.name), ["Screens", "Terminal"])
+        assert.deepEqual(terminal.map(group => group.name), ["Desktop", "Terminal"])
         const none = menuItems({...config, console: {apiTools: false}}, slots, "/")
-        assert.deepEqual(none.map(group => group.name), ["Screens"])
+        assert.deepEqual(none.map(group => group.name), ["Desktop"])
         const one = menuItems({apps: {}, auth: false, screen}, slots, "/")
-        assert.deepEqual(one.map(group => group.name), ["Screens"])
+        assert.deepEqual(one.map(group => group.name), ["Desktop"])
         assert.deepEqual(one[0]!.items.map(item => item.title), ["Screen Monitor"])
     })
 
-    it("has no group of screens in an image without one", () => {
+    it("has no Desktop group in an image without a screen", () => {
         const none = menuItems({...config, screen: undefined, terminal: {run: {bash: {}}}}, [], "/")
         assert.deepEqual(none.map(group => group.name), ["Terminal", "Tools"])
     })

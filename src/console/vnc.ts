@@ -7,7 +7,7 @@ import {hashParams} from "./console-util.ts"
 
 const client = createConsoleClient()
 
-// The slot is named in the hash: vnc/#!?slot=HEADLESS-1
+// The slot is named in the hash: desktop/#!?slot=HEADLESS-1
 const SLOT = hashParams(location.hash).get("slot") ?? ""
 
 type State = "connecting" | "connected" | "disconnected"
@@ -24,7 +24,7 @@ let hostname = ""
 let state: State = "connecting"
 
 const setTitle = (): void => {
-    document.title = [STATES[state].icon, hostname, SLOT || "vnc"].filter(Boolean).join(" ")
+    document.title = [STATES[state].icon, hostname, SLOT || "desktop"].filter(Boolean).join(" ")
 }
 
 const setState = (name: State, message: string = STATES[name].message ?? ""): void => {
@@ -47,7 +47,7 @@ const openIfEmpty = async (): Promise<void> => {
 }
 
 const connect = async (): Promise<void> => {
-    if (!SLOT) return setState("disconnected", "Name the slot as vnc/#!?slot=HEADLESS-1")
+    if (!SLOT) return setState("disconnected", "Name the slot as desktop/#!?slot=HEADLESS-1")
     setState("connecting")
 
     // A browser cannot set Authorization on a WebSocket, so each connection takes a ticket of its own, and names the screen itself.

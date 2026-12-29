@@ -15,11 +15,11 @@ interface Group {
 }
 
 export const menuItems = (config: Pick<WayuseClient.Config, "apps" | "auth" | "console" | "screen" | "terminal">, slots: {id: string}[], base: string): Group[] => {
-    const screens: Item[] = []
-    if (hasScreen(config)) screens.push({title: "Screen Monitor", icon: "monitor", path: "monitor/"})
+    const desktop: Item[] = []
+    if (hasScreen(config)) desktop.push({title: "Screen Monitor", icon: "monitor", path: "monitor/"})
     if (hasScreen(config) && config.auth !== false) {
         for (const {id} of slots) {
-            screens.push({title: id, icon: "screen", path: "vnc/#!?slot=" + encodeURIComponent(id), target: "vnc:" + base + id})
+            desktop.push({title: id, icon: "screen", path: "desktop/#!?slot=" + encodeURIComponent(id), target: "vnc:" + base + id})
         }
     }
     const terminal = Object.entries(hasRun(config) ? config.terminal.run : {}).map(([id, {description}]) => ({
@@ -34,7 +34,7 @@ export const menuItems = (config: Pick<WayuseClient.Config, "apps" | "auth" | "c
     if (hasVscode(config)) tools.push({title: "VS Code", icon: "code", path: "vscode/", target: "_blank"})
     if (hasOpencode(config)) tools.push({title: "OpenCode", icon: "open", path: "opencode/", target: "_blank"})
     return [
-        {name: "Screens", items: screens},
+        {name: "Desktop", items: desktop},
         {name: "Terminal", items: terminal},
         {name: "Tools", items: tools},
     ].filter(group => group.items.length)
