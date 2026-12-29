@@ -698,6 +698,17 @@ textarea.api-editable {
   user-select: none;
 }
 
+/* The messages of a WebSocket, one below another */
+#response .message {
+  counter-reset: line;
+}
+
+#response .message + .message {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
 #response .key { color: #4152b0; }
 #response .string { color: #087a64; }
 

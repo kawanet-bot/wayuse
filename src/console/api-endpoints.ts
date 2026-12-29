@@ -9,14 +9,16 @@ import {hashParams} from "./console-util.ts"
 
 /** The form's fields. A path takes them as `:name`, a body as its items, a command as its arguments. */
 export type Field = "slot" | "id" | "cookie" | "url" | "width" | "height" | "context" | "x" | "y" | "button" | "keys" | "text" | "key" | "expression"
+    | "url-pattern" | "header" | "query" | "req" | "res" | "max-count" | "time"
 
 export type Values = Partial<Record<Field, string>>
 
 export const SELECTS: Field[] = ["slot", "id", "context"]
-export const INPUTS: Field[] = ["cookie", "url", "width", "height", "x", "y", "button", "keys", "text", "key", "expression"]
+export const INPUTS: Field[] = ["cookie", "url", "width", "height", "x", "y", "button", "keys", "text", "key", "expression", "url-pattern", "header", "query", "req", "res", "max-count", "time"]
 
 export interface Endpoint {
-    method: "GET" | "PUT" | "POST" | "DELETE"
+    /** "WS" is a WebSocket, and its body is the first message. */
+    method: "GET" | "PUT" | "POST" | "DELETE" | "WS"
     /** Relative to the server's root, with `:slot` and `:id` where the form's values go. */
     path: string
     /** The fields of the JSON body. One left empty is left out, and the server fills in its default. */
@@ -27,12 +29,22 @@ export interface Endpoint {
     cli?: string[]
     /** The field the command reads on its STDIN, and takes as no argument. */
     stdin?: Field
+    /** The fields that the command alone takes. */
+    cliOnly?: Field[]
     /** Offered only by an image that has this application. */
     app?: "chrome" | "opencode" | "vscode"
     note: string
 }
 
-const NUMBERS: Field[] = ["width", "height", "x", "y"]
+const NUMBERS: Field[] = ["width", "height", "x", "y", "max-count", "time"]
+
+// Each takes any number of patterns, separated by spaces.
+const LISTS: Field[] = ["url-pattern", "header", "query", "req", "res"]
+
+const patternsOf = (value = ""): string[] => value.split(/\s+/).filter(Boolean)
+
+// The items of a body that are not called as their fields are.
+const ITEM_NAMES: Partial<Record<Field, string>> = {id: "tab", "url-pattern": "url", "max-count": "maxCount"}
 
 export const ENDPOINTS: Endpoint[] = [
     {method: "GET", path: "slot/", cli: ["slot", "list"], note: "Every screen."},
@@ -72,9 +84,9 @@ export const endpointsFor = (config: WayuseClient.Config): Endpoint[] => ENDPOIN
     if (endpoint.app && !config.apps[endpoint.app]) return false
     // sway has the screens and the clipboard, so neither is in an image without a screen.
     if (!hasScreen(config) && (endpoint.path.startsWith("slot/") || endpoint.path === "clipboard")) return false
-    // Adding an SSH key or issuing a WebSocket ticket is refused when tokens are disabled.
+    // Adding an SSH key, issuing a WebSocket ticket and using one are refused when tokens are disabled.
     if (endpoint.path === "ssh/authorized_keys" && (!hasSsh(config) || config.auth === false)) return false
-    if (endpoint.path === "auth/ticket" && config.auth === false) return false
+    if ((endpoint.path === "auth/ticket" || endpoint.method === "WS") && config.auth === false) return false
     return true
 })
 
@@ -101,14 +113,14 @@ export const endpointGroupsOf = (endpoints: Endpoint[], base: string): ENode[] =
     return [...groups].map(([name, options]) => EN`<optgroup label="${name}">${options}</optgroup>`)
 }
 
-/** Every field the endpoint takes, in its path or in its body. */
-export const fieldsOf = (endpoint: Endpoint): Field[] => [...(endpoint.path.match(/:\w+/g) ?? []).map(name => name.slice(1) as Field), ...(endpoint.body ?? [])]
+/** Every field the endpoint takes, in its path, in its body or in its command. */
+export const fieldsOf = (endpoint: Endpoint): Field[] => [...(endpoint.path.match(/:\w+/g) ?? []).map(name => name.slice(1) as Field), ...(endpoint.body ?? []), ...(endpoint.cliOnly ?? [])]
 
 export interface ApiRequest {
     method: Endpoint["method"]
     /** Relative to the server's root. */
     path: string
-    body?: Record<string, string | number>
+    body?: Record<string, string | number | string[]>
     /** Why the request is shown and not to be sent. */
     refusal?: string
 }
@@ -127,10 +139,16 @@ export const requestOf = (endpoint: Endpoint, values: Values): ApiRequest => {
     })
     if (!endpoint.body) return {method: endpoint.method, path, ...(refusal && {refusal})}
 
-    const body: Record<string, string | number> = {}
+    const body: ApiRequest["body"] = {}
     for (const field of endpoint.body) {
         const value = values[field] ?? ""
-        if (value !== "") body[field] = NUMBERS.includes(field) ? Number(value) : value
+        const name = ITEM_NAMES[field] ?? field
+        if (LISTS.includes(field)) {
+            const patterns = patternsOf(value)
+            if (patterns.length) body[name] = patterns
+        } else if (value !== "") {
+            body[name] = NUMBERS.includes(field) ? Number(value) : value
+        }
     }
     return {method: endpoint.method, path, body}
 }
@@ -144,20 +162,22 @@ const shellWord = (word: string): string => (/^[\w@%+=:,./-]+$/.test(word) ? wor
 export const cliOf = (endpoint: Endpoint, values: Values): string | undefined => {
     if (!endpoint.cli) return
 
-    const valueOf = (token: string): string => {
-        if (token === ":size") return values.width && values.height ? `${values.width}x${values.height}` : ""
-        return values[token.slice(1) as Field] ?? ""
+    const valuesOf = (token: string): string[] => {
+        if (token === ":size") return values.width && values.height ? [`${values.width}x${values.height}`] : []
+        const field = token.slice(1) as Field
+        if (LISTS.includes(field)) return patternsOf(values[field])
+        return values[field] ? [values[field]] : []
     }
 
     const words: string[] = []
     endpoint.cli.forEach((token, i) => {
-        const next = endpoint.cli![i + 1]
-        // An option whose value is empty goes with it: the command's own default then applies.
-        if (token.startsWith("--") && next?.startsWith(":") && !valueOf(next)) return
+        const isOption = token.startsWith("--") && endpoint.cli![i + 1]?.startsWith(":")
+        if (isOption) return
         if (!token.startsWith(":")) return void words.push(token)
-        const value = valueOf(token)
-        const option = endpoint.cli![i - 1]?.startsWith("--")
-        if (value || !option) words.push(shellWord(value))
+        const option = endpoint.cli![i - 1]
+        if (!option?.startsWith("--")) return void words.push(shellWord(valuesOf(token)[0] ?? ""))
+        // The option comes with each of its values. Without one it is left out, and the command's own default applies.
+        for (const value of valuesOf(token)) words.push(option, shellWord(value))
     })
 
     const command = ["npx", "wayuse", ...words].join(" ")

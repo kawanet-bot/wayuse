@@ -5,7 +5,7 @@ import type {TestContext} from "node:test"
 import {resolveConfig} from "../build/config.ts"
 import {generateKeyPair, signJwt} from "../jwt/jwt-sign.ts"
 import {parsePublicKey} from "../jwt/jwt-verify.ts"
-import {createAuthTickets} from "../server/auth/auth-ticket.ts"
+import {createAuthTickets, ticketProtocolsOf} from "../server/auth/auth-ticket.ts"
 import {createUpgradeHandler} from "../server/upgrade.ts"
 import {type Answers, TAB_ID, createCDPServer} from "./cdp-server.ts"
 import {listen} from "./exec-server.ts"
@@ -24,11 +24,12 @@ export const createInspectServer = async (t: TestContext, answers: Answers = {})
     })
 
     const pair = generateKeyPair()
+    const tickets = createAuthTickets()
     const lines: string[] = []
     const {server, origin} = await listen(await createUpgradeHandler({
         auth: {publicKey: parsePublicKey(pair.publicKey), audience: "wayuse"},
         config: resolveConfig({apps: {chrome: {}}}, "wayuse.config.ts"),
-        tickets: createAuthTickets(),
+        tickets,
         vncPort: () => 9,
         cdpOrigin,
         log: line => lines.push(line),
@@ -43,6 +44,8 @@ export const createInspectServer = async (t: TestContext, answers: Answers = {})
     return {
         ...chrome,
         origin,
+        /** What a browser offers in place of the token. */
+        protocols: () => ticketProtocolsOf(tickets.issue()),
         token: signJwt({aud: "wayuse", sub: "alice"}, pair.privateKey),
         /** The access log of the server. */
         lines,

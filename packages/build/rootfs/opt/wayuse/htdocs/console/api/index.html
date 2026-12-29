@@ -123,6 +123,41 @@
       <textarea id="expression" class="api-editable" rows="4" spellcheck="false">({title: document.title, url: location.href})</textarea>
     </div>
 
+    <div class="api-field" data-field="url-pattern">
+      <label for="url-pattern">url <span class="api-hint">(of the requests to show, such as */api/*)</span></label>
+      <input type="text" id="url-pattern" spellcheck="false">
+    </div>
+
+    <div class="api-field" data-field="header">
+      <label for="header">header <span class="api-hint">(the names to show)</span></label>
+      <input type="text" id="header" spellcheck="false">
+    </div>
+
+    <div class="api-field" data-field="query">
+      <label for="query">query <span class="api-hint">(the names to show. For the command alone)</span></label>
+      <input type="text" id="query" spellcheck="false">
+    </div>
+
+    <div class="api-field" data-field="req">
+      <label for="req">req <span class="api-hint">(the Content-Type of the request bodies to show)</span></label>
+      <input type="text" id="req" spellcheck="false">
+    </div>
+
+    <div class="api-field" data-field="res">
+      <label for="res">res <span class="api-hint">(the Content-Type of the response bodies to show)</span></label>
+      <input type="text" id="res" spellcheck="false">
+    </div>
+
+    <div class="api-field" data-field="max-count">
+      <label for="max-count">max-count <span class="api-hint">(ends after as many responses)</span></label>
+      <input type="number" id="max-count" value="1" min="1">
+    </div>
+
+    <div class="api-field" data-field="time">
+      <label for="time">time <span class="api-hint">(ends after these milliseconds)</span></label>
+      <input type="number" id="time" min="1" placeholder="10000">
+    </div>
+
     <div class="api-field">
       <label for="request">HTTP</label>
       <textarea id="request" rows="2" readonly spellcheck="false"></textarea>
@@ -136,7 +171,7 @@
 
     <div class="api-actions">
       <button type="button" class="button-sub" id="copy"><svg aria-hidden="true"><use href="../images/icons.svg?_={{version}}#copy"/></svg> <span id="copy-label">Copy command</span></button>
-      <button type="button" class="button-main" id="run"><svg aria-hidden="true"><use href="../images/icons.svg?_={{version}}#run"/></svg> Run</button>
+      <button type="button" class="button-main" id="run"><svg aria-hidden="true"><use href="../images/icons.svg?_={{version}}#run"/></svg> <span id="run-label">Run</span></button>
     </div>
   </section>
 

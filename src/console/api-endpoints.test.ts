@@ -1,7 +1,10 @@
 import assert from "node:assert/strict"
+import {once} from "node:events"
 import {readFileSync} from "node:fs"
+import type {AddressInfo} from "node:net"
 import {Readable} from "node:stream"
 import {describe, it} from "node:test"
+import {WebSocketServer} from "ws"
 import {resolveConfig} from "../build/config.ts"
 import {runCLI} from "../client/cli.ts"
 import {createFakeServer} from "../test-utils/fake-server.ts"
@@ -18,7 +21,10 @@ const shellSplit = (command: string): string[] =>
 const VALUES: Values = {
     slot: "HEADLESS-2", id: "0123456789ABCDEF0123456789ABCDEF", url: "https://example.test/?a=1&b=2", width: "1024", height: "768", context: "temporary",
     cookie: "sid", x: "100", y: "200", button: "ctrl+button1", keys: "ctrl+l .. Return", text: "it's a text", key: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAI0example user@example.test", expression: "document.title",
+    "url-pattern": " */api/*  */login ", header: "set-cookie", query: "*", req: "", res: "application/json text/*", "max-count": "2", time: "5000",
 }
+
+const INSPECT = {tab: VALUES.id, url: ["*/api/*", "*/login"], header: ["set-cookie"], res: ["application/json", "text/*"], maxCount: 2, time: 5000}
 
 describe(TITLE, () => {
     it("puts the values into the path, and into the body as numbers where they are", () => {
@@ -39,6 +45,14 @@ describe(TITLE, () => {
         assert.equal(cliOf(find("POST app/chrome/tab/"), VALUES), "npx wayuse chrome open 'https://example.test/?a=1&b=2' --new-window --slot HEADLESS-2 --size 1024x768 --context temporary")
         assert.equal(cliOf(find("POST ssh/authorized_keys"), VALUES), undefined)
         assert.equal(cliOf(find("GET ok"), VALUES), undefined)
+    })
+
+    it("takes patterns separated by spaces, each with an option of its own", () => {
+        const inspect = find("WS app/chrome/inspect")
+        assert.deepEqual(requestOf(inspect, VALUES), {method: "WS", path: "app/chrome/inspect", body: INSPECT})
+        assert.equal(cliOf(inspect, VALUES), `npx wayuse chrome inspect --tab ${VALUES.id} --url '*/api/*' --url '*/login' --header set-cookie --query '*' --res application/json --res 'text/*' --max-count 2 --time 5000`)
+        assert.deepEqual(requestOf(inspect, {id: VALUES.id, "url-pattern": " ", time: ""}).body, {tab: VALUES.id})
+        assert.equal(cliOf(inspect, {id: VALUES.id, "url-pattern": " ", time: ""}), `npx wayuse chrome inspect --tab ${VALUES.id}`)
     })
 
     it("drops an option whose value is empty, and keeps an empty argument", () => {
@@ -84,6 +98,8 @@ describe(TITLE, () => {
         assert.ok(keys({terminal: {ssh: {}}}).includes("POST ssh/authorized_keys"))
         assert.ok(!keys({auth: false, terminal: {ssh: {}}}).includes("POST ssh/authorized_keys"))
         assert.ok(!keys({auth: false, terminal: {ssh: {}}}).includes("POST auth/ticket"))
+        assert.ok(keys({apps: {chrome: {}}}).includes("WS app/chrome/inspect"))
+        assert.ok(!keys({auth: false, apps: {chrome: {}}}).includes("WS app/chrome/inspect"))
         assert.ok(keys({}).includes("GET slot/"))
         assert.deepEqual(keys({screen: {outputs: 0}}).filter(key => /slot|clipboard/.test(key)), [])
     })
@@ -150,7 +166,7 @@ describe(TITLE, () => {
 
         for (const endpoint of ENDPOINTS) {
             const command = cliOf(endpoint, VALUES)
-            if (!command) continue
+            if (!command || endpoint.method === "WS") continue
 
             // A command that reads its STDIN comes after the printf that gives it: printf %s <value> | npx wayuse ...
             const words = shellSplit(command)
@@ -167,9 +183,26 @@ describe(TITLE, () => {
         }
     })
 
+    it("shows for a WebSocket a command that sends the very message shown beside it", async t => {
+        const server = new WebSocketServer({host: "127.0.0.1", port: 0})
+        t.after(() => server.close())
+        await once(server, "listening")
+        const sent: unknown[] = []
+        server.on("connection", (ws, {url}) => ws.once("message", data => {
+            sent.push({path: url!.slice(1), body: JSON.parse(String(data))})
+            ws.close(1000)
+        }))
+
+        const {port} = server.address() as AddressInfo
+        const args = shellSplit(cliOf(find("WS app/chrome/inspect"), VALUES)!).slice(2)
+        const output = {write: (_: unknown, done?: () => void) => done?.()}
+        assert.equal(await runCLI(args, {env: {WAYUSE_URL: `http://127.0.0.1:${port}`, WAYUSE_JWT: "x"}, stdout: output, stderr: output}), 0)
+        assert.deepEqual(sent, [{path: "app/chrome/inspect", body: INSPECT}])
+    })
+
     it("lists no endpoint the server does not have", async () => {
         const server = createFakeServer({config: resolveConfig({apps: {chrome: {}, opencode: {}, vscode: {}}, terminal: {ssh: {}}}, "wayuse.config.ts")})
-        for (const endpoint of ENDPOINTS) {
+        for (const endpoint of ENDPOINTS.filter(({method}) => method !== "WS")) {
             const {method, path, body} = requestOf(endpoint, VALUES)
             const res = await server.fetch(new URL(path, "http://wayuse.test/"), {method, headers: {authorization: `Bearer ${server.jwt}`, "content-type": "application/json"}, body: body && JSON.stringify(body)})
             assert.notEqual(res.status, 404, keyOf(endpoint))
