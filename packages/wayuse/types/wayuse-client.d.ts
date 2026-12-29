@@ -309,7 +309,7 @@ export declare namespace WayuseClient {
 
     /** The body of POST /app/chrome/tab/:id/click. */
     interface ChromeClickRequest {
-        /** A pixel of the tab's capture.jpg, taken without a size. */
+        /** A pixel of the tab's capture.jpg, taken without a height. */
         x: number
         y: number
         /** In the notation of sway's bindsym: "button1" to "button3", with "shift+", "ctrl+", "mod1+" or "mod4+". Default: "button1". */
