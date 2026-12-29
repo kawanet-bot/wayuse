@@ -10,6 +10,7 @@ describe(TITLE, () => {
         assert.equal(mediaTypeOf(contentTypeOf({"Content-Type": "text/html; charset=utf-8"})), "text/html")
         assert.equal(mediaTypeOf(contentTypeOf({"content-type": "text/plain;charset=UTF-8"})), "text/plain")
         assert.equal(mediaTypeOf(contentTypeOf({})), "")
+        assert.equal(contentTypeOf({"content-type": ""}), undefined)
     })
 
     it("takes the headers asked for, one for each value", () => {

@@ -77,7 +77,7 @@ const bodyLinkOf = (message: WayuseClient.ChromeInspectMessage, bytes: Uint8Arra
     const {type, download} = bodyFileOf(message, bytes)
     const url = URL.createObjectURL(new Blob([bytes], {type}))
     bodyUrls.push(url)
-    const label = `${message.contentType?.split(";")[0] ?? "body"} · ${bytes.length.toLocaleString("en")} bytes`
+    const label = `${message.contentType?.split(";")[0] || "body"} · ${bytes.length.toLocaleString("en")} bytes`
     return download
         ? EN`<a class="body" href="${url}" download="${download}">Download ${label}</a>`
         : EN`<a class="body" href="${url}" target="_blank" rel="noopener">Open ${label}</a>`

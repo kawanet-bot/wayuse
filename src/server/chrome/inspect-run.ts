@@ -21,7 +21,7 @@ const msecOf = (sec: number): number => Math.floor(sec * 1000)
 
 export const contentTypeOf = (headers: HeaderMap): string | undefined => {
     const name = Object.keys(headers).find(name => name.toLowerCase() === "content-type")
-    return name && headers[name]
+    return (name && headers[name]) || undefined
 }
 
 /** The media type alone, without its charset. */
