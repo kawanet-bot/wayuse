@@ -538,6 +538,13 @@ a.button-sub {
   gap: 8px;
 }
 
+.api-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: 12px;
+}
+
 /* The request, the command and the response are read only. Editable fields stay white like an input. */
 textarea.api-editable {
   background: #fff;
@@ -696,6 +703,17 @@ textarea.api-editable {
   color: var(--muted);
   text-align: right;
   user-select: none;
+}
+
+/* The messages of a WebSocket, one below another */
+#response .message {
+  counter-reset: line;
+}
+
+#response .message + .message {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
 }
 
 #response .key { color: #4152b0; }

@@ -2,13 +2,15 @@
 
 import {HTML} from "html-ele"
 import {hasChrome} from "../config/features.ts"
-import {clearImage, control, fill, image, setStatus, showImage, showResponse, values} from "./api-controls.ts"
+import {clearImage, control, fill, image, setStatus, showImage, values} from "./api-controls.ts"
 import {type Endpoint, type Field, CLICKABLE, INPUTS, SELECTS, cliOf, endpointGroupsOf, endpointOfHash, endpointsFor, fieldsOf, hashOf, keyOf, requestOf} from "./api-endpoints.ts"
+import {createRunner} from "./api-run.ts"
 import {$, BASE, copyField, createConsoleClient, showHost} from "./console-client.ts"
 import {imagePixelOf} from "./console-util.ts"
 import {loadMenu} from "./menu.ts"
 
 const client = createConsoleClient()
+const runner = createRunner(client)
 
 const STORAGE_KEY = "wayuse:api"
 
@@ -56,8 +58,10 @@ const update = (): void => {
     $("method").dataset.method = endpoint.method
     $("path").textContent = BASE + endpoint.path
     $("note").textContent = endpoint.note
+    $("request-label").textContent = endpoint.method === "WS" ? "WebSocket" : "HTTP"
     // The full URL, to copy for another tool or another person: a pull-down's text cannot be selected.
-    const lines = [`${request.method} ${location.origin}${BASE}${request.path}`]
+    const url = request.method === "WS" ? client.wsUrlOf(request.path) : `${location.origin}${BASE}${request.path}`
+    const lines = [`${request.method} ${url}`]
     if (request.body) lines.push(JSON.stringify(request.body))
     control("request").value = lines.join("\n")
     control("cli").value = cliOf(endpoint, values()) ?? "(no command)"
@@ -80,36 +84,8 @@ const loadOptions = async (withChrome: boolean, screens = client.getSlots()): Pr
 let withChrome = false
 
 const run = async ({keepImage = false} = {}): Promise<void> => {
-    const endpoint = chosen()
-    const request = requestOf(endpoint, values())
-    const button = $<HTMLButtonElement>("run")
-    button.disabled = true
-    setStatus("...")
     if (!keepImage) clearImage()
-
-    const started = performance.now()
-    try {
-        if (request.refusal) throw new Error(request.refusal)
-        const init = request.body ? {method: request.method, headers: {"content-type": "application/json"}, body: JSON.stringify(request.body)} : {method: request.method}
-        const res = await client.fetch(request.path, init)
-        const mediaType = res.headers.get("content-type")?.split(";")[0]
-        setStatus(`${res.status} ${res.statusText} · ${Math.round(performance.now() - started)} ms`, res.ok, mediaType)
-
-        if (endpoint.shows === "image" && res.ok) {
-            const blob = await res.blob()
-            const field = CLICKABLE[endpoint.path]?.field
-            showImage(blob, endpoint.path, field && control(field).value)
-            // The picture is the response, so there is no text until a click on it.
-            $("response").hidden = true
-        } else {
-            showResponse(await res.text())
-        }
-    } catch (error) {
-        setStatus("ERROR", false)
-        showResponse(String(error))
-    } finally {
-        button.disabled = false
-    }
+    await runner.run(chosen(), requestOf(chosen(), values()))
 
     // A request may have opened or closed a tab, and the pull-downs follow.
     await loadOptions(withChrome).catch(error => console.warn(error))
@@ -174,7 +150,7 @@ const init = async (): Promise<void> => {
     })
     $("reload").addEventListener("click", () => void loadOptions(withChrome).then(update))
     $("copy").addEventListener("click", () => void copyField($<HTMLTextAreaElement>("cli"), $("copy-label")))
-    $("run").addEventListener("click", () => void run())
+    $("run").addEventListener("click", () => runner.stop() || void run())
     image().addEventListener("click", event => void clickImage(event))
 }
 

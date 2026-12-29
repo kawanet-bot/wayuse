@@ -20,6 +20,8 @@ Open Menu in the header to switch pages or return to Console Home. The menu list
 The address of API Tools names the endpoint on show, such as `/console/api/#!?method=PUT&endpoint=/app/chrome/tab/`. Share it to open the page with that endpoint chosen. No request is sent until you press Run.
 Without `method`, the first endpoint of the path is chosen: `#!?endpoint=/app/chrome/tab/` is `GET`. Leave out the path that a reverse proxy adds.
 
+Choose `WS /app/chrome/inspect` in API Tools to [inspect the network](chrome.md#inspect-the-network) of a tab. After you press Run, use the page in another window. Each message is shown below the one before, and a body of binary data is left out. Press Stop to end it earlier.
+
 Set `console: false` to serve only the API and leave `htdocs/` empty.
 
 The console stores the token in `localStorage` under `wayuse:jwt`.
@@ -134,4 +136,4 @@ The console is files and calls to the API, so another web server can serve it. T
 
 - A page takes everything ahead of `console/` in its own URL as the root of the API. `/some/prefix/console/monitor/` calls `/some/prefix/slot/`.
 - The API is on the origin of the pages. The server sends no CORS headers.
-- VNC and the terminal use [one-time tickets](tokens.md#the-server) to open WebSockets at `wayvnc/<slot>` and `run` under the same root.
+- The pages open WebSockets under the same root, such as `wayvnc/<slot>` and `run`, with [one-time tickets](tokens.md#the-server).
