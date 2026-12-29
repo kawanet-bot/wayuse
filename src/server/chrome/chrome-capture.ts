@@ -41,7 +41,7 @@ const checkShown = async (cdp: CDP, targetId: string): Promise<void> => {
 /**
  * A JPEG of what the tab shows, taken by CDP: the page alone, without Chrome's own tabs and address bar. With a height, the page has it until the capture is taken.
  */
-export const captureChromeTab = async ({cdpOrigin, holds}: Pick<ChromeDeps, "cdpOrigin" | "holds">, targetId: string, height: HeightRange | undefined, wait: Wait | undefined): Promise<Buffer> => {
+export const captureChromeTab = ({cdpOrigin, holds, withTab}: Pick<ChromeDeps, "cdpOrigin" | "holds" | "withTab">, targetId: string, height: HeightRange | undefined, wait: Wait | undefined): Promise<Buffer> => withTab(targetId, async () => {
     const capture = async ({cdp, sessionId, viewport}: Pick<ChromeHold, "cdp" | "sessionId"> & Partial<ChromeHold>): Promise<Buffer> => {
         if (height) {
             await checkShown(cdp, targetId)
@@ -72,4 +72,4 @@ export const captureChromeTab = async ({cdpOrigin, holds}: Pick<ChromeDeps, "cdp
         const {sessionId} = await cdp.send("Target.attachToTarget", {targetId, flatten: true})
         return capture({cdp, sessionId})
     })
-}
+})
