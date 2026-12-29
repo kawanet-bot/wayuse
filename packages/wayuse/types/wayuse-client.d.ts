@@ -303,7 +303,10 @@ export declare namespace WayuseClient {
     interface ChromeInspectRequest {
         /** The id of the tab. */
         tab: string
-        /** Only the requests to these URLs. In this and in the other patterns, * stands for any characters and case does not matter. Default: every request. */
+        /**
+         * Only the requests to these URLs. The query of a URL is left out, unless the pattern has a "?". Default: every request.
+         * In this and in the other patterns, * stands for any characters and case does not matter.
+         */
         url?: string[]
         /** The names of the headers to send. Default: none. */
         header?: string[]
