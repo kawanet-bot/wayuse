@@ -20,7 +20,17 @@ Open Menu in the header to switch pages or return to Console Home. The menu list
 The address of API Tools names the endpoint on show, such as `/console/api/#!?method=PUT&endpoint=/app/chrome/tab/`. Share it to open the page with that endpoint chosen. No request is sent until you press Run.
 Without `method`, the first endpoint of the path is chosen: `#!?endpoint=/app/chrome/tab/` is `GET`. Leave out the path that a reverse proxy adds.
 
-Choose `WS /app/chrome/inspect` in API Tools to [inspect the network](chrome.md#inspect-the-network) of a tab. After you press Run, use the page in another window. Each message is shown below the one before, and a body of binary data is left out. Press Stop to end it earlier.
+Choose `WS /app/chrome/inspect` in API Tools to [inspect the network](chrome.md#inspect-the-network) of a tab. After you press Run, use the page in another window. Each message is shown below the one before. Press Stop to end it earlier.
+
+A body that you choose with `req` or `res` is a link below its message:
+
+| Body | Link |
+|---|---|
+| JSON, or a picture such as JPEG and PNG | Opens in a new tab. |
+| Other text, such as HTML and SVG | Opens in a new tab as plain text, so no script in it runs. |
+| Other binary data | Downloads as a file, such as `0003-response.woff2` for the request `3`. |
+
+Text is read as UTF-8. The links work until the next Run.
 
 Set `console: false` to serve only the API and leave `htdocs/` empty.
 
