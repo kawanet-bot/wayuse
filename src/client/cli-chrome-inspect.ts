@@ -7,6 +7,7 @@ import {messageBlockOf} from "./inspect-lines.ts"
 /** The options of chrome inspect besides --tab. */
 export interface InspectValues {
     time?: string
+    "max-count"?: string
     url?: string[]
     header?: string[]
     query?: string[]
@@ -14,11 +15,11 @@ export interface InspectValues {
     res?: string[]
 }
 
-const timeOf = (time: string | undefined): number | undefined => {
-    if (time == null) return
+const numberOf = (value: string | undefined, usage: string): number | undefined => {
+    if (value == null) return
     // Of more digits, a number may be Infinity, which JSON does not have.
-    if (!/^\d{1,15}$/.test(time)) throw new UsageError(`--time takes milliseconds: ${time}`)
-    return Number(time)
+    if (!/^\d{1,15}$/.test(value)) throw new UsageError(`${usage}: ${value}`)
+    return Number(value)
 }
 
 /**
@@ -27,8 +28,9 @@ const timeOf = (time: string | undefined): number | undefined => {
 export const runInspect = async (client: WayuseClient.Client, tabIdOf: () => Promise<string>, values: InspectValues, io: CLIIO): Promise<number> => {
     const {url, header, req, res} = values
     const query = matcherOf(values.query ?? [])
-    const time = timeOf(values.time)
-    const request: WayuseClient.ChromeInspectRequest = {tab: await tabIdOf(), url, header, req, res, time}
+    const time = numberOf(values.time, "--time takes milliseconds")
+    const maxCount = numberOf(values["max-count"], "--max-count takes a number")
+    const request: WayuseClient.ChromeInspectRequest = {tab: await tabIdOf(), url, header, req, res, time, maxCount}
 
     let end: (reason?: string) => void
     const ended = new Promise<string | undefined>(resolve => {

@@ -34,6 +34,7 @@ const OPTIONS = {
     tab: {type: "string"},
     button: {type: "string"},
     time: {type: "string"},
+    "max-count": {type: "string"},
     url: {type: "string", multiple: true},
     header: {type: "string", multiple: true},
     query: {type: "string", multiple: true},

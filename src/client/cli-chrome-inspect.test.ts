@@ -121,13 +121,27 @@ describe(TITLE, () => {
         assert.deepEqual(lines(), [`${at(1)} 0001 GET https://example.com/events`, `${at(2)} 0001 < HTTP/1.1 200 OK`])
     })
 
+    it("ends with the response of the one request it waits for", async t => {
+        const {run, started, request, response, lines} = await setup(t)
+        const code = run(["--url", "*/login*", "--max-count", "1"])
+        await started()
+        request("A", 1, "GET", "https://example.com/")
+        response("A", 2)
+        request("B", 3, "POST", "https://example.com/login")
+        response("B", 4)
+        assert.equal(await code, 0)
+        assert.deepEqual(lines(), [`${at(3)} 0002 POST https://example.com/login`, `${at(4)} 0002 < HTTP/1.1 200 OK`])
+    })
+
     it("refuses wrong arguments before any request", async t => {
         const {run, requests, stderr} = await setup(t)
-        for (const args of [["--time", "1.5"], ["--time", "load"], ["--time", ""], ["--time", "9".repeat(400)], ["https://example.com/"], ["--format", "json"]]) {
+        for (const args of [["--time", "1.5"], ["--time", "load"], ["--time", ""], ["--time", "9".repeat(400)], ["--max-count", "-1"], ["--max-count", "all"], ["https://example.com/"], ["--format", "json"]]) {
             assert.equal(await run(args), 95, args.join(" "))
         }
         assert.deepEqual(requests, [])
-        assert.match(stderr(), /--time takes milliseconds: 1\.5\n/)
+        const text = stderr()
+        assert.match(text, /--time takes milliseconds: 1\.5\n/)
+        assert.match(text, /--max-count takes a number: all\n/)
     })
 
     it("tells why the server closed it", async t => {

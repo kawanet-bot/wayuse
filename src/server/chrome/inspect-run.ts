@@ -61,22 +61,39 @@ const responseBodyOf = async (cdp: CDP, {requestId, finished}: Exchange): Promis
         .then(({body, base64Encoded}) => bodyOf(body, base64Encoded), () => ({body: false}))
 }
 
-/** Sends the exchanges that the request chooses. */
-const createSender = (cdp: CDP, request: InspectRequest, send: (message: InspectMessage, bytes?: Buffer) => void): ExchangeHandlers & {flush(): Promise<void>} => {
+/** Sends the exchanges that the request chooses, and no more once it has called onFull. */
+const createSender = (cdp: CDP, request: InspectRequest, send: (message: InspectMessage, bytes?: Buffer) => void, onFull: () => void): ExchangeHandlers & {flush(): Promise<void>} => {
     const url = matcherOf(request.url ?? ["*"])
     const header = matcherOf(request.header ?? [])
     const req = matcherOf(request.req ?? [])
     const res = matcherOf(request.res ?? [])
 
+    let left = request.maxCount ?? Infinity
+    const counted = new WeakSet<Exchange>()
+    const sendLeft = (message: InspectMessage, bytes?: Buffer) => {
+        if (left) send(message, bytes)
+    }
+    // An exchange may fail after its response, and counts once all the same.
+    const count = (exchange: Exchange, message: InspectMessage) => {
+        if (!left || message.request || counted.has(exchange)) return
+        counted.add(exchange)
+        if (!--left) onFull()
+    }
+
     // A body takes a while to come, and the messages of one exchange keep their order all the same.
     const tasks = new Map<Exchange, Promise<void>>()
     const queue = (exchange: Exchange, message: InspectMessage, body?: Promise<Body>) => {
         const before = tasks.get(exchange)
-        if (!before && !body) return send(message)
+        if (!before && !body) {
+            sendLeft(message)
+            return count(exchange, message)
+        }
 
         const task = Promise.all([body, before]).then(([body]) => {
-            send({...message, body: body?.body}, body?.bytes)
-            if (tasks.get(exchange) === task) tasks.delete(exchange)
+            sendLeft({...message, body: body?.body}, body?.bytes)
+            if (tasks.get(exchange) !== task) return
+            tasks.delete(exchange)
+            count(exchange, message)
         })
         tasks.set(exchange, task)
     }
@@ -113,7 +130,7 @@ const watch = (cdp: CDP, sessionId: string): Promise<unknown>[] => [
 ]
 
 /**
- * Sends the requests of a tab and their responses as they come, until the time is up, the tab closes or the client leaves.
+ * Sends the requests of a tab and their responses as they come, until there are enough, the time is up, the tab closes or the client leaves.
  */
 export const runInspect = async (ws: WebSocket, request: InspectRequest, cdpOrigin: string): Promise<void> => {
     let end: (error?: Error) => void
@@ -133,7 +150,7 @@ export const runInspect = async (ws: WebSocket, request: InspectRequest, cdpOrig
     try {
         const targetId = request.tab
         await checkTarget(cdp, targetId)
-        const sender = createSender(cdp, request, send)
+        const sender = createSender(cdp, request, send, () => end())
         const exchanges = createExchanges(sender)
         const stops = exchanges.names.map(name => cdp.on(`Network.${name}`, (params, sessionId) => exchanges.event(name, params, sessionId)))
 

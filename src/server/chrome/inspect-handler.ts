@@ -29,6 +29,12 @@ const checkPatterns = (name: string, value: unknown): string[] | undefined => {
     return value
 }
 
+const checkInteger = (name: string, value: unknown, max: number): number | undefined => {
+    if (value == null) return
+    if (!Number.isInteger(value) || (value as number) < 1 || (value as number) > max) throw new HttpError(400, `Invalid ${name}: ${value} (1 to ${max})`)
+    return value as number
+}
+
 const requestOf = (text: string): InspectRequest => {
     let body: Partial<Record<keyof InspectRequest, unknown>>
     try {
@@ -36,17 +42,15 @@ const requestOf = (text: string): InspectRequest => {
     } catch {
         throw new HttpError(400, "Invalid request")
     }
-    const {tab, url, header, req, res, time} = body
-    if (time != null && !(Number.isInteger(time) && (time as number) >= 1 && (time as number) <= TIME_MAX_MSEC)) {
-        throw new HttpError(400, `Invalid time: ${time} (1 to ${TIME_MAX_MSEC})`)
-    }
+    const {tab, url, header, req, res, time, maxCount} = body
     return {
         tab: checkTabId(String(tab)),
         url: checkPatterns("url", url),
         header: checkPatterns("header", header),
         req: checkPatterns("req", req),
         res: checkPatterns("res", res),
-        time: time as number | undefined,
+        time: checkInteger("time", time, TIME_MAX_MSEC),
+        maxCount: checkInteger("maxCount", maxCount, Number.MAX_SAFE_INTEGER),
     }
 }
 

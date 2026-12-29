@@ -83,6 +83,7 @@ Use `wait` to capture a page after it loads, or to follow the navigation after a
 | Request | Where | The event is of |
 |---|---|---|
 | `GET /app/chrome/tab/:id`, `capture.jpg`, `capture.html` | `?wait=load` | the current page, including events that already fired. |
+| `PUT`, `POST /app/chrome/tab/` | `"wait": "load"` in the body | the page it opens. |
 | `POST .../click`, `POST .../evaluate` | `"wait": "load"` in the body | the next navigation triggered by the action. |
 
 Chrome sends each event once per page load. When a click changes the page without a navigation, give milliseconds instead:
@@ -100,7 +101,8 @@ npx wayuse chrome open https://example.com/ --wait networkAlmostIdle --wait 3000
 The first to come ends the wait, and either one is a success. A page that needs more than 10 seconds takes a longer time, such as `--wait load --wait 30000`.
 
 - In a query, repeat it: `?wait=networkAlmostIdle&wait=3000`. In a body, give a list: `"wait": ["networkAlmostIdle", 3000]`.
-- For `open`, the time begins as the page starts to come in. For `click` and `eval`, it begins after the action.
+- For `open`, the time begins as the page starts to come in. A site that does not answer in 10 seconds is an error.
+- For `click` and `eval`, the time begins after the action.
 - The `document.readyState` of a tab tells how far its page has loaded.
 
 ## COOKIES
@@ -152,12 +154,21 @@ A line has the time, the number of the request, and what it is about. The line o
 | `--header <name>` | These headers, as `> name: value` of the request and `< name: value` of the response. |
 | `--req <type>` | The body of a request of this `Content-Type`, such as `application/json`. |
 | `--res <type>` | The body of a response of this `Content-Type`. |
-| `--time <msec>` | Ends after these milliseconds. Without it, press Ctrl-C or close the tab. |
+| `--time <msec>` | Ends after these milliseconds. |
+| `--max-count <n>` | Ends once this many of the requests have a response or have failed. |
 
 - `*` stands for any characters, and case does not matter. Quote it, as in `--url '*/api/*'`. Repeat an option to give another pattern.
 - A URL is compared as a whole with its query, so `--url '*/login*'` finds `/login?next=1` too.
 - A body is printed as UTF-8. Binary data is shown as its size alone.
 - With `auth: false`, `inspect` is unavailable.
+
+Without `--time` and `--max-count`, press Ctrl-C or close the tab. With both, the first to come ends it. To wait for the response of one request:
+
+```sh
+npx wayuse chrome inspect --url '*/api/login*' --max-count 1 --time 30000
+```
+
+A redirect counts as a response too.
 
 To record a page from its first request, open an empty tab, start `inspect`, and then go to the page:
 
@@ -179,7 +190,7 @@ Chrome does not report everything:
 A program can have the same from `ws://<host>/app/chrome/inspect`. It sends what it wants in the first message, as text. All but `tab` may be left out:
 
 ```json
-{"tab": "<id>", "url": ["*/api/*"], "header": ["set-cookie"], "req": ["*"], "res": ["application/json"], "time": 10000}
+{"tab": "<id>", "url": ["*/api/*"], "header": ["set-cookie"], "req": ["*"], "res": ["application/json"], "time": 10000, "maxCount": 1}
 ```
 
 The server then sends what happens, as text. `time` is in milliseconds, and `no` is the number of the request:
@@ -199,7 +210,7 @@ The server closes the WebSocket with one of these codes:
 
 | Code | Reason |
 |---|---|
-| `1000` | The time is up, or the tab has closed. |
+| `1000` | There are as many responses as `maxCount`, the time is up, or the tab has closed. |
 | `1008` | The first message is wrong, or there is no such tab. |
 | `1011` | Chrome is not running, or it has gone away. |
 
