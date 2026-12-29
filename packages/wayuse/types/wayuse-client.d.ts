@@ -317,14 +317,16 @@ export declare namespace WayuseClient {
         maxCount?: number
     }
 
-    /** A message of the WebSocket at /app/chrome/inspect, as text, from the server. It has one of start, request, response and failure. */
+    /** A message of the WebSocket at /app/chrome/inspect, as text, from the server. It has one of start, end, request, response and failure. */
     interface ChromeInspectMessage {
         /** When it happened, in milliseconds since the epoch. */
         time: number
-        /** The number of the request, from 1. The start has 0. */
+        /** The number of the request, from 1. The start and the end have 0. */
         no: number
         /** The recording has begun, on the page of this URL. The fragment is left out. */
         start?: {url: string}
+        /** The recording has ended, and why: "time 5000", "max-count 1", or "detachedFromTarget" as the tab closes. It is a text to show, and more may be added. */
+        end?: {reason: string}
         request?: {
             method: string
             url: string

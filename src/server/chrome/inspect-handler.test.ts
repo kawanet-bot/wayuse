@@ -31,6 +31,7 @@ describe(TITLE, () => {
         assert.deepEqual(sent.filter(line => line.startsWith("page")), ["page Network.enable", "page Target.setAutoAttach"])
         closeTab()
         assert.equal(await closed, "1000")
+        assert.deepEqual((received.at(-1) as Message).end, {reason: "detachedFromTarget"})
         await waitFor(() => connections() === 0)
         assert.equal(connections(), 0)
     })
@@ -43,7 +44,7 @@ describe(TITLE, () => {
         event("Network.loadingFinished", {requestId: "A"})
         closeTab()
         assert.equal(await closed, "1000")
-        assert.deepEqual(received.slice(1), [
+        assert.deepEqual(received.slice(1, -1), [
             {time: EPOCH + 1000, no: 1, request: {method: "POST", url: "https://example.com/api?token=1", headers: []}},
             {time: EPOCH + 2000, no: 1, response: {status: 200, statusText: "OK", protocol: "http/1.1", headers: []}},
         ])
@@ -84,7 +85,7 @@ describe(TITLE, () => {
         event("Network.loadingFailed", {requestId: "A", timestamp: 2, errorText: "net::ERR_CONNECTION_REFUSED"})
         closeTab()
         await closed
-        assert.deepEqual(received.at(-1), {time: EPOCH + 2000, no: 1, failure: "net::ERR_CONNECTION_REFUSED"})
+        assert.deepEqual(received.at(-2), {time: EPOCH + 2000, no: 1, failure: "net::ERR_CONNECTION_REFUSED"})
     })
 
     it("watches a frame and a worker before they go on, and asks the session that has the body", async t => {
@@ -103,16 +104,16 @@ describe(TITLE, () => {
     })
 
     it("sends what is left as the time is up", async t => {
-        const {started, received, closed, request, response} = await setup(t, {tab: TAB.id, res: ["*"], time: 200})
+        const {started, received, closed, request, response} = await setup(t, {tab: TAB.id, res: ["*"], time: 200, maxCount: 2})
         await started()
         request("A", 1, "GET", "https://example.com/events")
         response("A", 2)
         assert.equal(await closed, "1000")
-        assert.deepEqual((received as Message[]).map(({no, body}) => [no, body]), [[0, undefined], [1, undefined], [1, undefined]])
+        assert.deepEqual((received as Message[]).map(({no, body, end}) => [no, body, end?.reason]), [[0, undefined, undefined], [1, undefined, undefined], [1, undefined, undefined], [0, undefined, "time 200"]])
     })
 
     it("ends at the last of the responses asked for, and counts a failure too", async t => {
-        const {started, received, closed, request, response, event, connections} = await setup(t, {tab: TAB.id, url: ["*/api/*"], maxCount: 3})
+        const {started, received, closed, request, response, event, connections} = await setup(t, {tab: TAB.id, url: ["*/api/*"], time: 60000, maxCount: 3})
         await started()
         request("other", 1, "GET", "https://example.com/other")
         response("other", 2)
@@ -127,6 +128,7 @@ describe(TITLE, () => {
         assert.equal(await closed, "1000")
         const answers = (received as Message[]).filter(({response, failure}) => response || failure)
         assert.deepEqual(answers.map(({no, failure}) => [no, failure]), [[3, undefined], [3, "net::ERR_ABORTED"], [2, "net::ERR_FAILED"], [5, undefined]])
+        assert.deepEqual((received.at(-1) as Message).end, {reason: "max-count 3"})
         await waitFor(() => connections() === 0)
         assert.equal(connections(), 0)
     })
@@ -140,7 +142,7 @@ describe(TITLE, () => {
         response("B", 4)
         event("Network.loadingFinished", {requestId: "B"})
         assert.equal(await closed, "1000")
-        assert.deepEqual(received.slice(1).map(message => (typeof message === "string" ? message : [message.no, message.body])), [[1, undefined], [2, undefined], [2, true], "[answer]"])
+        assert.deepEqual(received.slice(1, -1).map(message => (typeof message === "string" ? message : [message.no, message.body])), [[1, undefined], [2, undefined], [2, true], "[answer]"])
     })
 
     it("counts each response of a redirect", async t => {

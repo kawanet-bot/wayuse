@@ -35,6 +35,10 @@ describe(TITLE, () => {
         assert.equal(bodyBlockOf(0, 7, "<", undefined), "1970-01-01T00:00:00.000Z 0007 < (no body)\n")
     })
 
+    it("prints why it has ended as the server tells it", () => {
+        assert.equal(messageBlockOf({time: 0, no: 0, end: {reason: "a later reason"}}, matcherOf([])), "1970-01-01T00:00:00.000Z 0000 (end) a later reason\n")
+    })
+
     it("begins every line with the time and the number, and lets no control character through", () => {
         const time = Date.UTC(2026, 0, 2, 3, 4, 5, 60)
         assert.equal(blockOf(time, 7, ["? a=1", "? b=\x1b[2J\n"]), "2026-01-02T03:04:05.060Z 0007 ? a=1\n2026-01-02T03:04:05.060Z 0007 ? b=%1B[2J%0A\n")

@@ -40,10 +40,11 @@ export const bodyBlockOf = (time: number, no: number, mark: "<" | ">", bytes: Ui
 }
 
 /** What a message is printed as, with the bytes of its body. The parameters of the query are chosen here, and the server has chosen the rest. */
-export const messageBlockOf = ({time, no, start, request, response, failure, body}: InspectMessage, query: Matcher, bytes?: Uint8Array): string => {
+export const messageBlockOf = ({time, no, start, end, request, response, failure, body}: InspectMessage, query: Matcher, bytes?: Uint8Array): string => {
     const mark = request ? ">" : "<"
     const lines: string[] = []
     if (start) lines.push(requestLineOf("(start)", start.url))
+    if (end) lines.push(`(end) ${end.reason}`)
     if (request) lines.push(requestLineOf(request.method, request.url), ...queryLinesOf(request.url, query))
     if (response) lines.push(statusLineOf(response))
     for (const [name, value] of (request ?? response)?.headers ?? []) lines.push(`${mark} ${name}: ${value}`)
