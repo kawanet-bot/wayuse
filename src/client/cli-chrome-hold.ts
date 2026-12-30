@@ -5,6 +5,7 @@ import {openRequestSocket} from "./request-socket.ts"
 
 /** The options of chrome open that --hold-window alone takes. What they set ends with the command. */
 export interface HoldValues {
+    tab?: string
     viewport?: string
     "user-agent"?: string
     "max-time"?: string
@@ -19,7 +20,7 @@ const viewportOf = (viewport: string | undefined): WayuseClient.ChromeViewport |
 
 /** Refuses the options that would have no effect once the command has ended. */
 export const checkNotHeld = (values: HoldValues): void => {
-    const names = ["viewport", "user-agent", "max-time"] as const
+    const names = ["tab", "viewport", "user-agent", "max-time"] as const
     const name = names.find(name => values[name] != null)
     if (name) throw new UsageError(`chrome open takes --${name} with --hold-window alone`)
 }
@@ -30,6 +31,7 @@ export const checkNotHeld = (values: HoldValues): void => {
 export const runHold = async (client: WayuseClient.Client, open: WayuseClient.ChromeOpenRequest, values: HoldValues, io: CLIIO): Promise<number> => {
     const request: WayuseClient.ChromeHoldRequest = {
         ...open,
+        tab: values.tab,
         viewport: viewportOf(values.viewport),
         userAgent: values["user-agent"],
         maxTime: numberOf(values["max-time"], "--max-time takes milliseconds"),

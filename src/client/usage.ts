@@ -55,12 +55,12 @@ const COMMANDS = {
                     [--new-window] [--wait <event|msec>]...
                                   open the URL full screen, replacing all windows on the slot
                                   --new-window keeps existing windows and applies --size to the new one
-  chrome open <url> --hold-window [--viewport <width>x<height>[x<scale>]] [--user-agent <text>]
-                    [--max-time <msec>] [--slot <slot>] [--size <width>x<height>]
-                    [--context temporary] [--wait <event|msec>]...
+  chrome open <url> --hold-window [--tab <@name>] [--viewport <width>x<height>[x<scale>]]
+                    [--user-agent <text>] [--max-time <msec>] [--slot <slot>]
+                    [--size <width>x<height>] [--context temporary] [--wait <event|msec>]...
                                   open a new window, print its tab and keep running
                                   the window closes as the command ends, at --max-time at the latest
-                                  --viewport and --user-agent are those of the tab until then
+                                  --tab, --viewport and --user-agent are those of the tab until then
   chrome show [--tab <id>] [--wait <event|msec>]...
                                   show tab details
   chrome close [--tab <id>]       close a tab
@@ -92,6 +92,7 @@ const COMMANDS = {
                                   each takes * as a wildcard, e.g. --url '*/api/*' --res '*'
                                   -o saves the bodies in a directory, and prints their names instead
   --slot defaults to the first screen. Omit --tab when only one tab is open.
+  --tab takes the id of a tab, or the name that --hold-window gives it, e.g. @phone.
   --wait accepts a CDP event such as load or networkAlmostIdle, or milliseconds.
   Repeat it to wait for the first of them, e.g. --wait networkAlmostIdle --wait 3000.
   For open, click and eval, the event is of the resulting navigation.

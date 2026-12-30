@@ -56,7 +56,7 @@ An image built with `apps.chrome` also has these. See [Chrome](chrome.md) for th
 | `GET /app/chrome/tab/` | The state of every tab, as `{"data": [...]}`. |
 | `PUT /app/chrome/tab/` | Shows the URL full screen, and closes every other window on the slot. With a size, the screen changes to it. Returns the new tab. |
 | `POST /app/chrome/tab/` | Opens the URL in a new window, and keeps the others on the slot. With a size, the window opens at it. Returns the new tab. |
-| `GET /app/chrome/tab/:id` | The state of one tab: its URL and title, its window, and `document.readyState`. |
+| `GET /app/chrome/tab/:id` | The state of one tab: its URL and title, its window, and `document.readyState`. `:id` is the id of a tab, or [the name](chrome.md#hold-a-window) of a held one. |
 | `DELETE /app/chrome/tab/:id` | Closes the tab, and returns it as it was. |
 | `GET /app/chrome/tab/:id/capture.jpg` | A JPEG of what the tab shows, or of [a long page](chrome.md#capture-a-long-page) as a whole. |
 | `GET /app/chrome/tab/:id/capture.html` | The tab's DOM as it is now, as HTML lightened by [html-slim](https://github.com/kawanet/html-slim): no scripts, styles or comments. Structured data (`application/ld+json`) stays. |
