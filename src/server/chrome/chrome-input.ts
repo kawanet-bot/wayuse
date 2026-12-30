@@ -20,12 +20,9 @@ export const clickChromeTab = (cdpOrigin: string, targetId: string, {x, y, butto
     const {sessionId} = await cdp.send("Target.attachToTarget", {targetId, flatten: true})
     try {
         const click = async () => {
-            const expression = "({visibilityState: document.visibilityState, width: innerWidth, height: innerHeight})"
-            const {result} = await cdp.send("Runtime.evaluate", {expression, returnByValue: true}, sessionId)
-            const {visibilityState, width, height} = result.value
+            const {result} = await cdp.send("Runtime.evaluate", {expression: "document.visibilityState", returnByValue: true}, sessionId)
+            const visibilityState = result.value
             if (visibilityState !== "visible") throw new HttpError(409, `Tab is ${visibilityState}: ${targetId}`)
-
-            if (x >= width || y >= height) throw new HttpError(400, `Out of tab: ${x},${y} (${width}x${height})`)
 
             const point = {x, y, modifiers}
             await cdp.send("Input.dispatchMouseEvent", {type: "mouseMoved", ...point}, sessionId)

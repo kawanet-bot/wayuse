@@ -85,9 +85,10 @@ describe(TITLE, () => {
         assert.throws(() => resolveClickRequest({x: 1, y: 2, wait: "a b"}), status(400, /Invalid wait/))
     })
 
-    it("takes a fraction of a pixel, and refuses a click without coordinates and a button CDP has none for", () => {
+    it("takes any point, and refuses a click without coordinates and a button CDP has none for", () => {
         assert.deepEqual(resolveClickRequest({x: 81.5, y: 0.25}), {x: 81.5, y: 0.25, button: "left", buttons: 1, modifiers: 0})
-        for (const body of [undefined, {x: 1}, {x: -1, y: 0}, {x: 0, y: -0.5}, {x: "1", y: 0}]) {
+        assert.deepEqual(resolveClickRequest({x: -20, y: 9000}), {x: -20, y: 9000, button: "left", buttons: 1, modifiers: 0})
+        for (const body of [undefined, {x: 1}, {x: "1", y: 0}, {x: 0, y: Infinity}]) {
             assert.throws(() => resolveClickRequest(body), status(400, /^Invalid [xy]/), JSON.stringify(body))
         }
         for (const button of ["button4", "button", "l", 1]) {
