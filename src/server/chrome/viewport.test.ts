@@ -1,8 +1,7 @@
 import assert from "node:assert/strict"
 import {describe, it} from "node:test"
 import {HttpError} from "../http-error.ts"
-import type {CDP} from "./cdp.ts"
-import {checkHeight, checkViewport, stretchPage} from "./viewport.ts"
+import {checkHeight, checkViewport, clipPage, type PageLayout} from "./viewport.ts"
 
 const TITLE = "server/chrome/viewport.test.ts"
 
@@ -33,21 +32,27 @@ describe(TITLE, () => {
         for (const height of ["", "0", "319", "-319", "1920-960", "960-16385", "320-640-960", "960.5", "tall"]) assert.throws(() => range(height), status(400, /^Invalid height/), height)
     })
 
-    it("gives the page its own height within the range, and within the pixels of its picture", async () => {
-        const heightsOf = async (height: string, scale: number, pageHeight: number) => {
-            const heights: number[] = []
-            const send = async (method: string, params: {height?: number} = {}) => {
-                if (method === "Runtime.evaluate") return {result: {value: pageHeight / 400}}
-                heights.push(params.height!)
-            }
-            await stretchPage({send} as unknown as CDP, "page", {width: 400, height: 800, scale, mobile: true}, checkHeight(height)!)
-            return heights
-        }
-        assert.deepEqual(await heightsOf("960", 1, 1500), [960])
-        assert.deepEqual(await heightsOf("960-1920", 1, 1500), [960, 1500])
-        assert.deepEqual(await heightsOf("960-1920", 1, 700), [960, 960])
-        assert.deepEqual(await heightsOf("960-1920", 1, 5000), [960, 1920])
-        assert.deepEqual(await heightsOf("960-", 2, 9000), [960, 8192])
-        await assert.rejects(heightsOf("9000", 2, 1500), status(400, /^Invalid height: 9000 \(320 to 8192\)/))
+    it("clips the rest of the page within the range, and within the pixels of its picture", () => {
+        const heightOf = (height: string, page: Partial<PageLayout>) => clipPage({left: 0, top: 0, width: 400, height: 800, scale: 1, pageHeight: 1500, ...page}, checkHeight(height)!).clip.height
+        assert.equal(heightOf("960", {}), 960)
+        assert.equal(heightOf("960-1920", {}), 1500)
+        assert.equal(heightOf("960-1920", {top: 300}), 1200)
+        assert.equal(heightOf("960-1920", {pageHeight: 700}), 960)
+        assert.equal(heightOf("960-1920", {pageHeight: 5000}), 1920)
+        assert.equal(heightOf("960-", {pageHeight: 9000, scale: 2}), 8192)
+        assert.throws(() => heightOf("9000", {scale: 2}), status(400, /^Invalid height: 9000 \(320 to 8192\)/))
+    })
+
+    it("goes beyond the viewport only for what is not on the screen", () => {
+        const page = {left: 10, top: 300, width: 400, height: 800, scale: 1, pageHeight: 1500}
+        assert.deepEqual(clipPage(page, checkHeight("800")!), {clip: {x: 10, y: 300, width: 400, height: 800, scale: 1}, captureBeyondViewport: false})
+        assert.deepEqual(clipPage(page, checkHeight("801")!), {clip: {x: 10, y: 300, width: 400, height: 801, scale: 1}, captureBeyondViewport: true})
+    })
+
+    it("takes the whole width of a page that is shrunk to the viewport", () => {
+        const page = {left: 0, top: 1000, width: 1000, height: 2125, scale: 2, pageHeight: 6000}
+        const viewport = {width: 400, height: 850}
+        assert.deepEqual(clipPage(page, checkHeight("600")!, viewport), {clip: {x: 0, y: 1000, width: 1000, height: 1500, scale: 0.4}, captureBeyondViewport: false})
+        assert.deepEqual(clipPage(page, checkHeight("960-")!, viewport), {clip: {x: 0, y: 1000, width: 1000, height: 5000, scale: 0.4}, captureBeyondViewport: true})
     })
 })

@@ -50,24 +50,35 @@ export const checkHeight = (height: string | undefined): HeightRange | undefined
 export const setViewport = (cdp: CDP, sessionId: string, {width, height, scale, mobile}: Viewport): Promise<unknown> =>
     cdp.send("Emulation.setDeviceMetricsOverride", {width, height, deviceScaleFactor: scale, mobile}, sessionId)
 
-// A narrow window is still no phone.
-const WINDOW_VIEWPORT = "({width: innerWidth, height: innerHeight, scale: devicePixelRatio, mobile: false})"
+/** What a page shows in its own pixels, and how tall it is. */
+export interface PageLayout {
+    left: number
+    top: number
+    width: number
+    height: number
+    scale: number
+    pageHeight: number
+}
 
-/** The viewport of a page that has none set: the window's. */
-export const windowViewport = async (cdp: CDP, sessionId: string): Promise<Viewport> =>
-    (await cdp.send("Runtime.evaluate", {expression: WINDOW_VIEWPORT, returnByValue: true}, sessionId)).result.value
+const PAGE_LAYOUT = "({left: scrollX, top: scrollY, width: innerWidth, height: innerHeight, scale: devicePixelRatio, pageHeight: Math.max(document.body?.scrollHeight ?? 0, document.documentElement?.scrollHeight ?? 0)})"
 
-// A page without a viewport of its own is laid out wider than a phone, and shrunk to its width.
-const PAGE_HEIGHT = "Math.max(document.body?.scrollHeight ?? 0, document.documentElement?.scrollHeight ?? 0) / innerWidth"
+export const readLayout = async (cdp: CDP, sessionId: string): Promise<PageLayout> =>
+    (await cdp.send("Runtime.evaluate", {expression: PAGE_LAYOUT, returnByValue: true}, sessionId)).result.value
 
-/** Gives the page the height that the range has for it. */
-export const stretchPage = async (cdp: CDP, sessionId: string, viewport: Viewport, {minHeight, maxHeight}: HeightRange): Promise<void> => {
-    const max = Math.floor(MAX_SIDE / viewport.scale)
-    const resize = (height: number) => setViewport(cdp, sessionId, {...viewport, height})
+export const scrollPage = (cdp: CDP, sessionId: string, {left, top}: PageLayout): Promise<unknown> =>
+    cdp.send("Runtime.evaluate", {expression: `scrollTo({left: ${left}, top: ${top}, behavior: "instant"})`}, sessionId)
 
-    await resize(checkInteger("height", minHeight, MIN_SIDE, max))
-    if (minHeight === maxHeight) return
+/** The parameters of a capture from where the page is scrolled to, as tall as the range has for the rest of the page. */
+export const clipPage = (page: PageLayout, {minHeight, maxHeight}: HeightRange, shown: Pick<Viewport, "width" | "height"> = page) => {
+    // A page without a viewport of its own is laid out wider than a phone, and shrunk to its width.
+    const zoom = shown.width / page.width
+    const max = Math.floor(MAX_SIDE / page.scale)
+    const min = checkInteger("height", minHeight, MIN_SIDE, max)
+    const height = Math.min(maxHeight, max, Math.max(min, Math.ceil((page.pageHeight - page.top) * zoom)))
 
-    const {result} = await cdp.send("Runtime.evaluate", {expression: PAGE_HEIGHT, returnByValue: true}, sessionId)
-    await resize(Math.min(maxHeight, max, Math.max(minHeight, Math.ceil(result.value * viewport.width))))
+    return {
+        clip: {x: page.left, y: page.top, width: page.width, height: height / zoom, scale: zoom},
+        // Chrome resizes the page for a moment for it.
+        captureBeyondViewport: height > shown.height,
+    }
 }
