@@ -2,9 +2,7 @@ import {HttpError} from "../http-error.ts"
 import {withTimeout} from "../utils/with-timeout.ts"
 import {type CDP, checkTarget, withCDP} from "./cdp.ts"
 import type {ChromeHold} from "./chrome-hold.ts"
-import type {Wait} from "./chrome-request.ts"
 import {type ChromeDeps, getTabState} from "./chrome-tab.ts"
-import {waitForLoad} from "./chrome-wait.ts"
 import {slimHtml} from "./html-slim.ts"
 import {clipPage, type HeightRange, readLayout, restorePage} from "./viewport.ts"
 
@@ -41,9 +39,8 @@ const checkShown = async (cdp: CDP, targetId: string): Promise<void> => {
 /**
  * A JPEG of what the tab shows, taken by CDP: the page alone, without Chrome's own tabs and address bar. A height takes more or less of the page than the tab shows.
  */
-export const captureChromeTab = ({cdpOrigin, holds, withTab}: Pick<ChromeDeps, "cdpOrigin" | "holds" | "withTab">, targetId: string, height: HeightRange | undefined, wait: Wait | undefined): Promise<Buffer> => withTab(targetId, async () => {
+export const captureChromeTab = ({cdpOrigin, holds, withTab}: Pick<ChromeDeps, "cdpOrigin" | "holds" | "withTab">, targetId: string, height: HeightRange | undefined): Promise<Buffer> => withTab(targetId, async () => {
     const capture = async ({cdp, sessionId, viewport}: Pick<ChromeHold, "cdp" | "sessionId"> & Partial<ChromeHold>): Promise<Buffer> => {
-        await waitForLoad(cdpOrigin, targetId, wait)
         await checkShown(cdp, targetId)
 
         const inTime = <T>(promise: Promise<T>) => withTimeout(promise, CAPTURE_TIMEOUT, `Capture timed out: ${targetId}`)
