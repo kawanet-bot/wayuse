@@ -116,8 +116,22 @@ npx wayuse chrome capture --height 960-4000 --wait 1000 -o page.jpg
 - The picture starts from where the page is scrolled to.
 - A height that fits the screen does not scroll or resize the page. A taller one may move what a phone shows, so capture again before a `click`.
 - An element fixed to the screen, such as a cookie banner, covers a part of the picture. Close it first.
-- `click` takes the pixels of the part that the tab shows. Scroll to what is below it first.
 - Some pages scroll inside an element of their own, and have nothing below the screen. [Hold a window](#hold-a-window) with a tall viewport for such a page. The same goes for another width.
+
+## CLICK
+
+`click` takes a point in CSS pixels, from the top left of what the tab shows. Pass the numbers of `getBoundingClientRect()` as they are:
+
+```sh
+npx wayuse chrome click $(npx wayuse chrome eval --format text '(() => {
+    const {x, y, width, height} = document.querySelector("a").getBoundingClientRect()
+    return [x + width / 2, y + height / 2].join(" ")
+})()')
+```
+
+- For most buttons and links, `chrome eval 'document.querySelector("a").click()'` is enough. `click` moves and presses the mouse, so it also reaches a `mousedown` handler, a `<canvas>` and a frame of another site.
+- To click what you see in `capture.jpg`, divide its pixels by `devicePixelRatio`: by 2 in a window held at `393x852x2`. When a phone shows the page smaller or larger than it is, divide them by `visualViewport.scale` too.
+- A point outside of the tab is an error. Scroll to what is below the screen first.
 
 ## WAIT
 

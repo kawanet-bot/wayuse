@@ -60,7 +60,7 @@ An image built with `apps.chrome` also has these. See [Chrome](chrome.md) for th
 | `DELETE /app/chrome/tab/:id` | Closes the tab, and returns it as it was. |
 | `GET /app/chrome/tab/:id/capture.jpg` | A JPEG of what the tab shows, or of [a long page](chrome.md#capture-a-long-page) as a whole. |
 | `GET /app/chrome/tab/:id/capture.html` | The tab's DOM as it is now, as HTML lightened by [html-slim](https://github.com/kawanet/html-slim): no scripts, styles or comments. Structured data (`application/ld+json`) stays. |
-| `POST /app/chrome/tab/:id/click` | Clicks a pixel of the capture: `{"x": 100, "y": 200, "button": "ctrl+button1"}`. |
+| `POST /app/chrome/tab/:id/click` | [Clicks a point](chrome.md#click) of the page, in CSS pixels: `{"x": 100, "y": 200, "button": "ctrl+button1"}`. |
 | `POST /app/chrome/tab/:id/evaluate` | Evaluates `{"expression": "document.title"}` in the page, and returns `{"result": {"type": "string", "value": "..."}}`. |
 | `GET /app/chrome/tab/:id/cookie/` | The [cookies](chrome.md#cookies) of the tab's page, as `{"data": [...]}`, without their values. |
 | `GET /app/chrome/tab/:id/cookie/:name` | Every cookie of the name, with its value. |
