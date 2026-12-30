@@ -116,7 +116,7 @@ npx wayuse chrome capture --height 960-4000 --wait 1000 -o page.jpg
 - The picture starts from where the page is scrolled to. The page keeps its size and its scroll position.
 - An element fixed to the screen, such as a cookie banner, covers a part of the picture. Close it first.
 - `click` takes the pixels of the part that the tab shows. Scroll to what is below it first.
-- For another width, [hold a window](#hold-a-window) with a viewport.
+- Some pages scroll inside an element of their own, and have nothing below the screen. [Hold a window](#hold-a-window) with a tall viewport for such a page. The same goes for another width.
 
 ## WAIT
 
