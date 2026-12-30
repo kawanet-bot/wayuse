@@ -62,7 +62,7 @@ describe(TITLE, () => {
         assert.equal(await open("--viewport", "393x852x2"), "chrome open takes --viewport with --hold-window alone")
         assert.equal(await open("--new-window", "--user-agent", "x"), "chrome open takes --user-agent with --hold-window alone")
         assert.equal(await open("--max-time", "500"), "chrome open takes --max-time with --hold-window alone")
-        assert.equal(await open("--hold-window", "--new-window"), "--hold-window opens a new window without --new-window")
+        assert.equal(await open("--hold-window", "--new-window"), "--hold-window takes no --new-window")
         for (const viewport of ["393", "393x852x", "393x852x1.2.3", ""]) assert.equal(await open("--hold-window", "--viewport", viewport), `--viewport takes <width>x<height>[x<scale>]: ${viewport}`)
         assert.equal(await open("--hold-window", "--max-time", "1.5"), "--max-time takes milliseconds: 1.5")
         assert.match((await run(["chrome", "toString", "--tab", "T"])).stderr, /^unknown command: chrome toString\n/)
