@@ -6,6 +6,7 @@ import {waitFor} from "../../test-utils/fake-chrome.ts"
 import {EPOCH, TAB, createInspectServer, type Answers} from "../../test-utils/inspect-server.ts"
 import {statusOf} from "../../test-utils/ws-client.ts"
 import {requestOf} from "./inspect-handler.ts"
+import {createTabNames} from "./tab-names.ts"
 
 const TITLE = "server/chrome/inspect-handler.test.ts"
 
@@ -126,7 +127,7 @@ describe(TITLE, () => {
     })
 
     it("ends after 10 seconds unless a time is given", () => {
-        const timeOf = (more: object) => requestOf(JSON.stringify({tab: TAB.id, ...more})).maxTime
+        const timeOf = (more: object) => requestOf(JSON.stringify({tab: TAB.id, ...more}), createTabNames()).maxTime
         assert.equal(timeOf({}), 10000)
         assert.equal(timeOf({maxCount: 1}), 10000)
         assert.equal(timeOf({maxTime: 3600000}), 3600000)

@@ -8,7 +8,7 @@ import {type CDP, withCDP} from "./cdp.ts"
 
 type Tab = WayuseClient.ChromeTab
 /** What it takes to open, to find and to close a window of Chrome. */
-export type ChromeDeps = Pick<ServerDeps, "exec" | "runtimeDir" | "cdpOrigin" | "locks" | "contexts" | "opened" | "holds" | "withTab" | "log">
+export type ChromeDeps = Pick<ServerDeps, "exec" | "runtimeDir" | "cdpOrigin" | "locks" | "contexts" | "opened" | "holds" | "names" | "withTab" | "log">
 
 type TabState = Pick<Tab, "crashed" | "document">
 
@@ -43,7 +43,7 @@ export const getTabState = async (cdp: CDP, targetId: string): Promise<TabState>
     }
 }
 
-const listTabs = async (cdp: CDP, {contexts, opened, log}: ChromeDeps, windows: Map<string, WayuseClient.SwayWindow[]>): Promise<Tab[]> => {
+const listTabs = async (cdp: CDP, {contexts, opened, names, log}: ChromeDeps, windows: Map<string, WayuseClient.SwayWindow[]>): Promise<Tab[]> => {
     // Taken ahead of the list, which may miss a tab that opens meanwhile.
     const known = [...opened.keys()]
     const {targetInfos} = await cdp.send<{targetInfos: {targetId: string, type: string, url: string, title: string, browserContextId: string}[]}>("Target.getTargets")
@@ -67,6 +67,7 @@ const listTabs = async (cdp: CDP, {contexts, opened, log}: ChromeDeps, windows: 
         const openedAt = opened.get(targetId)
         return {
             id: targetId,
+            name: names.nameOf(targetId),
             openedAt: openedAt == null ? undefined : isoDateOf(openedAt),
             target: {type, url, title, context: kindOf(browserContextId)},
             window: {windowId, bounds: {width, height, windowState}},

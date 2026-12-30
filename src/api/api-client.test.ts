@@ -166,6 +166,7 @@ describe(TITLE, () => {
 
     it("refuses a wrong request to Chrome before it reaches for Chrome", async () => {
         await assert.rejects(client.getChromeTab("nosuch"), refusal(400, /^Invalid tab: nosuch$/))
+        await assert.rejects(client.getChromeTab("@nosuch"), refusal(404, /^Tab not found: @nosuch$/))
         await assert.rejects(client.captureChromeTab("nosuch"), refusal(400, /^Invalid tab/))
         await assert.rejects(client.captureChromeHtml("nosuch"), refusal(400, /^Invalid tab/))
         await assert.rejects(client.captureChromeTab("0123456789ABCDEF0123456789ABCDEF", {height: 20000}), refusal(400, /^Invalid height: 20000/))

@@ -2,7 +2,7 @@ import type {WayuseClient} from "wayuse"
 import {HttpError} from "../http-error.ts"
 import {getSwayOutputs} from "../sway/swaymsg.ts"
 import {type HoldRequest, runHold} from "./chrome-hold.ts"
-import {checkMaxTime, resolveOpenRequest} from "./chrome-request.ts"
+import {checkMaxTime, checkTabName, resolveOpenRequest} from "./chrome-request.ts"
 import type {ChromeDeps} from "./chrome-tab.ts"
 import {type RequestSocketOptions, createRequestSocket, requestBodyOf} from "./request-socket.ts"
 import {checkViewport} from "./viewport.ts"
@@ -24,6 +24,7 @@ export const holdRequestOf = (text: string, config: WayuseClient.Config, slotIds
     const body = requestBodyOf(text)
     return {
         ...resolveOpenRequest(body, config, slotIds),
+        tab: checkTabName(body.tab),
         viewport: checkViewport(body.viewport),
         userAgent: checkUserAgent(body.userAgent),
         maxTime: checkMaxTime(body.maxTime),

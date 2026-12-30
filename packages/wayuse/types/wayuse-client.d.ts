@@ -219,6 +219,8 @@ export declare namespace WayuseClient {
     /** A tab of Chrome. Its id is the targetId of the Chrome DevTools Protocol. */
     interface ChromeTab {
         id: string
+        /** The name that a client gives to the tab while it holds it, such as "@phone". */
+        name?: string
         /** When the server opened the tab, as "2027-01-31T09:00:00Z". Missing for a tab opened by hand or by a page, and after a restart of the server. */
         openedAt?: string
         target: {type: string, url: string, title: string, context: ChromeContext}
@@ -295,6 +297,8 @@ export declare namespace WayuseClient {
      * The server answers with the ChromeTab, and closes the window as the WebSocket closes. As the tab closes, so does the WebSocket.
      */
     interface ChromeHoldRequest extends ChromeOpenRequest {
+        /** A name for the tab while the WebSocket is open: "@" and letters, digits, ".", "_" or "-". The requests for a tab take it in place of the id. */
+        tab?: string
         /** The viewport of the tab while the WebSocket is open. Default: the window's. */
         viewport?: ChromeViewport
         /** The User-Agent of the tab while the WebSocket is open. Default: Chrome's. */

@@ -86,5 +86,6 @@ export const createHoldServer = async (t: TestContext, answers: Answers = {}) =>
         times: state.opened,
         /** The tabs that the server has on its list. */
         holds: state.holds,
+        names: state.names,
     }
 }

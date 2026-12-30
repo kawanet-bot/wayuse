@@ -5,6 +5,7 @@ import {closeChromeTab} from "./chrome-close.ts"
 import {openChromeTab} from "./chrome-open.ts"
 import type {OpenRequest} from "./chrome-request.ts"
 import {type ChromeDeps, findChromeTab} from "./chrome-tab.ts"
+import type {TakenName} from "./tab-names.ts"
 import {type Viewport, setViewport} from "./viewport.ts"
 
 /** A viewport, and the connection to Chrome that keeps it. */
@@ -15,6 +16,8 @@ export interface ChromeHold {
 }
 
 export interface HoldRequest extends OpenRequest {
+    /** The name of the tab. */
+    tab?: string
     viewport?: Viewport
     userAgent?: string
     maxTime?: number
@@ -59,6 +62,7 @@ export const runHold = async (ws: WebSocket, deps: ChromeDeps, request: HoldRequ
 
     const cdp = await connectCDP(deps.cdpOrigin, () => leave(new HttpError(503, "Chrome closed the connection")))
     let id: string | undefined
+    let name: TakenName | undefined
     let timer: NodeJS.Timeout | undefined
 
     // Ahead of the navigation, so the first request has them too.
@@ -76,18 +80,24 @@ export const runHold = async (ws: WebSocket, deps: ChromeDeps, request: HoldRequ
     }
 
     const open = async (): Promise<void> => {
-        const tab = await findChromeTab(deps, await openChromeTab(deps, request, "add", prepare))
+        const opened = await openChromeTab(deps, request, "add", prepare)
+        if (over) return
+        name?.assign(opened)
+        const tab = await findChromeTab(deps, opened)
         if (over) return
         ws.send(JSON.stringify(tab))
         if (maxTime) timer = setTimeout(() => end(), maxTime)
     }
 
     try {
+        if (request.tab) name = deps.names.take(request.tab)
         // The client may leave first. What is still to open then fails, or is closed below.
         const error = await Promise.race([open().then(() => ended), left])
         if (error) throw error
     } finally {
         clearTimeout(timer)
+        // Ahead of the close, so the next command can have the name at once.
+        name?.release()
         if (id) {
             deps.holds.delete(id)
             await closeChromeTab(deps, id).catch(error => {

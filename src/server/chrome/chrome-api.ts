@@ -10,7 +10,7 @@ import {deleteChromeCookies, getChromeCookie, getChromeCookies} from "./chrome-c
 import {evaluateChromeTab} from "./chrome-evaluate.ts"
 import {clickChromeTab} from "./chrome-input.ts"
 import {type OpenMode, openChromeTab} from "./chrome-open.ts"
-import {checkTabId, checkWait, resolveClickRequest, resolveOpenRequest} from "./chrome-request.ts"
+import {checkWait, resolveClickRequest, resolveOpenRequest} from "./chrome-request.ts"
 import {findChromeTab, getChromeTabs} from "./chrome-tab.ts"
 import {waitForLoad, withLoad} from "./chrome-wait.ts"
 import {checkHeight} from "./viewport.ts"
@@ -23,7 +23,7 @@ const bodyOf = (c: Context): Promise<unknown> => c.req.json().catch(() => undefi
  */
 export const createChromeApp = (deps: ServerDeps): Hono => {
     const app = new Hono()
-    const {cdpOrigin, exec, log} = deps
+    const {cdpOrigin, exec, names, log} = deps
 
     const open = (mode: OpenMode) => async (c: Context) => {
         const slotIds = (await getSwayOutputs(exec)).map(output => output.name)
@@ -39,7 +39,7 @@ export const createChromeApp = (deps: ServerDeps): Hono => {
 
     // What only reads the tab waits for the load it has, and then reads.
     const settled = async (param: string, wait: string[] | undefined): Promise<string> => {
-        const id = checkTabId(param)
+        const id = names.idOf(param)
         await waitForLoad(cdpOrigin, id, checkWait(wait))
         return id
     }
@@ -47,7 +47,7 @@ export const createChromeApp = (deps: ServerDeps): Hono => {
     app.get("/app/chrome/tab/:id", async c => c.json(await findChromeTab(deps, await settled(c.req.param("id"), c.req.queries("wait")))))
 
     app.delete("/app/chrome/tab/:id", async c => {
-        return c.json(await closeChromeTab(deps, checkTabId(c.req.param("id"))))
+        return c.json(await closeChromeTab(deps, names.idOf(c.req.param("id"))))
     })
 
     app.get("/app/chrome/tab/:id/capture.jpg", async c => {
@@ -64,7 +64,7 @@ export const createChromeApp = (deps: ServerDeps): Hono => {
 
     // A cookie's value signs a user in, so no answer about cookies may stay in a cache.
     const cookies = async (c: Context, id: string, run: (cdp: CDP, id: string) => Promise<WayuseClient.ChromeCookie[]>) => {
-        const tab = checkTabId(id)
+        const tab = names.idOf(id)
         const data = await withCDP(cdpOrigin, cdp => run(cdp, tab))
         if (c.req.method === "DELETE") log(`${tab} cookie delete ${data.length}`)
         return c.json({data} satisfies WayuseClient.ChromeCookieList, 200, {"cache-control": "no-store"})
@@ -80,7 +80,7 @@ export const createChromeApp = (deps: ServerDeps): Hono => {
 
     // click and evaluate touch nothing of sway, so they wait in no queue: the order on one tab is the caller's to keep.
     app.post("/app/chrome/tab/:id/click", async c => {
-        const id = checkTabId(c.req.param("id"))
+        const id = names.idOf(c.req.param("id"))
         const request = resolveClickRequest(await bodyOf(c))
         await withLoad(cdpOrigin, id, request.wait, () => clickChromeTab(cdpOrigin, id, request))
         log(`${id} click ${request.x} ${request.y} ${request.button}`)
@@ -88,7 +88,7 @@ export const createChromeApp = (deps: ServerDeps): Hono => {
     })
 
     app.post("/app/chrome/tab/:id/evaluate", async c => {
-        const id = checkTabId(c.req.param("id"))
+        const id = names.idOf(c.req.param("id"))
         const {expression, wait} = ((await bodyOf(c)) ?? {}) as {expression?: unknown, wait?: unknown}
         if (typeof expression !== "string" || !expression.trim()) throw new HttpError(400, `Invalid expression: ${JSON.stringify(expression)}`)
         const result = await withLoad(cdpOrigin, id, checkWait(wait), () => evaluateChromeTab(cdpOrigin, id, expression))
