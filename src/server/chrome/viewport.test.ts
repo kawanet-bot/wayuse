@@ -7,6 +7,8 @@ const TITLE = "server/chrome/viewport.test.ts"
 
 const status = (code: number, message: RegExp) => (error: unknown): boolean => error instanceof HttpError && error.status === code && message.test(error.message)
 
+const PAGE: PageLayout = {left: 0, top: 0, width: 400, height: 800, pageHeight: 1500, devicePixelRatio: 1, zoom: 1, pinch: 1}
+
 describe(TITLE, () => {
     it("fills in the scale of a viewport, and tells a phone by its width", () => {
         assert.equal(checkViewport(undefined), undefined)
@@ -33,26 +35,36 @@ describe(TITLE, () => {
     })
 
     it("clips the rest of the page within the range, and within the pixels of its picture", () => {
-        const heightOf = (height: string, page: Partial<PageLayout>) => clipPage({left: 0, top: 0, width: 400, height: 800, scale: 1, pageHeight: 1500, ...page}, checkHeight(height)!).clip.height
-        assert.equal(heightOf("960", {}), 960)
-        assert.equal(heightOf("960-1920", {}), 1500)
+        const heightOf = (height: string, page: Partial<PageLayout> = {}) => clipPage({...PAGE, ...page}, checkHeight(height)!).clip.height
+        assert.equal(heightOf("960"), 960)
+        assert.equal(heightOf("960-1920"), 1500)
         assert.equal(heightOf("960-1920", {top: 300}), 1200)
         assert.equal(heightOf("960-1920", {pageHeight: 700}), 960)
         assert.equal(heightOf("960-1920", {pageHeight: 5000}), 1920)
-        assert.equal(heightOf("960-", {pageHeight: 9000, scale: 2}), 8192)
-        assert.throws(() => heightOf("9000", {scale: 2}), status(400, /^Invalid height: 9000 \(320 to 8192\)/))
+        assert.equal(heightOf("960-", {pageHeight: 9000, devicePixelRatio: 2}), 8192)
+        assert.throws(() => heightOf("9000", {devicePixelRatio: 2}), status(400, /^Invalid height: 9000 \(320 to 8192\)/))
     })
 
     it("goes beyond the viewport only for what is not on the screen", () => {
-        const page = {left: 10, top: 300, width: 400, height: 800, scale: 1, pageHeight: 1500}
+        const page = {...PAGE, left: 10, top: 300}
         assert.deepEqual(clipPage(page, checkHeight("800")!), {clip: {x: 10, y: 300, width: 400, height: 800, scale: 1}, captureBeyondViewport: false})
         assert.deepEqual(clipPage(page, checkHeight("801")!), {clip: {x: 10, y: 300, width: 400, height: 801, scale: 1}, captureBeyondViewport: true})
     })
 
-    it("takes the whole width of a page that is shrunk to the viewport", () => {
-        const page = {left: 0, top: 1000, width: 1000, height: 2125, scale: 2, pageHeight: 6000}
+    it("clips what a phone shows of a page that is wider than it", () => {
         const viewport = {width: 400, height: 850}
-        assert.deepEqual(clipPage(page, checkHeight("600")!, viewport), {clip: {x: 0, y: 1000, width: 1000, height: 1500, scale: 0.4}, captureBeyondViewport: false})
-        assert.deepEqual(clipPage(page, checkHeight("960-")!, viewport), {clip: {x: 0, y: 1000, width: 1000, height: 5000, scale: 0.4}, captureBeyondViewport: true})
+        const shrunk = {...PAGE, top: 1000, width: 1600, height: 3400, pageHeight: 6000, devicePixelRatio: 2, pinch: 0.25}
+        assert.deepEqual(clipPage(shrunk, checkHeight("600")!, viewport), {clip: {x: 0, y: 1000, width: 1600, height: 2400, scale: 0.25}, captureBeyondViewport: false})
+        assert.deepEqual(clipPage(shrunk, checkHeight("960-")!, viewport), {clip: {x: 0, y: 1000, width: 1600, height: 5000, scale: 0.25}, captureBeyondViewport: true})
+
+        // With initial-scale=1, the inner size is the same, but the page is not shrunk.
+        assert.deepEqual(clipPage({...shrunk, pinch: 1}, checkHeight("850")!, viewport), {clip: {x: 0, y: 1000, width: 400, height: 850, scale: 1}, captureBeyondViewport: false})
+    })
+
+    it("takes the same pixels of the screen at a zoom of the browser", () => {
+        const page = {...PAGE, top: 700, width: 800, height: 600, pageHeight: 4000, devicePixelRatio: 1.25, zoom: 1.25}
+        assert.deepEqual(clipPage(page, checkHeight("750")!), {clip: {x: 0, y: 875, width: 1000, height: 750, scale: 1}, captureBeyondViewport: false})
+        assert.equal(clipPage(page, checkHeight("960-")!).clip.height, 4125)
+        assert.equal(clipPage({...page, pageHeight: 20000}, checkHeight("960-")!).clip.height, 16384)
     })
 })

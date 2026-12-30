@@ -17,8 +17,9 @@ describe(TITLE, () => {
             if (method === "Runtime.evaluate" && sessionId === "state") return {result: {value: {visibilityState: "visible"}}}
             if (method === "Runtime.evaluate") {
                 if (params.expression?.startsWith("scrollTo")) sent.push(params.expression)
-                return {result: {value: {left: 0, top: 500, width: 393, height: 852, scale: 2, pageHeight: 6000}}}
+                return {result: {value: {width: 393, height: 852, devicePixelRatio: 2}}}
             }
+            if (method === "Page.getLayoutMetrics") return {cssVisualViewport: {pageX: 0, pageY: 500, scale: 1, zoom: 1}, cssContentSize: {height: 6000}}
             if (method !== "Page.captureScreenshot") return {}
             sent.push(["capture", params.clip?.height].filter(Boolean).join(" "))
             if (failure) throw failure
