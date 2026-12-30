@@ -57,11 +57,11 @@ The response is the new tab. Its `id` is the targetId of the Chrome DevTools Pro
 A site may send another page to a phone. Open it with the User-Agent and the viewport of a phone:
 
 ```sh
-npx wayuse chrome open https://example.com/ --hold-window --tab @phone --viewport 393x852x2 \
+npx wayuse chrome open https://example.com/ --hold-window --tab @phone-1 --viewport 393x852x2 \
     --user-agent "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)" --max-time 60000 > /dev/null &
 
-until npx wayuse chrome show --tab @phone > /dev/null 2>&1; do kill -0 $! || exit 1; sleep 0.1; done
-npx wayuse chrome capture --tab @phone -o page.jpg
+until npx wayuse chrome show --tab @phone-1 > /dev/null 2>&1; do kill -0 $! || exit 1; sleep 0.1; done
+npx wayuse chrome capture --tab @phone-1 -o page.jpg
 kill $!
 ```
 
@@ -75,7 +75,7 @@ kill $!
 | `--max-time` | none | Closes the window after these milliseconds. |
 
 - The name works from when the tab is printed until the command ends. `chrome list` shows the names in use.
-- A name that another command has is an error. Choose one of your own on a shared screen, such as `@phone-$$`.
+- A name that another command has is an error. Put a time or a UUID in the name when several commands may run at once.
 - The viewport and the User-Agent are those of this tab alone. A tab that the page opens has Chrome's own.
 - The width and the height start at 320, and the scale is from 1 to 4. No side of a capture may exceed 16384 pixels.
 - To open another page on the same screen meanwhile, use `--new-window`. Without it, `open` closes this window too.
