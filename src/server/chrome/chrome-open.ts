@@ -69,6 +69,7 @@ export const openChromeTab = async (deps: ChromeDeps, request: OpenRequest, mode
 
                 const created = await cdp.send("Target.createTarget", {url: `data:text/html,<title>${title}</title>`, newWindow: true, browserContextId})
                 targetId = created.targetId
+                deps.opened.set(created.targetId, Date.now())
                 if (browserContextId) contexts.opened(browserContextId)
                 const [{windowId}, found] = await Promise.all([
                     cdp.send("Browser.getWindowForTarget", {targetId}),

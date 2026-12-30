@@ -1,5 +1,6 @@
 import type {WayuseClient} from "wayuse"
 import {HttpError} from "../http-error.ts"
+import {isoDateOf} from "../utils/iso-date.ts"
 import {type CDP, checkTarget} from "./cdp.ts"
 
 type Cookie = WayuseClient.ChromeCookie
@@ -18,11 +19,9 @@ export interface CdpCookie {
     partitionKey?: object
 }
 
-// CDP counts in seconds. The fraction is dropped, as jq's fromdate reads no date with one.
-const dateOf = (seconds: number): string => new Date(seconds * 1000).toISOString().replace(/\.\d+Z$/, "Z")
-
+// CDP counts in seconds.
 export const cookieOf = ({name, domain, path, expires, session, httpOnly, secure, sameSite}: CdpCookie): Cookie =>
-    ({name, domain, path, expires: session ? undefined : dateOf(expires), httpOnly, secure, sameSite})
+    ({name, domain, path, expires: session ? undefined : isoDateOf(expires * 1000), httpOnly, secure, sameSite})
 
 // The cookies Chrome sends to the tab's own URL. Those of a frame of another site stay out, so a clear leaves its sign-in.
 const cookiesOf = async (cdp: CDP, targetId: string): Promise<{sessionId: string, cookies: CdpCookie[]}> => {

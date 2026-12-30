@@ -7,6 +7,8 @@ import {createSerializerByKey} from "./utils/serialize-by-key.ts"
 export interface ServerState {
     locks: SwayLocks
     contexts: BrowserContexts
+    /** When this server opened a tab, by the tab's id. */
+    opened: Map<string, number>
     /** The tabs held with a viewport, by their ids. */
     holds: Map<string, ChromeHold>
     /** One capture at a time per tab, so none is taken at the height of another. */
@@ -16,6 +18,7 @@ export interface ServerState {
 export const createServerState = (log: (message: string) => void): ServerState => ({
     locks: createSwayLocks(),
     contexts: createBrowserContexts(log),
+    opened: new Map(),
     holds: new Map(),
     withTab: createSerializerByKey(),
 })

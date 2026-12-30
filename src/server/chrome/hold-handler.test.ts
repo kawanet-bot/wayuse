@@ -38,6 +38,17 @@ describe(TITLE, () => {
         assert.equal(received.length, 1)
     })
 
+    it("tells when the tab was opened, and forgets the tabs that have gone", async t => {
+        const {ws, started, received, times, gone} = await setup(t, {url: URL})
+        times.set("GONE", 1)
+        await started()
+        assert.match(received[0]!.openedAt!, /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/)
+        assert.ok(Math.abs(Date.now() - Date.parse(received[0]!.openedAt!)) < 5000)
+        assert.deepEqual([...times.keys()], [TAB_ID])
+        ws.close()
+        await gone()
+    })
+
     it("sets the viewport and the User-Agent ahead of the URL", async t => {
         const set: Record<string, object> = {}
         const keep = (name: string) => (params: object) => {

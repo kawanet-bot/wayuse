@@ -219,6 +219,8 @@ export declare namespace WayuseClient {
     /** A tab of Chrome. Its id is the targetId of the Chrome DevTools Protocol. */
     interface ChromeTab {
         id: string
+        /** When the server opened the tab, as "2027-01-31T09:00:00Z". Missing for a tab opened by hand or by a page, and after a restart of the server. */
+        openedAt?: string
         target: {type: string, url: string, title: string, context: ChromeContext}
         /** The size alone: on Wayland Chrome does not know where its window is. */
         window: {windowId: number, bounds: {width: number, height: number, windowState: string}}
