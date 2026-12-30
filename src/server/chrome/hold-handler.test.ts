@@ -38,6 +38,46 @@ describe(TITLE, () => {
         assert.equal(received.length, 1)
     })
 
+    it("tells when the tab was opened, and forgets the tabs that have gone", async t => {
+        const {ws, started, received, times, gone} = await setup(t, {url: URL})
+        times.set("GONE", 1)
+        await started()
+        assert.match(received[0]!.openedAt!, /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/)
+        assert.ok(Math.abs(Date.now() - Date.parse(received[0]!.openedAt!)) < 5000)
+        assert.deepEqual([...times.keys()], [TAB_ID])
+        ws.close()
+        await gone()
+    })
+
+    it("gives the tab its name, until the client leaves", async t => {
+        const {ws, origin, token, started, received, names, gone} = await setup(t, {url: URL, tab: "@phone"})
+        await started()
+        assert.deepEqual([received[0]?.name, names.idOf("@phone")], ["@phone", TAB_ID])
+
+        const other = new WebSocket(`ws://${origin}/app/chrome/hold`, {headers: {authorization: `Bearer ${token}`}})
+        const refused = new Promise<string>(resolve => other.once("close", (code, reason) => resolve(`${code} ${reason}`)))
+        other.once("open", () => other.send(JSON.stringify({url: URL, tab: "@phone"})))
+        assert.equal(await refused, "1008 Tab name in use: @phone")
+        assert.equal(names.idOf("@phone"), TAB_ID)
+
+        ws.close()
+        await gone()
+        names.take("@phone")
+    })
+
+    it("gives the name back when the open fails, or the client leaves before the page has come", async t => {
+        const failed = await setup(t, {url: URL, tab: "@phone", userAgent: "x"}, {"Emulation.setUserAgentOverride": new Error("refused")})
+        await failed.closed
+        failed.names.take("@phone")
+
+        const left = await setup(t, {url: URL, tab: "@phone"}, {"Page.getNavigationHistory": {entries: [{}]}})
+        await waitFor(() => left.sent.includes("page Page.getNavigationHistory"))
+        assert.throws(() => left.names.idOf("@phone"), /Tab not found: @phone/)
+        left.ws.close()
+        await left.gone()
+        left.names.take("@phone")
+    })
+
     it("sets the viewport and the User-Agent ahead of the URL", async t => {
         const set: Record<string, object> = {}
         const keep = (name: string) => (params: object) => {
@@ -138,6 +178,7 @@ describe(TITLE, () => {
         const refusals: [unknown, string][] = [
             ["{", "Invalid request"],
             [{}, "Invalid url: undefined"],
+            [{url: URL, tab: "phone"}, 'Invalid tab: "phone"'],
             [{url: URL, viewport: "393x852"}, "Invalid width: undefined (320 to 16384)"],
             [{url: URL, viewport: {width: 319, height: 852}}, "Invalid width: 319 (320 to 16384)"],
             [{url: URL, viewport: {width: 393, height: 8193, scale: 2}}, "Invalid height: 8193 (320 to 8192)"],

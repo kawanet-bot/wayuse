@@ -29,7 +29,7 @@ type Option = keyof typeof CHROME_OPTIONS
 // The options of each command, besides those of every command.
 const TAKES = new Map<string | undefined, Option[]>(Object.entries({
     list: [],
-    open: ["slot", "size", "context", "new-window", "hold-window", "viewport", "user-agent", "max-time", "wait"],
+    open: ["slot", "size", "context", "new-window", "hold-window", "tab", "viewport", "user-agent", "max-time", "wait"],
     show: ["tab", "wait"],
     close: ["tab"],
     capture: ["tab", "output", "height", "wait"],

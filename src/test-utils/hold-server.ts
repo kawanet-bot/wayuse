@@ -82,7 +82,10 @@ export const createHoldServer = async (t: TestContext, answers: Answers = {}) =>
         lines,
         /** Whether Chrome has its window. */
         opened: () => title != null,
+        /** When the server opened its tabs. */
+        times: state.opened,
         /** The tabs that the server has on its list. */
         holds: state.holds,
+        names: state.names,
     }
 }

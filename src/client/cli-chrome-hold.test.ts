@@ -32,6 +32,16 @@ describe(TITLE, () => {
         assert.deepEqual([out.length, err], [1, []])
     })
 
+    it("names the tab", async t => {
+        const {run, started, out, closeTab, names} = await setup(t)
+        const code = run("--tab", "@phone")
+        await started()
+        assert.equal(JSON.parse(out.join("")).name, "@phone")
+        assert.equal(names.idOf("@phone"), TAB_ID)
+        closeTab()
+        assert.equal(await code, 0)
+    })
+
     it("sends what the options say", async t => {
         const set: object[] = []
         const keep = (params: object) => {

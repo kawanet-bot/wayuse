@@ -2,7 +2,8 @@
 
 import type {Env} from "./cli-io.ts"
 
-const INTERVAL = 500
+// Shorter than npx takes to start, so the next command finds the name of a held tab free.
+const INTERVAL = 100
 
 /** Calls back once the npx that runs this command has ended. Calling what it returns stops the watch. */
 export const onNpxExit = (env: Env, callback: () => void, parentOf = () => process.ppid): (() => void) => {

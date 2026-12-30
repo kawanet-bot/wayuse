@@ -50,19 +50,18 @@ npx wayuse chrome inspect                   # the requests of the page for 10 se
 
 Use `PUT` to show one page full screen. It closes the other windows on the screen. Use `POST` to keep them, and open one more window.
 
-The response is the new tab. Its `id` is the targetId of the Chrome DevTools Protocol, and the other requests take it in their path.
+The response is the new tab. Its `id` is the targetId of the Chrome DevTools Protocol, and the other requests take it in their path. Its `openedAt` is the time it was opened. A tab opened by hand or by a page has none.
 
 ## HOLD A WINDOW
 
 A site may send another page to a phone. Open it with the User-Agent and the viewport of a phone:
 
 ```sh
-rm -f tab.json
-npx wayuse chrome open https://example.com/ --hold-window --viewport 393x852x2 \
-    --user-agent "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)" --max-time 60000 > tab.json &
+npx wayuse chrome open https://example.com/ --hold-window --tab @phone-1 --viewport 393x852x2 \
+    --user-agent "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)" --max-time 60000 > /dev/null &
 
-until [ -s tab.json ]; do kill -0 $! || exit 1; sleep 0.1; done
-npx wayuse chrome capture --tab "$(jq -r .id tab.json)" -o page.jpg
+until npx wayuse chrome show --tab @phone-1 > /dev/null 2>&1; do kill -0 $! || exit 1; sleep 0.1; done
+npx wayuse chrome capture --tab @phone-1 -o page.jpg
 kill $!
 ```
 
@@ -70,10 +69,13 @@ kill $!
 
 | Option | Default | Meaning |
 |---|---|---|
+| `--tab` | none | A name for the tab: `@` and letters, digits or any of `. _ - : +`. Every command with `--tab` takes it in place of the id. |
 | `--viewport` | the window's | The size of the page in CSS pixels, and its `devicePixelRatio`. A capture at `393x852x2` has 786x1704 pixels. With a width below 744, the page is laid out as on a phone. |
 | `--user-agent` | Chrome's | The User-Agent, as it is sent to a site. |
 | `--max-time` | none | Closes the window after these milliseconds. |
 
+- The name works from when the tab is printed until the command ends. `chrome list` shows the names in use.
+- A name that another command has is an error. Put a time or a UUID in the name when several commands may run at once.
 - The viewport and the User-Agent are those of this tab alone. A tab that the page opens has Chrome's own.
 - The width and the height start at 320, and the scale is from 1 to 4. No side of a capture may exceed 16384 pixels.
 - To open another page on the same screen meanwhile, use `--new-window`. Without it, `open` closes this window too.
@@ -81,7 +83,7 @@ kill $!
 A program can have the same from `ws://<host>/app/chrome/hold`. The first message is the body of `POST /app/chrome/tab/`, and may have these too:
 
 ```json
-{"url": "https://example.com/", "viewport": {"width": 393, "height": 852, "scale": 2}, "userAgent": "Mozilla/5.0 ...", "maxTime": 60000}
+{"url": "https://example.com/", "tab": "@phone", "viewport": {"width": 393, "height": 852, "scale": 2}, "userAgent": "Mozilla/5.0 ...", "maxTime": 60000}
 ```
 
 The server answers with the new tab. The window closes as the WebSocket closes.
