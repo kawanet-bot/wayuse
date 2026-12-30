@@ -6,7 +6,7 @@ import type {Wait} from "./chrome-request.ts"
 import {type ChromeDeps, getTabState} from "./chrome-tab.ts"
 import {waitForLoad} from "./chrome-wait.ts"
 import {slimHtml} from "./html-slim.ts"
-import {clipPage, type HeightRange, readLayout, scrollPage} from "./viewport.ts"
+import {clipPage, type HeightRange, readLayout, restorePage} from "./viewport.ts"
 
 // A frozen page answers neither a capture nor anything else, even in a front tab.
 const CAPTURE_TIMEOUT = 10000
@@ -54,11 +54,13 @@ export const captureChromeTab = ({cdpOrigin, holds, withTab}: Pick<ChromeDeps, "
         if (!height) return shoot()
 
         const page = await inTime(readLayout(cdp, sessionId))
+        const area = clipPage(page, height, viewport)
+        if (!area.captureBeyondViewport) return shoot(area)
         try {
-            return await shoot(clipPage(page, height, viewport))
+            return await shoot(area)
         } finally {
-            // Chrome may leave the page scrolled elsewhere. The tab may have closed meanwhile.
-            await inTime(scrollPage(cdp, sessionId, page)).catch(() => undefined)
+            // The tab may have closed meanwhile.
+            await inTime(restorePage(cdp, sessionId, page)).catch(() => undefined)
         }
     }
 

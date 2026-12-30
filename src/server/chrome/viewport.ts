@@ -73,8 +73,12 @@ export const readLayout = async (cdp: CDP, sessionId: string): Promise<PageLayou
     return {...result.value, left: pageX, top: pageY, pageHeight: cssContentSize.height, zoom, pinch: scale}
 }
 
-export const scrollPage = (cdp: CDP, sessionId: string, {left, top}: PageLayout): Promise<unknown> =>
-    cdp.send("Runtime.evaluate", {expression: `scrollTo({left: ${left}, top: ${top}, behavior: "instant"})`}, sessionId)
+// Chrome shows the scroll bars again only as something lays the page out.
+const LAY_OUT = "{const style = new CSSStyleSheet(); style.replaceSync(':root {overflow: hidden !important}'); document.adoptedStyleSheets.push(style); document.documentElement.offsetWidth; document.adoptedStyleSheets.pop()}"
+
+/** Brings back what a capture beyond the viewport has changed: the scroll bars and the scroll position. */
+export const restorePage = (cdp: CDP, sessionId: string, {left, top}: PageLayout): Promise<unknown> =>
+    cdp.send("Runtime.evaluate", {expression: `${LAY_OUT} scrollTo({left: ${left}, top: ${top}, behavior: "instant"})`}, sessionId)
 
 /** The parameters of a capture from where the page is scrolled to, as tall as the range has for the rest of the page. */
 export const clipPage = ({left, top, pageHeight, devicePixelRatio, zoom, pinch, ...inner}: PageLayout, {minHeight, maxHeight}: HeightRange, viewport?: Pick<Viewport, "width" | "height">) => {
