@@ -658,6 +658,17 @@ textarea.api-editable {
   padding-inline: 22px;
 }
 
+.api-main #run.is-stop {
+  background: #ffdf85;
+  border-color: #f7ce65;
+  color: #653509;
+}
+
+.api-main #run.is-stop:hover {
+  background: #ffd262;
+  border-color: #efbd49;
+}
+
 .api-endpoint {
   position: relative;
 }
