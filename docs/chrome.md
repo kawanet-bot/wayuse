@@ -69,7 +69,7 @@ kill $!
 
 | Option | Default | Meaning |
 |---|---|---|
-| `--tab` | none | A name for the tab: `@` and letters, digits, `.`, `_` or `-`. Every command with `--tab` takes it in place of the id. |
+| `--tab` | none | A name for the tab: `@` and letters, digits or any of `. _ - : +`. Every command with `--tab` takes it in place of the id. |
 | `--viewport` | the window's | The size of the page in CSS pixels, and its `devicePixelRatio`. A capture at `393x852x2` has 786x1704 pixels. With a width below 744, the page is laid out as on a phone. |
 | `--user-agent` | Chrome's | The User-Agent, as it is sent to a site. |
 | `--max-time` | none | Closes the window after these milliseconds. |

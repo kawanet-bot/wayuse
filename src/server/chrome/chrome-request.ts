@@ -31,7 +31,7 @@ export const checkTabId = (id: string): string => {
 /** The name for a tab to open. The "@" tells it from an id. */
 export const checkTabName = (tab: unknown): string | undefined => {
     if (tab == null) return
-    if (typeof tab !== "string" || !/^@[\w.-]+$/.test(tab)) throw new HttpError(400, `Invalid tab: ${JSON.stringify(tab)}`)
+    if (typeof tab !== "string" || !/^@[\w.:+-]+$/.test(tab)) throw new HttpError(400, `Invalid tab: ${JSON.stringify(tab)}`)
     return tab
 }
 

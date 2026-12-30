@@ -41,7 +41,7 @@ describe(TITLE, () => {
 
     it("takes a name that a shell and a URL need not quote", () => {
         assert.equal(checkTabName(undefined), undefined)
-        for (const name of ["@my-tab-1", "@a.b_C"]) assert.equal(checkTabName(name), name)
+        for (const name of ["@my-tab-1", "@a.b_C", "@2027-01-31T09:00:00+09:00"]) assert.equal(checkTabName(name), name)
         for (const name of ["phone", "@", "@a b", "@a/b", "@é", ID, 1]) assert.throws(() => checkTabName(name), refusal(400, `Invalid tab: ${JSON.stringify(name)}`))
     })
 })

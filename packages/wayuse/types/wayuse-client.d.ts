@@ -297,7 +297,7 @@ export declare namespace WayuseClient {
      * The server answers with the ChromeTab, and closes the window as the WebSocket closes. As the tab closes, so does the WebSocket.
      */
     interface ChromeHoldRequest extends ChromeOpenRequest {
-        /** A name for the tab while the WebSocket is open: "@" and letters, digits, ".", "_" or "-". The requests for a tab take it in place of the id. */
+        /** A name for the tab while the WebSocket is open: "@" and letters, digits or any of ". _ - : +". The requests for a tab take it in place of the id. */
         tab?: string
         /** The viewport of the tab while the WebSocket is open. Default: the window's. */
         viewport?: ChromeViewport
