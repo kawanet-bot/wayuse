@@ -51,7 +51,8 @@ export const createChromeApp = (deps: ServerDeps): Hono => {
     })
 
     app.get("/app/chrome/tab/:id/capture.jpg", async c => {
-        const jpeg = await captureChromeTab(deps, checkTabId(c.req.param("id")), checkHeight(c.req.query("height")), checkWait(c.req.queries("wait")))
+        const height = checkHeight(c.req.query("height"))
+        const jpeg = await captureChromeTab(deps, await settled(c.req.param("id"), c.req.queries("wait")), height)
         return c.body(new Uint8Array(jpeg), 200, {"content-type": "image/jpeg", "cache-control": "no-store"})
     })
 

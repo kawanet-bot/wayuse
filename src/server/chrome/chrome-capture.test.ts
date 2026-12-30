@@ -26,7 +26,7 @@ describe(TITLE, () => {
         const cdp = {send, on: () => () => undefined} as unknown as CDP
         const holds = new Map([["T", {cdp, sessionId: "page", viewport: {width: 393, height: 852, scale: 2, mobile: true}}]])
         const deps = {cdpOrigin: "http://127.0.0.1:9", holds, withTab: createSerializerByKey()}
-        const capture = (height?: number) => captureChromeTab(deps, "T", height == null ? undefined : {minHeight: height, maxHeight: height}, undefined).then(String, error => error.message)
+        const capture = (height?: number) => captureChromeTab(deps, "T", height == null ? undefined : {minHeight: height, maxHeight: height}).then(String, error => error.message)
         return {capture, sent}
     }
 
