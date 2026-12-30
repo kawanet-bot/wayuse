@@ -114,8 +114,9 @@ export interface ClickRequest {
  */
 export const resolveClickRequest = (body: unknown): ClickRequest => {
     const {x, y, button = "button1", wait} = (body ?? {}) as Record<string, unknown>
-    if (!Number.isInteger(x) || (x as number) < 0) throw new HttpError(400, `Invalid x: ${JSON.stringify(x)}`)
-    if (!Number.isInteger(y) || (y as number) < 0) throw new HttpError(400, `Invalid y: ${JSON.stringify(y)}`)
+    // The box of an element often begins at a fraction of a pixel.
+    if (!Number.isFinite(x) || (x as number) < 0) throw new HttpError(400, `Invalid x: ${JSON.stringify(x)}`)
+    if (!Number.isFinite(y) || (y as number) < 0) throw new HttpError(400, `Invalid y: ${JSON.stringify(y)}`)
     if (typeof button !== "string") throw new HttpError(400, `Invalid button: ${JSON.stringify(button)}`)
 
     const {modifiers, key} = parseCombo(button)

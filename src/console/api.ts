@@ -2,7 +2,7 @@
 
 import {HTML} from "html-ele"
 import {hasChrome} from "../config/features.ts"
-import {clearImage, control, fill, image, setStatus, showImage, values} from "./api-controls.ts"
+import {clearImage, control, fill, image, setStatus, showImage, showResponse, values} from "./api-controls.ts"
 import {type Endpoint, type Field, CLICKABLE, INPUTS, SELECTS, cliOf, endpointGroupsOf, endpointOfHash, endpointsFor, fieldsOf, hashOf, keyOf, requestOf} from "./api-endpoints.ts"
 import {createRunner} from "./api-run.ts"
 import {$, BASE, copyField, createConsoleClient, showHost} from "./console-client.ts"
@@ -99,10 +99,17 @@ const clickImage = async (event: MouseEvent): Promise<void> => {
     if (!clickable || !target || $<HTMLButtonElement>("run").disabled) return
 
     const {x, y} = imagePixelOf(image(), event.offsetX, event.offsetY)
+    let ratio = 1
+    try {
+        if (clickable.pixelRatio) ratio = Number((await client.evaluateChromeTab(target, clickable.pixelRatio)).value)
+    } catch (error) {
+        setStatus("ERROR", false)
+        return showResponse(String(error))
+    }
     choose(findByKey(clickable.click))
     control(clickable.field).value = target
-    control("x").value = String(x)
-    control("y").value = String(y)
+    control("x").value = String(Math.floor(x / ratio))
+    control("y").value = String(Math.floor(y / ratio))
     update()
     await run({keepImage: true})
 

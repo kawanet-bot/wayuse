@@ -98,9 +98,9 @@ export const writeOutput = async (io: CLIIO, file: string | undefined, data: str
     await writeFile(pathFrom(io.cwd, file), data, {flag: "wx", mode: createMode})
 }
 
-// Two whole numbers, as both click commands take a pixel.
+// Two numbers, as both click commands take a point.
 export const pointOf = (args: string[], usage: string): {x: number, y: number} => {
     const [x, y] = args.map(Number)
-    if (args.length !== 2 || !Number.isInteger(x) || !Number.isInteger(y)) throw new UsageError(usage)
+    if (args.length !== 2 || !Number.isFinite(x) || !Number.isFinite(y)) throw new UsageError(usage)
     return {x: x!, y: y!}
 }

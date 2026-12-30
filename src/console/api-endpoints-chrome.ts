@@ -10,9 +10,9 @@ export const CHROME_ENDPOINTS: Endpoint[] = [
     {method: "POST", path: "app/chrome/tab/", app: "chrome", body: OPEN, cli: ["chrome", "open", ":url", "--new-window", "--slot", ":slot", "--size", ":size", "--context", ":context"], note: "Opens the URL in a new window, and keeps the others on the slot. With a size, the window opens at it."},
     {method: "GET", path: "app/chrome/tab/:id", app: "chrome", cli: ["chrome", "show", "--tab", ":id"], note: "The state of one tab."},
     {method: "DELETE", path: "app/chrome/tab/:id", app: "chrome", cli: ["chrome", "close", "--tab", ":id"], note: "Closes the tab, and returns it as it was."},
-    {method: "GET", path: "app/chrome/tab/:id/capture.jpg", app: "chrome", shows: "image", cli: ["chrome", "capture", "--tab", ":id", "-o", "capture.jpg"], note: "A JPEG of what the tab shows. A click on the picture is sent as a click at that pixel."},
+    {method: "GET", path: "app/chrome/tab/:id/capture.jpg", app: "chrome", shows: "image", cli: ["chrome", "capture", "--tab", ":id", "-o", "capture.jpg"], note: "A JPEG of what the tab shows. A click on the picture is sent as a click at that point."},
     {method: "GET", path: "app/chrome/tab/:id/capture.html", app: "chrome", shows: "text", cli: ["chrome", "html", "--tab", ":id", "-o", "capture.html"], note: "The tab's DOM as it is now, as HTML without scripts and styles."},
-    {method: "POST", path: "app/chrome/tab/:id/click", app: "chrome", body: ["x", "y", "button"], cli: ["chrome", "click", ":x", ":y", "--tab", ":id", "--button", ":button"], note: "Clicks a pixel of the tab's capture. It reaches the page alone."},
+    {method: "POST", path: "app/chrome/tab/:id/click", app: "chrome", body: ["x", "y", "button"], cli: ["chrome", "click", ":x", ":y", "--tab", ":id", "--button", ":button"], note: "Clicks a point of the page, in CSS pixels as getBoundingClientRect() has them. It reaches the page alone."},
     {method: "POST", path: "app/chrome/tab/:id/evaluate", app: "chrome", body: ["expression"], cli: ["chrome", "eval", ":expression", "--tab", ":id"], note: "Evaluates JavaScript in the tab's page. A promise is awaited, and an exception is a 400."},
     {method: "GET", path: "app/chrome/tab/:id/cookie/", app: "chrome", cli: ["chrome", "cookie", "list", "--tab", ":id"], note: "The cookies of the tab's page, without their values."},
     {method: "GET", path: "app/chrome/tab/:id/cookie/:cookie", app: "chrome", cli: ["chrome", "cookie", "get", ":cookie", "--format", "json", "--tab", ":id"], note: "Every cookie of the name, with its value."},
@@ -21,7 +21,14 @@ export const CHROME_ENDPOINTS: Endpoint[] = [
     {method: "WS", path: "app/chrome/inspect", app: "chrome", body: ["id", "url-pattern", "header", "query", "req", "res", "max-count", "max-time"], cli: ["chrome", "inspect", "--tab", ":id", "--url", ":url-pattern", "--header", ":header", "--query", ":query", "--req", ":req", "--res", ":res", "--max-count", ":max-count", "--max-time", ":max-time"], note: "The requests of the tab and their responses, as they come. * stands for any characters, and a space separates two patterns."},
 ]
 
+/** Where a click on a shown picture is sent. The click may take other units than the picture's pixels, and the tab's page then tells how many of them make one. */
+export interface Clickable {
+    field: "slot" | "id"
+    click: string
+    pixelRatio?: string
+}
+
 /** The capture of a tab, and the endpoint a click on its picture is sent to. */
-export const CHROME_CLICKABLE: Record<string, {field: "slot" | "id", click: string}> = {
-    "app/chrome/tab/:id/capture.jpg": {field: "id", click: "POST app/chrome/tab/:id/click"},
+export const CHROME_CLICKABLE: Record<string, Clickable> = {
+    "app/chrome/tab/:id/capture.jpg": {field: "id", click: "POST app/chrome/tab/:id/click", pixelRatio: "devicePixelRatio * visualViewport.scale"},
 }
