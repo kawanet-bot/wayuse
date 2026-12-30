@@ -7,7 +7,7 @@ const TITLE = "server/chrome/viewport.test.ts"
 
 const status = (code: number, message: RegExp) => (error: unknown): boolean => error instanceof HttpError && error.status === code && message.test(error.message)
 
-const PAGE: PageLayout = {left: 0, top: 0, width: 400, height: 800, pageHeight: 1500, devicePixelRatio: 1, zoom: 1, pinch: 1}
+const PAGE: PageLayout = {left: 0, top: 0, scrollX: 0, scrollY: 0, width: 400, height: 800, pageHeight: 1500, devicePixelRatio: 1, zoom: 1, pinch: 1}
 
 describe(TITLE, () => {
     it("fills in the scale of a viewport, and tells a phone by its width", () => {
