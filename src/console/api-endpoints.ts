@@ -4,7 +4,7 @@ import {type ENode, EN} from "html-ele"
 import type {WayuseClient} from "wayuse"
 import {isCookieName} from "../api/cookie-name.ts"
 import {hasScreen, hasSsh} from "../config/features.ts"
-import {CHROME_CLICKABLE, CHROME_ENDPOINTS} from "./api-endpoints-chrome.ts"
+import {type Clickable, CHROME_CLICKABLE, CHROME_ENDPOINTS} from "./api-endpoints-chrome.ts"
 import {hashParams} from "./console-util.ts"
 
 /** The form's fields. A path takes them as `:name`, a body as its items, a command as its arguments. */
@@ -89,7 +89,7 @@ export const endpointsFor = (config: WayuseClient.Config): Endpoint[] => ENDPOIN
 })
 
 /** The capture a click on the shown picture is sent to, by the path of the capture it came from. */
-export const CLICKABLE: Record<string, {field: "slot" | "id", click: string}> = {
+export const CLICKABLE: Record<string, Clickable> = {
     "slot/:slot/capture.png": {field: "slot", click: "POST slot/:slot/click"},
     ...CHROME_CLICKABLE,
 }
