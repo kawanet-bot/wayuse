@@ -122,9 +122,9 @@ export declare namespace WayuseBuild {
         width?: number
         /** Default: 960. */
         height?: number
-        /** The smallest size a client may resize a screen to. Default: 768. */
+        /** The smallest size a client may resize a screen to. Default: 500, the narrowest window that Chrome makes. */
         minWidth?: number
-        /** Default: 768. */
+        /** Default: 500. */
         minHeight?: number
         /** The largest size a client may resize a screen to. A larger screen takes more of /dev/shm. Default: 1920. */
         maxWidth?: number

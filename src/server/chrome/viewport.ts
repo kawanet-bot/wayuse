@@ -50,24 +50,50 @@ export const checkHeight = (height: string | undefined): HeightRange | undefined
 export const setViewport = (cdp: CDP, sessionId: string, {width, height, scale, mobile}: Viewport): Promise<unknown> =>
     cdp.send("Emulation.setDeviceMetricsOverride", {width, height, deviceScaleFactor: scale, mobile}, sessionId)
 
-// A narrow window is still no phone.
-const WINDOW_VIEWPORT = "({width: innerWidth, height: innerHeight, scale: devicePixelRatio, mobile: false})"
+/** The part of a page that is shown, how tall it is and where it is scrolled to, in its own pixels. */
+export interface PageLayout {
+    left: number
+    top: number
+    /** A phone can move over an enlarged page without a scroll of it, so these may differ from left and top. */
+    scrollX: number
+    scrollY: number
+    width: number
+    height: number
+    pageHeight: number
+    devicePixelRatio: number
+    /** The zoom of the browser, as by Ctrl and +. */
+    zoom: number
+    /** How far a phone shrinks the page to its width, or a pinch enlarges it. */
+    pinch: number
+}
 
-/** The viewport of a page that has none set: the window's. */
-export const windowViewport = async (cdp: CDP, sessionId: string): Promise<Viewport> =>
-    (await cdp.send("Runtime.evaluate", {expression: WINDOW_VIEWPORT, returnByValue: true}, sessionId)).result.value
+export const readLayout = async (cdp: CDP, sessionId: string): Promise<PageLayout> => {
+    const [{cssVisualViewport, cssContentSize}, {result}] = await Promise.all([
+        cdp.send("Page.getLayoutMetrics", {}, sessionId),
+        cdp.send("Runtime.evaluate", {expression: "({width: innerWidth, height: innerHeight, scrollX, scrollY, devicePixelRatio})", returnByValue: true}, sessionId),
+    ])
+    const {pageX, pageY, scale, zoom = 1} = cssVisualViewport
+    return {...result.value, left: pageX, top: pageY, pageHeight: cssContentSize.height, zoom, pinch: scale}
+}
 
-// A page without a viewport of its own is laid out wider than a phone, and shrunk to its width.
-const PAGE_HEIGHT = "Math.max(document.body?.scrollHeight ?? 0, document.documentElement?.scrollHeight ?? 0) / innerWidth"
+// Chrome shows the scroll bars again only as something lays the page out.
+const LAY_OUT = "{const style = new CSSStyleSheet(); style.replaceSync(':root {overflow: hidden !important}'); document.adoptedStyleSheets.push(style); document.documentElement.offsetWidth; document.adoptedStyleSheets.pop()}"
 
-/** Gives the page the height that the range has for it. */
-export const stretchPage = async (cdp: CDP, sessionId: string, viewport: Viewport, {minHeight, maxHeight}: HeightRange): Promise<void> => {
-    const max = Math.floor(MAX_SIDE / viewport.scale)
-    const resize = (height: number) => setViewport(cdp, sessionId, {...viewport, height})
+/** Brings back what a capture beyond the viewport has changed: the scroll bars and the scroll position. */
+export const restorePage = (cdp: CDP, sessionId: string, {scrollX, scrollY}: PageLayout): Promise<unknown> =>
+    cdp.send("Runtime.evaluate", {expression: `${LAY_OUT} scrollTo({left: ${scrollX}, top: ${scrollY}, behavior: "instant"})`}, sessionId)
 
-    await resize(checkInteger("height", minHeight, MIN_SIDE, max))
-    if (minHeight === maxHeight) return
+/** The parameters of a capture from where the page is scrolled to, as tall as the range has for the rest of the page. */
+export const clipPage = ({left, top, width, height: innerHeight, pageHeight, devicePixelRatio, zoom, pinch}: PageLayout, {minHeight, maxHeight}: HeightRange, viewport?: Pick<Viewport, "width" | "height">) => {
+    // The inner size of a held page may be of more than it shows.
+    const shown = viewport ?? {width: Math.round(width * zoom), height: Math.round(innerHeight * zoom)}
+    const max = Math.floor(MAX_SIDE * zoom / devicePixelRatio)
+    const min = checkInteger("height", minHeight, MIN_SIDE, max)
+    const height = Math.min(maxHeight, max, Math.max(min, Math.ceil((pageHeight - top) * zoom * pinch)))
 
-    const {result} = await cdp.send("Runtime.evaluate", {expression: PAGE_HEIGHT, returnByValue: true}, sessionId)
-    await resize(Math.min(maxHeight, max, Math.max(minHeight, Math.ceil(result.value * viewport.width))))
+    return {
+        clip: {x: left * zoom, y: top * zoom, width: shown.width / pinch, height: height / pinch, scale: pinch},
+        // Chrome resizes the page for a moment for it.
+        captureBeyondViewport: height > shown.height,
+    }
 }

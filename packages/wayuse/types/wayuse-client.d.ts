@@ -301,15 +301,15 @@ export declare namespace WayuseClient {
         maxTime?: number
     }
 
-    /** The query of capture.jpg. With a height, the page is laid out at it first, then waited for, and it goes back after the capture. */
+    /** The query of capture.jpg. */
     interface ChromeCaptureOptions extends ChromeWaitOptions {
-        /** The height of the page for the capture, in CSS pixels from 320. A range such as "960-1920" takes the page's own height between the two. Either end may be left out. Default: as the page is. */
+        /** The height to capture from where the page is scrolled to, in CSS pixels from 320. A range such as "960-4000" takes the rest of the page between the two. Either end may be left out. Default: what the tab shows. */
         height?: number | string
     }
 
     /** The body of POST /app/chrome/tab/:id/click. */
     interface ChromeClickRequest {
-        /** A pixel of the tab's capture.jpg, taken without a height. */
+        /** A pixel of the tab's capture.jpg, in the part that the tab shows. */
         x: number
         y: number
         /** In the notation of sway's bindsym: "button1" to "button3", with "shift+", "ctrl+", "mod1+" or "mod4+". Default: "button1". */

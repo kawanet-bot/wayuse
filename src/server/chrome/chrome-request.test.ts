@@ -56,7 +56,7 @@ describe(TITLE, () => {
     it("refuses a width without a height, and a size out of range", () => {
         const url = "about:blank"
         assert.throws(() => resolveOpenRequest({url, width: 1280}, config, slots), status(400, /both width and height/))
-        assert.throws(() => resolveOpenRequest({url, width: 767, height: 768}, config, slots), status(400, /^Invalid width: 767/))
+        assert.throws(() => resolveOpenRequest({url, width: 499, height: 500}, config, slots), status(400, /^Invalid width: 499 \(500 to 1920\)/))
         assert.throws(() => resolveOpenRequest({url, width: 1280, height: 1921}, config, slots), status(400, /^Invalid height: 1921/))
         assert.throws(() => resolveOpenRequest({url, width: "1280", height: 960}, config, slots), status(400, /^Invalid width/))
     })

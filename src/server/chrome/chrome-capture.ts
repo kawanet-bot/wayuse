@@ -6,7 +6,7 @@ import type {Wait} from "./chrome-request.ts"
 import {type ChromeDeps, getTabState} from "./chrome-tab.ts"
 import {waitForLoad} from "./chrome-wait.ts"
 import {slimHtml} from "./html-slim.ts"
-import {type HeightRange, setViewport, stretchPage, windowViewport} from "./viewport.ts"
+import {clipPage, type HeightRange, readLayout, restorePage} from "./viewport.ts"
 
 // A frozen page answers neither a capture nor anything else, even in a front tab.
 const CAPTURE_TIMEOUT = 10000
@@ -39,33 +39,34 @@ const checkShown = async (cdp: CDP, targetId: string): Promise<void> => {
 }
 
 /**
- * A JPEG of what the tab shows, taken by CDP: the page alone, without Chrome's own tabs and address bar. With a height, the page has it until the capture is taken.
+ * A JPEG of what the tab shows, taken by CDP: the page alone, without Chrome's own tabs and address bar. A height takes more or less of the page than the tab shows.
  */
 export const captureChromeTab = ({cdpOrigin, holds, withTab}: Pick<ChromeDeps, "cdpOrigin" | "holds" | "withTab">, targetId: string, height: HeightRange | undefined, wait: Wait | undefined): Promise<Buffer> => withTab(targetId, async () => {
     const capture = async ({cdp, sessionId, viewport}: Pick<ChromeHold, "cdp" | "sessionId"> & Partial<ChromeHold>): Promise<Buffer> => {
-        if (height) {
-            await checkShown(cdp, targetId)
-            const stretch = async () => stretchPage(cdp, sessionId, viewport ?? await windowViewport(cdp, sessionId), height)
-            await withTimeout(stretch(), CAPTURE_TIMEOUT, `Resize timed out: ${targetId}`)
-        }
         await waitForLoad(cdpOrigin, targetId, wait)
         await checkShown(cdp, targetId)
 
-        const taken = cdp.send("Page.captureScreenshot", {format: "jpeg", quality: 85}, sessionId)
-        const {data} = await withTimeout(taken, CAPTURE_TIMEOUT, `Capture timed out: ${targetId}`)
-        return Buffer.from(data, "base64")
-    }
+        const inTime = <T>(promise: Promise<T>) => withTimeout(promise, CAPTURE_TIMEOUT, `Capture timed out: ${targetId}`)
+        const shoot = async (area?: ReturnType<typeof clipPage>) => {
+            const {data} = await inTime(cdp.send("Page.captureScreenshot", {format: "jpeg", quality: 85, ...area}, sessionId))
+            return Buffer.from(data, "base64")
+        }
+        if (!height) return shoot()
 
-    // The scale of a held viewport is in the captures of its own connection alone, and a height set by another would end it.
-    const hold = holds.get(targetId)
-    if (hold) {
+        const page = await inTime(readLayout(cdp, sessionId))
+        const area = clipPage(page, height, viewport)
+        if (!area.captureBeyondViewport) return shoot(area)
         try {
-            return await capture(hold)
+            return await shoot(area)
         } finally {
             // The tab may have closed meanwhile.
-            if (height) await withTimeout(setViewport(hold.cdp, hold.sessionId, hold.viewport), CAPTURE_TIMEOUT, "").catch(() => undefined)
+            await inTime(restorePage(cdp, sessionId, page)).catch(() => undefined)
         }
     }
+
+    // The scale of a held viewport is in the captures of its own connection alone, and a capture by another may end it.
+    const hold = holds.get(targetId)
+    if (hold) return capture(hold)
 
     return withCDP(cdpOrigin, async cdp => {
         await checkTarget(cdp, targetId)

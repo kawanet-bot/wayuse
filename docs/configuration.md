@@ -89,7 +89,7 @@ The table shows the defaults before applying the sample configuration.
 | `user.sudo` | `false` | Allow passwordless sudo for the container user. |
 | `screen.outputs` | `1` | Number of screens (1–8). Override at startup with `WAYUSE_SCREEN_OUTPUTS`. `0` builds an image [without a screen](container.md#without-a-screen). |
 | `screen.width`, `screen.height` | `1280`, `960` | The size a screen has until a client resizes it. |
-| `screen.minWidth`, `screen.minHeight` | `768`, `768` | The smallest size a client may resize a screen to. |
+| `screen.minWidth`, `screen.minHeight` | `500`, `500` | The smallest size a client may resize a screen to. Chrome makes no narrower window. |
 | `screen.maxWidth`, `screen.maxHeight` | `1920`, `1920` | The largest size a client may resize a screen to. |
 | `screen.bgColor` | `"#94B5FF"` | The background color of every screen, in the form `"#RRGGBB"`. |
 | `packages` | `[]` | Additional apt packages, fonts among them. |

@@ -88,21 +88,36 @@ The server answers with the new tab. The window closes as the WebSocket closes.
 
 ## CAPTURE A LONG PAGE
 
-`capture.jpg` takes the page as it is on the screen. Give a height to capture a long page as a whole:
+`capture.jpg` takes what the tab shows. Give a height to capture the page below it too:
 
 ```sh
+npx wayuse chrome capture --height 960-4000 -o page.jpg
+```
+
+`GET /app/chrome/tab/:id/capture.jpg?height=960-4000` is the same request.
+
+`960-4000` takes the rest of the page, but at least 960 and at most 4000 CSS pixels. Either end may be left out, as in `960-`. One number, such as `960`, is the height itself.
+
+Many pages load an image only when it comes near the screen. Scroll through such a page first:
+
+```sh
+npx wayuse chrome eval - <<'END'
+(async () => {
+    for (let top = 0; top < document.documentElement.scrollHeight; top += innerHeight) {
+        scrollTo({top, behavior: "instant"})
+        await new Promise(resolve => setTimeout(resolve, 100))
+    }
+    scrollTo({top: 0, behavior: "instant"})
+})()
+END
 npx wayuse chrome capture --height 960-4000 --wait 1000 -o page.jpg
 ```
 
-`GET /app/chrome/tab/:id/capture.jpg?height=960-4000&wait=1000` is the same request.
-
-`960-4000` takes the height of the page, but at least 960 and at most 4000 CSS pixels. Either end may be left out, as in `960-`. One number, such as `960`, is the height itself.
-
-- The page is resized first, then `wait` applies, and then it is captured. The page goes back to its own height after that.
-- A page often loads more images as it grows. Give `wait` in milliseconds, because Chrome sends no event for them once the page has loaded. `1000` is a good start.
-- With a range, a section of `100vh` grows with the picture, and pushes out what is below it. Give a single height to capture the first screen of such a page.
-- `click` takes the pixels of a capture without a height.
-- For another width, [hold a window](#hold-a-window) with a viewport.
+- The picture starts from where the page is scrolled to.
+- A height that fits the screen does not scroll or resize the page. A taller one may move what a phone shows, so capture again before a `click`.
+- An element fixed to the screen, such as a cookie banner, covers a part of the picture. Close it first.
+- `click` takes the pixels of the part that the tab shows. Scroll to what is below it first.
+- Some pages scroll inside an element of their own, and have nothing below the screen. [Hold a window](#hold-a-window) with a tall viewport for such a page. The same goes for another width.
 
 ## WAIT
 

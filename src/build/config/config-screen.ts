@@ -6,8 +6,8 @@ import {hasScreen} from "../../config/features.ts"
 import {outputsProblemOf} from "../../screen/outputs.ts"
 import {ConfigError, recordOf, stringOf} from "./config-check.ts"
 
-// From 1024x768 to 1920x1080, turned either way. A larger screen takes more of /dev/shm.
-const DEFAULT_SCREEN = {outputs: 1, width: 1280, height: 960, minWidth: 768, minHeight: 768, maxWidth: 1920, maxHeight: 1920}
+// Chrome makes no window narrower than 500. Up to 1920x1080, turned either way, as a larger screen takes more of /dev/shm.
+const DEFAULT_SCREEN = {outputs: 1, width: 1280, height: 960, minWidth: 500, minHeight: 500, maxWidth: 1920, maxHeight: 1920}
 
 // swaybg takes six digits alone, with no shorter form and no name.
 const COLOR = /^#[0-9A-Fa-f]{6}$/

@@ -15,7 +15,7 @@ describe(TITLE, () => {
         assert.match(config.wayuse.build.version, /^\d+\.\d+\.\d+/)
         assert.equal(config.node.version, process.versions.node)
         assert.deepEqual(config.apps, {})
-        assert.deepEqual(config.screen, {outputs: 1, width: 1280, height: 960, minWidth: 768, minHeight: 768, maxWidth: 1920, maxHeight: 1920, bgColor: "#94B5FF"})
+        assert.deepEqual(config.screen, {outputs: 1, width: 1280, height: 960, minWidth: 500, minHeight: 500, maxWidth: 1920, maxHeight: 1920, bgColor: "#94B5FF"})
         assert.deepEqual(config.packages, [])
         assert.deepEqual(config.auth, {audience: "wayuse"})
         assert.deepEqual(config.console, {})

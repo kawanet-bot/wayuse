@@ -54,7 +54,7 @@ const runChrome = async (client: Client, command: string | undefined, args: stri
         if (!url) throw new UsageError("chrome open takes a URL")
         const request = {url, slot: values.slot, ...sizeOf(values.size), context: values.context as WayuseClient.ChromeOpenRequest["context"], wait}
         if (values["hold-window"]) {
-            if (values["new-window"]) throw new UsageError("--hold-window opens a new window without --new-window")
+            if (values["new-window"]) throw new UsageError("--hold-window takes no --new-window")
             return runHold(client, request, values, io)
         }
         checkNotHeld(values)
